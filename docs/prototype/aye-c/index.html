@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>aye-aye · 对话页（作业单）</title>
+<style>
+/* ==========================================================================
+   对话页 —— 一次委托 = 一条流水线。
+   你说的话是这条流水线的标题；它做的事是标题下一串带节点的步骤；
+   需要你点头的地方是流水线上的闸口，闸口处整条线停住。
+   颜色只给需要你注意的状态：琥珀 = 闸口，红 = 危险/失败，蓝 = 执行中；做完的一律墨色。
+   ========================================================================== */
+
+:root{
+  --bg: #F4F5F7;
+  --paper: #FFFFFF;
+  --ink: #15181E;
+  --fg2: #454C59;
+  --fg3: #7B8494;
+  --line: #DDE1E7;
+  --line-soft: #E9ECF1;
+  --hover: #ECEEF2;
+  --code-bg: #F6F7F9;
+  --gate: #8A5300;
+  --gate-bg: #FFF6E1;
+  --gate-line: #EBCB86;
+  --gate-mark: #D98A00;
+  --run: #1F5FD6;
+  --bad: #B3261E;
+  --bad-bg: #FDEDEB;
+  --bad-line: #E8B4AE;
+  --ok: #1A7A4C;
+  --ok-bg: #E7F5ED;
+  --sans: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", system-ui, sans-serif;
+  --mono: "Cascadia Mono", Consolas, "SF Mono", Menlo, "Liberation Mono", monospace;
+}
+*{ box-sizing: border-box; }
+[hidden]{ display: none !important; }
+html, body{ margin: 0; }
+body{ min-height: 100vh; padding-bottom: 200px; background: var(--bg); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+button, input, textarea{ font-family: inherit; }
+code, pre{ font-family: var(--mono); }
+.is-fallback{ display: block; border-radius: 50%; background: #D8DCE3; }
+
+/* ---------------------------------------------------------------- 演示条（不属于页面） */
+.demo{ display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px; background: #15181E; color: #C9CED8; font-size: 12px; }
+.demo-label{ font-weight: 600; color: #fff; }
+.demo button{ padding: 3px 10px; border: 1px solid #3A4150; border-radius: 999px; background: none; color: #C9CED8; font-size: 12px; cursor: pointer; }
+.demo button:hover{ border-color: #7B8494; }
+.demo button.is-on{ background: #fff; border-color: #fff; color: #15181E; }
+.demo-note{ margin-left: auto; color: #7B8494; }
+
+/* ---------------------------------------------------------------- 页面骨架 */
+.page{ max-width: 860px; margin: 0 auto; padding: 0 32px; }
+
+.top{ display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding: 26px 0 18px; border-bottom: 1px solid var(--line); }
+.top h1{ margin: 0; font-size: 19px; font-weight: 600; letter-spacing: -.01em; }
+.top-meta{ display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 7px 0 0; font-size: 12px; color: var(--fg3); }
+.top-state{ display: flex; flex: none; align-items: center; gap: 8px; padding-bottom: 2px; font-size: 12.5px; color: var(--fg2); }
+.top-state .pet{ display: grid; place-items: center; width: 22px; height: 22px; }
+.top-state[data-state="waiting"] .state-word{ color: var(--gate); font-weight: 600; }
+.top-state[data-state="working"] .state-word{ color: var(--run); font-weight: 600; }
+
+/* ---------------------------------------------------------------- 一次委托 */
+.run{ padding: 26px 0 28px; border-bottom: 1px solid var(--line-soft); }
+.run:last-child{ border-bottom: 0; }
+.run-head{ display: flex; align-items: center; gap: 10px; font-size: 11.5px; color: var(--fg3); }
+.run-who{ font-weight: 600; color: var(--fg2); }
+.run-toggle{ display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 3px 8px; border: 0; border-radius: 6px; background: none; color: var(--fg3); font-size: 11.5px; font-variant-numeric: tabular-nums; cursor: pointer; }
+.run-toggle:hover{ background: var(--hover); color: var(--ink); }
+.run-toggle svg{ width: 11px; height: 11px; }
+.run-toggle .chev{ transition: transform .16s; }
+.run-toggle[aria-expanded="true"] .chev{ transform: rotate(90deg); }
+.run-toggle[data-state="waiting"]{ color: var(--gate); }
+.run-toggle[data-state="running"]{ color: var(--run); }
+.diamond{ width: 7px; height: 7px; background: var(--gate-mark); border-radius: 1px; transform: rotate(45deg); }
+.run-request{ max-width: 62ch; margin: 8px 0 0; font-size: 17px; font-weight: 500; line-height: 1.6; }
+
+/* 流水线：一条竖线 + 节点 */
+.rail{ position: relative; margin-top: 16px; --row-bg: var(--bg); }
+.rail::before{ content: ""; position: absolute; left: 17.5px; top: 18px; bottom: 18px; width: 1px; background: var(--line); }
+.run.is-closed .rail-steps{ display: none; }
+.run.is-closed .rail-end::before{ display: none; }
+.run.is-closed .rail-end{ margin-top: 12px; }
+
+/* 步骤行：节点 | 动作 | 内容（等宽）| 结果（右对齐） */
+.step{ display: grid; grid-template-columns: 20px 64px minmax(0,1fr) auto; column-gap: 10px; align-items: baseline; padding: 6px 8px; border-radius: 7px; }
+.step:hover{ --row-bg: var(--hover); background: var(--hover); }
+details.step{ display: block; }
+.step > summary{ display: grid; grid-template-columns: 20px 64px minmax(0,1fr) auto; column-gap: 10px; align-items: baseline; list-style: none; cursor: pointer; }
+.step > summary::-webkit-details-marker{ display: none; }
+.node{ display: grid; place-items: center; justify-self: center; align-self: center; width: 18px; height: 18px; border-radius: 50%; background: var(--row-bg); color: var(--ink); }
+.node svg{ width: 12px; height: 12px; }
+.node.is-running{ color: var(--run); }
+.node.is-failed{ color: var(--bad); }
+.node.is-denied{ color: var(--fg3); }
+.node.is-gate::before{ content: ""; width: 9px; height: 9px; border-radius: 1.5px; background: var(--gate-mark); transform: rotate(45deg); }
+.node.is-answer::before{ content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
+.spin{ width: 12px; height: 12px; border: 2px solid rgba(31,95,214,.22); border-top-color: var(--run); border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin{ to{ transform: rotate(360deg); } }
+.act{ font-size: 13px; color: var(--fg3); white-space: nowrap; }
+.detail{ min-width: 0; overflow: hidden; font: 12.5px/1.5 var(--mono); color: var(--ink); text-overflow: ellipsis; white-space: nowrap; }
+.meta{ display: inline-flex; align-items: center; gap: 8px; font: 11.5px/1.5 var(--mono); color: var(--fg3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.meta .chev{ width: 10px; height: 10px; opacity: .7; transition: transform .16s; }
+details[open] > summary .chev{ transform: rotate(90deg); }
+
+/* 步骤展开：命令输出 / 改动 */
+.step-out{ margin: 6px 0 4px 112px; }
+.out{ max-height: 240px; margin: 0; padding: 10px 12px; overflow: auto; border: 1px solid var(--line-soft); border-radius: 8px; background: var(--code-bg); font: 12px/1.7 var(--mono); color: var(--fg2); white-space: pre-wrap; word-break: break-all; }
+.diff{ display: grid; gap: 2px; font: 12.5px/1.6 var(--mono); }
+.diff span{ padding: 2px 10px; border-radius: 4px; white-space: pre-wrap; word-break: break-all; }
+.diff .del{ background: var(--bad-bg); color: #8A1F17; }
+.diff .ins{ background: var(--ok-bg); color: #0F5C38; }
+
+/* 结论：流水线最后一个节点 */
+.step.is-answer{ grid-template-columns: 20px minmax(0,1fr); align-items: start; padding-top: 10px; }
+.step.is-answer:hover{ background: none; }
+.step.is-answer > .node{ margin-top: 4px; }
+.answer-tag{ display: block; font-size: 11.5px; color: var(--fg3); letter-spacing: .04em; }
+.answer-text{ max-width: 66ch; margin: 4px 0 0; font-size: 15px; line-height: 1.8; color: var(--fg2); }
+.answer-text b{ color: var(--ink); font-weight: 600; }
+
+/* 这次动了什么 */
+.run-changes{ display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin: 10px 0 0 38px; font-size: 12px; color: var(--fg3); }
+.run-changes code{ font-size: 12px; color: var(--fg2); }
+
+/* ---------------------------------------------------------------- 闸口：需要你点头的那一步 */
+.step.is-gate{ grid-template-columns: 20px minmax(0,1fr); align-items: start; padding-top: 10px; padding-bottom: 10px; }
+.step.is-gate:hover{ background: none; }
+.step.is-gate > .node{ margin-top: 9px; }
+.gate{ overflow: hidden; border: 1px solid var(--gate-line); border-radius: 12px; background: var(--paper); }
+.gate-head{ display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid var(--gate-line); background: var(--gate-bg); font-size: 12px; color: var(--gate); }
+.gate-head b{ font-weight: 600; }
+.gate-meta{ margin-left: auto; font: 11.5px/1.4 var(--mono); color: #9A6A1F; }
+.gate-body{ padding: 14px 16px 16px; }
+.gate-title, .gate-q{ margin: 0; font-size: 16px; font-weight: 600; line-height: 1.5; }
+.gate-cmd{ margin: 10px 0 0; padding: 10px 12px; border: 1px solid var(--line-soft); border-radius: 8px; background: var(--code-bg); font: 13px/1.6 var(--mono); white-space: pre-wrap; word-break: break-all; }
+.gate-cmd .prompt{ color: var(--fg3); user-select: none; }
+.gate-facts{ display: grid; gap: 6px; margin: 12px 0 0; }
+.gate-facts div{ display: flex; gap: 12px; align-items: baseline; }
+.gate-facts dt{ flex: none; width: 36px; font-size: 12px; color: var(--fg3); }
+.gate-facts dd{ flex: 1; min-width: 0; margin: 0; font-size: 13px; line-height: 1.6; color: var(--fg2); }
+.gate-act{ display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 16px; }
+.btn-allow{ height: 36px; padding: 0 18px; border: 0; border-radius: 8px; background: var(--ink); color: #fff; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.btn-allow:hover{ background: #000; }
+.btn-deny{ height: 36px; padding: 0 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--fg2); font-size: 13.5px; cursor: pointer; }
+.btn-deny:hover{ border-color: var(--fg3); color: var(--ink); }
+.gate-remember{ display: inline-flex; align-items: center; gap: 6px; margin-left: 4px; font-size: 12px; color: var(--fg3); cursor: pointer; user-select: none; }
+.gate-options{ display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.btn-opt{ height: 34px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); font-size: 13px; cursor: pointer; }
+.btn-opt:hover{ border-color: var(--ink); }
+.gate-free{ display: flex; gap: 8px; margin-top: 12px; }
+.gate-free input{ flex: 1; min-width: 0; height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); font-size: 13px; outline: 0; }
+.gate-free input:focus{ border-color: var(--ink); }
+.gate.is-danger{ border-color: var(--bad-line); }
+.gate.is-danger .gate-head{ border-bottom-color: var(--bad-line); background: var(--bad-bg); color: var(--bad); }
+.gate.is-danger .gate-meta{ color: #A5463F; }
+.gate.is-danger .btn-allow{ background: var(--bad); }
+.gate.is-danger .btn-allow:hover{ background: #8F1D17; }
+
+/* ---------------------------------------------------------------- 输入：固定在底部，底下垫一层不透明的底 */
+.composer{ position: fixed; right: 0; bottom: 0; left: 0; z-index: 20; padding: 0 32px 18px; border-top: 1px solid var(--line); background: var(--bg); }
+.composer-inner{ max-width: 796px; margin: 0 auto; padding-top: 12px; }
+.composer-note{ display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 12px; color: var(--fg3); }
+.composer-note b{ font-weight: 600; color: var(--fg2); }
+.composer-box{ border: 1px solid var(--line); border-radius: 12px; background: var(--paper); transition: border-color .15s; }
+.composer-box:focus-within{ border-color: var(--ink); }
+.composer-in{ display: block; width: 100%; min-height: 46px; max-height: 160px; padding: 12px 14px 4px; border: 0; outline: 0; resize: none; background: none; color: var(--ink); font-size: 14.5px; line-height: 1.6; }
+.composer-in::placeholder{ color: var(--fg3); }
+.composer-tools{ display: flex; align-items: center; gap: 4px; padding: 4px 8px 8px 10px; }
+.pill{ display: inline-flex; align-items: center; height: 26px; padding: 0 9px; border-radius: 6px; font-size: 12px; color: var(--fg2); white-space: nowrap; cursor: default; }
+.pill:hover{ background: var(--hover); }
+.composer-tools .gap{ flex: 1; }
+.btn-stop{ height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--fg2); font-size: 12.5px; cursor: pointer; }
+.btn-stop:hover{ border-color: var(--fg3); color: var(--ink); }
+.btn-send{ display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 8px; background: var(--ink); color: #fff; cursor: pointer; }
+.btn-send:disabled{ background: #C9CED8; cursor: default; }
+
+@media (max-width: 640px){
+  .page{ padding: 0 16px; }
+  .composer{ padding: 0 16px 12px; }
+  .step, .step > summary{ grid-template-columns: 20px minmax(0,1fr) auto; row-gap: 2px; }
+  .act{ grid-column: 2; }
+  .meta{ grid-column: 3; grid-row: 1; }
+  .detail{ grid-column: 2 / -1; grid-row: 2; overflow-wrap: anywhere; text-overflow: clip; white-space: normal; }
+  .step-out{ margin-left: 30px; }
+  .run-changes{ margin-left: 30px; }
+  .demo-note{ display: none; }
+}
+@media (prefers-reduced-motion: reduce){
+  .spin{ animation: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="demo" role="group" aria-label="演示状态">
+  <span class="demo-label">演示状态</span>
+  <button type="button" data-demo="write" class="is-on">写操作待决定</button>
+  <button type="button" data-demo="danger">高危待决定</button>
+  <button type="button" data-demo="ask">待回答</button>
+  <button type="button" data-demo="done">已完成</button>
+  <span class="demo-note">只用来预览，不是页面的一部分</span>
+</div>
+
+<div class="page">
+
+  <header class="top">
+    <div>
+      <h1>nginx 超时排查与调整</h1>
+      <p class="top-meta"><span>prod-web-01</span><span>写操作确认</span><span>DeepSeek-R1</span></p>
+    </div>
+    <div class="top-state" id="topState" data-state="waiting">
+      <span class="pet" id="pet"></span>
+      <span class="state-word" id="stateWord">等你决定</span>
+    </div>
+  </header>
+
+  <main id="flow"></main>
+
+</div>
+
+<div class="composer">
+  <div class="composer-inner">
+    <p class="composer-note" id="composerNote"><b id="noteText"></b><span>输入框一直在，闸口不占用它</span></p>
+    <div class="composer-box">
+      <textarea class="composer-in" id="input" rows="1" placeholder="补充要求，或等它做完…"></textarea>
+      <div class="composer-tools">
+        <span class="pill">写操作确认 ▾</span>
+        <span class="pill">prod-web-01 ▾</span>
+        <span class="pill">DeepSeek-R1 ▾</span>
+        <span class="gap"></span>
+        <button type="button" class="btn-stop" id="stop">停止</button>
+        <button type="button" class="btn-send" id="send" aria-label="发送">
+          <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../aye-redesign/mascot.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var flow = document.getElementById('flow');
+  var topState = document.getElementById('topState');
+  var stateWord = document.getElementById('stateWord');
+  var composerNote = document.getElementById('composerNote');
+  var noteText = document.getElementById('noteText');
+  var sendBtn = document.getElementById('send');
+  var stopBtn = document.getElementById('stop');
+  var input = document.getElementById('input');
+  var petHandle = null;
+  var timers = [];
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+  function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+
+  var ICON = {
+    check: '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6.4l2.3 2.3 4.7-5"/></svg>',
+    x: '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6"/></svg>',
+    minus: '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 6h6"/></svg>',
+    chev: '<svg class="chev" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 1.5L7 5l-3.5 3.5"/></svg>',
+  };
+
+  /* ------------------------------------------------------------------ 数据 */
+
+  var RUN1 = {
+    id: 'r1', time: '09:12', state: 'done', open: false, elapsed: '38 秒',
+    request: '09:12 那次 upstream timed out，帮我定位是后端慢还是 nginx 超时太短。',
+    steps: [
+      { id: 'a1', label: '读取文件', detail: '/etc/nginx/conf.d/app.conf', meta: '12 ms',
+        out: 'upstream app {\n    server 127.0.0.1:8080;\n    keepalive 32;\n}\nserver {\n    location /api/ {\n        proxy_pass http://app;\n        proxy_read_timeout 60s;\n        proxy_connect_timeout 5s;\n    }\n}' },
+      { id: 'a2', label: '执行命令', detail: 'tail -n 2000 /var/log/nginx/access.log', meta: '0.2 s · exit 0' },
+      { id: 'a3', label: '执行命令', detail: "awk '$7>3 {print $7}' /var/log/nginx/access.log | sort -n | tail -5", meta: '0.4 s · exit 0',
+        out: '3.412\n4.087\n5.902\n11.336\n62.418' },
+    ],
+    answer: '不是 nginx 太苛刻，是后端慢：最慢那条跑了 <b>62.4 秒</b>，正好被 60 秒的门槛掐断。建议先给报表接口加缓存，超时只作兜底。',
+    changes: [],
+  };
+
+  var SCENES = {
+    write: {
+      request: '那就把 proxy_read_timeout 调到 90s，改完顺手 reload 一下。',
+      before: [
+        { id: 'b1', label: '读取文件', detail: '/etc/nginx/conf.d/app.conf', meta: '11 ms' },
+        { id: 'b2', label: '编辑文件', detail: '/etc/nginx/conf.d/app.conf', meta: '60s → 90s',
+          diff: { before: 'proxy_read_timeout 60s;', after: 'proxy_read_timeout 90s;' } },
+      ],
+      gate: { kind: 'write', label: '执行命令', detail: 'nginx -t && systemctl reload nginx',
+        why: '写操作需要确认：重载 nginx 会让现有连接短暂中断。', impact: 'prod-web-01 · nginx 服务', remember: true },
+      allowedMeta: '已放行一次 · 09:48',
+      allowedOut: 'nginx: the configuration file /etc/nginx/nginx.conf syntax is ok\nnginx: configuration file /etc/nginx/nginx.conf test is successful',
+      after: [],
+      answer: '改完了：读超时 60s → 90s，配置通过 nginx -t 校验并已重载。',
+      denied: '没有执行，nginx 读超时保持 60s。',
+      changes: ['/etc/nginx/conf.d/app.conf'], elapsed: '1 分 12 秒',
+    },
+    danger: {
+      request: '顺手把 /tmp/report-cache 清掉。',
+      before: [
+        { id: 'b1', label: '列出目录', detail: '/tmp', meta: '8 ms' },
+      ],
+      gate: { kind: 'danger', label: '执行命令', detail: 'rm -rf /tmp/report-cache',
+        risk: '递归删除文件', why: '删除操作不可撤销，需要确认。', impact: 'prod-web-01 · /tmp/report-cache · 约 1.2 GB', remember: false },
+      allowedMeta: '已放行一次 · 09:48',
+      allowedOut: '',
+      after: [
+        { id: 'b2', label: '执行命令', detail: 'df -h /tmp', meta: '0.1 s · exit 0', out: 'Filesystem      Size  Used Avail Use% Mounted on\n/dev/vda1        40G  35.7G  4.3G  90% /' },
+      ],
+      answer: '已删除 /tmp/report-cache，/tmp 可用空间从 3.1 GB 回到 4.3 GB。',
+      denied: '没有执行，/tmp/report-cache 保持原样。',
+      changes: [], elapsed: '9 秒',
+    },
+    ask: {
+      request: '把 /tmp 清一下。',
+      before: [
+        { id: 'b1', label: '列出目录', detail: '/tmp', meta: '8 ms' },
+      ],
+      gate: { kind: 'ask', label: '向你提问', detail: '清理 /tmp 的范围？',
+        question: '清理 /tmp 的范围？', options: ['只清 7 天前', '全部清理', '先看清单再定'] },
+      after: [
+        { id: 'b2', label: '执行命令', detail: 'find /tmp -maxdepth 1 -mtime +7 -type f | wc -l', meta: '0.3 s · exit 0', out: '148' },
+      ],
+      answer: '按「只清 7 天前」筛出 148 个文件，共 1.2 GB。确认后我再删除。',
+      denied: '跳过了这一问，本轮到此为止。',
+      changes: [], elapsed: '6 秒',
+    },
+  };
+
+  var scene = 'write';
+  var runs = [RUN1, buildRun2(scene)];
+
+  function buildRun2(name) {
+    var done = name === 'done';
+    var s = SCENES[done ? 'write' : name];
+    var steps = s.before.map(function (step) { return Object.assign({}, step, { state: 'done' }); });
+    var run = { id: 'r2', time: '09:47', state: 'waiting', open: true, request: s.request, steps: steps, changes: [] };
+    if (done) {
+      steps.push({ id: 'g', label: s.gate.label, detail: s.gate.detail, state: 'done', meta: s.allowedMeta, out: s.allowedOut });
+      run.state = 'done';
+      run.answer = s.answer;
+      run.changes = s.changes;
+      run.elapsed = s.elapsed;
+      return run;
+    }
+    steps.push({ id: 'g', label: s.gate.label, detail: s.gate.detail, state: 'gate', gate: s.gate });
+    return run;
+  }
+
+  /* ------------------------------------------------------------------ 渲染 */
+
+  function nodeHtml(state) {
+    if (state === 'running') return '<span class="node is-running"><span class="spin"></span></span>';
+    if (state === 'gate') return '<span class="node is-gate"></span>';
+    if (state === 'failed') return '<span class="node is-failed">' + ICON.x + '</span>';
+    if (state === 'denied') return '<span class="node is-denied">' + ICON.minus + '</span>';
+    if (state === 'answer') return '<span class="node is-answer"></span>';
+    return '<span class="node">' + ICON.check + '</span>';
+  }
+
+  function outHtml(step) {
+    if (step.diff) {
+      return '<div class="step-out"><div class="diff"><span class="del">- ' + esc(step.diff.before) + '</span><span class="ins">+ ' + esc(step.diff.after) + '</span></div></div>';
+    }
+    if (step.out) return '<div class="step-out"><pre class="out">' + esc(step.out) + '</pre></div>';
+    return '';
+  }
+
+  function stepHtml(step) {
+    if (step.gate) return gateHtml(step);
+    var meta = (step.state === 'running' ? '' : step.meta || '');
+    var cells = nodeHtml(step.state) +
+      '<span class="act">' + esc(step.label) + '</span>' +
+      '<code class="detail">' + esc(step.detail) + '</code>' +
+      '<span class="meta">' + esc(meta) + (outHtml(step) ? ICON.chev : '') + '</span>';
+    var out = outHtml(step);
+    return out
+      ? '<details class="step" data-step="' + esc(step.id) + '"><summary>' + cells + '</summary>' + out + '</details>'
+      : '<div class="step">' + cells + '</div>';
+  }
+
+  function gateHtml(step) {
+    var g = step.gate;
+    var isAsk = g.kind === 'ask';
+    var head = isAsk ? '待你回答' : '待你决定';
+    var meta = g.kind === 'danger' ? '风险 · ' + g.risk : isAsk ? '' : '写操作';
+    var body;
+    if (isAsk) {
+      body = '<p class="gate-q">' + esc(g.question) + '</p>' +
+        '<div class="gate-options">' + g.options.map(function (o) {
+          return '<button type="button" class="btn-opt" data-act="option" data-value="' + esc(o) + '">' + esc(o) + '</button>';
+        }).join('') + '</div>' +
+        '<div class="gate-free"><input type="text" id="freeAnswer" placeholder="或者直接说…" autocomplete="off">' +
+        '<button type="button" class="btn-deny" data-act="answer">提交</button>' +
+        '<button type="button" class="btn-deny" data-act="skip">跳过</button></div>';
+    } else {
+      body = '<p class="gate-title">' + esc(step.label) + '</p>' +
+        '<pre class="gate-cmd"><span class="prompt">$ </span>' + esc(step.detail) + '</pre>' +
+        '<dl class="gate-facts"><div><dt>为什么</dt><dd>' + esc(g.why) + '</dd></div>' +
+        '<div><dt>影响</dt><dd>' + esc(g.impact) + '</dd></div></dl>' +
+        '<div class="gate-act">' +
+        '<button type="button" class="btn-allow" data-act="allow">' + (g.kind === 'danger' ? '仍然执行' : '放行一次') + '</button>' +
+        '<button type="button" class="btn-deny" data-act="deny">拒绝</button>' +
+        (g.remember ? '<label class="gate-remember"><input type="checkbox" id="remember">本会话记住相同命令</label>' : '') +
+        '</div>';
+    }
+    return '<div class="step is-gate">' + nodeHtml('gate') +
+      '<div class="gate' + (g.kind === 'danger' ? ' is-danger' : '') + '" role="group" aria-label="' + head + '">' +
+      '<div class="gate-head"><b>' + head + '</b><span class="gate-meta">' + esc(meta) + '</span></div>' +
+      '<div class="gate-body">' + body + '</div></div></div>';
+  }
+
+  /** 当前停住的闸口（没有则为空）。 */
+  function gateOf(run) {
+    if (run.state !== 'waiting') return null;
+    var last = run.steps[run.steps.length - 1];
+    return last && last.gate ? last.gate : null;
+  }
+
+  function runHtml(run) {
+    var gate = gateOf(run);
+    var word = run.state === 'done' ? '完成' : run.state === 'running' ? '执行中'
+      : gate && gate.kind === 'ask' ? '等你回答' : '等你决定';
+    var glyph = run.state === 'done' ? ICON.check : run.state === 'running' ? '<span class="spin"></span>' : '<span class="diamond"></span>';
+    var count = run.steps.length + ' 步' + (run.state === 'done' && run.elapsed ? ' · ' + run.elapsed : '');
+    var answer = run.answer
+      ? '<div class="rail rail-end"><div class="step is-answer">' + nodeHtml('answer') +
+        '<div><span class="answer-tag">结论</span><p class="answer-text">' + run.answer + '</p></div></div></div>'
+      : '';
+    var changes = run.changes && run.changes.length
+      ? '<div class="run-changes"><span>变更</span>' + run.changes.map(function (c) { return '<code>' + esc(c) + '</code>'; }).join('') + '</div>'
+      : '';
+    return '<article class="run' + (run.open ? '' : ' is-closed') + '">' +
+      '<div class="run-head"><span class="run-who">你</span><span>' + esc(run.time) + '</span>' +
+      '<button type="button" class="run-toggle" data-toggle="' + esc(run.id) + '" data-state="' + run.state + '" aria-expanded="' + (run.open ? 'true' : 'false') + '">' +
+      glyph + '<span>' + word + ' · ' + count + '</span>' + ICON.chev + '</button></div>' +
+      '<p class="run-request">' + esc(run.request) + '</p>' +
+      '<div class="rail rail-steps">' + run.steps.map(stepHtml).join('') + '</div>' +
+      answer + changes +
+      '</article>';
+  }
+
+  function mountPet(state) {
+    var el = document.getElementById('pet');
+    if (!(window.AyeMascot && typeof window.AyeMascot.mount === 'function')) { el.classList.add('is-fallback'); return; }
+    if (!petHandle) petHandle = window.AyeMascot.mount(el, { state: state, shape: 'circle', size: 22 });
+    else petHandle.update({ state: state });
+  }
+
+  function syncChrome() {
+    var run = runs[runs.length - 1];
+    var gate = gateOf(run);
+    var st = run.state === 'waiting' ? 'waiting' : run.state === 'running' ? 'working' : 'idle';
+    topState.setAttribute('data-state', st);
+    stateWord.textContent = st === 'working' ? '执行中'
+      : st === 'waiting' ? (gate && gate.kind === 'ask' ? '等你回答' : '等你决定') : '空闲';
+    mountPet(st);
+    composerNote.hidden = run.state === 'done';
+    noteText.textContent = run.state === 'waiting'
+      ? '它停在第 ' + run.steps.length + ' 步，等你' + (gate && gate.kind === 'ask' ? '回答' : '决定')
+      : '正在执行第 ' + run.steps.length + ' 步';
+    sendBtn.disabled = run.state !== 'done';
+    stopBtn.hidden = run.state === 'done';
+  }
+
+  function render() {
+    var opened = [];
+    flow.querySelectorAll('details.step[open]').forEach(function (d) { opened.push(d.getAttribute('data-step')); });
+    flow.innerHTML = runs.map(runHtml).join('');
+    flow.querySelectorAll('details.step').forEach(function (d) {
+      if (opened.indexOf(d.getAttribute('data-step')) >= 0) d.open = true;
+    });
+    syncChrome();
+  }
+
+  /* ------------------------------------------------------------------ 交互 */
+
+  /** 放行 / 拒绝 / 作答之后：闸口收成一行，流水线继续（或到此为止）。 */
+  function decide(ok, answerText) {
+    var s = SCENES[scene];
+    var run = runs[runs.length - 1];
+    var gate = run.steps[run.steps.length - 1];
+    var isAsk = gate.gate.kind === 'ask';
+    delete gate.gate;
+    gate.state = ok ? 'done' : 'denied';
+    gate.meta = isAsk ? (ok ? '已回答 · ' + answerText : '已跳过') : (ok ? s.allowedMeta : '已拒绝 · 09:48');
+    if (ok && s.allowedOut) gate.out = s.allowedOut;
+    if (!ok) {
+      run.answer = s.denied;
+      run.state = 'done';
+      run.elapsed = '1 秒';
+      render();
+      return;
+    }
+    run.state = 'running';
+    render();
+    later(function () {
+      play(run, s.after, function () {
+        run.answer = s.answer;
+        run.changes = s.changes;
+        run.elapsed = s.elapsed;
+        run.state = 'done';
+        render();
+      });
+    }, 500);
+  }
+
+  function play(run, queue, done) {
+    var i = 0;
+    (function next() {
+      if (i >= queue.length) { done(); return; }
+      var step = Object.assign({}, queue[i++], { state: 'running' });
+      run.steps.push(step);
+      render();
+      later(function () { step.state = 'done'; render(); next(); }, 1100);
+    })();
+  }
+
+  function setScene(name) {
+    clearTimers();
+    scene = name;
+    runs = [RUN1, buildRun2(name)];
+    document.querySelectorAll('[data-demo]').forEach(function (b) {
+      b.classList.toggle('is-on', b.getAttribute('data-demo') === name);
+    });
+    render();
+  }
+
+  flow.addEventListener('click', function (e) {
+    var toggle = e.target.closest('[data-toggle]');
+    if (toggle) {
+      var run = runs.filter(function (r) { return r.id === toggle.getAttribute('data-toggle'); })[0];
+      run.open = !run.open;
+      render();
+      return;
+    }
+    var act = e.target.closest('[data-act]');
+    if (!act) return;
+    var kind = act.getAttribute('data-act');
+    if (kind === 'allow') decide(true);
+    else if (kind === 'deny' || kind === 'skip') decide(false);
+    else if (kind === 'option') decide(true, act.getAttribute('data-value'));
+    else if (kind === 'answer') {
+      var v = document.getElementById('freeAnswer').value.trim();
+      if (v) decide(true, v);
+    }
+  });
+
+  document.querySelector('.demo').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-demo]');
+    if (b) setScene(b.getAttribute('data-demo'));
+  });
+
+  function send() {
+    var text = input.value.trim();
+    if (!text || runs[runs.length - 1].state !== 'done') return;
+    runs.push({ id: 'r' + (runs.length + 1), time: '10:24', state: 'done', open: true, elapsed: '1 秒',
+      request: text, steps: [], answer: '这是演示原型，没有接后端，这一轮不会真的执行。', changes: [] });
+    input.value = '';
+    render();
+    window.scrollTo(0, document.body.scrollHeight);
+  }
+  sendBtn.addEventListener('click', send);
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+  });
+  stopBtn.addEventListener('click', function () {
+    var run = runs[runs.length - 1];
+    if (run.state === 'done') return;
+    clearTimers();
+    run.steps.forEach(function (step) {
+      if (step.gate) { delete step.gate; step.state = 'denied'; step.meta = '已停止 · 未处理'; }
+      else if (step.state === 'running') { step.state = 'denied'; step.meta = '已停止'; }
+    });
+    run.answer = '已停止，后面的步骤没有执行。';
+    run.elapsed = '1 秒';
+    run.state = 'done';
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

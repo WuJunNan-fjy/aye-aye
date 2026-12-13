@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>aye-aye · 对话页</title>
+<style>
+/* ==========================================================================
+   对话页 —— 画法取自「方向二」：象牙底、墨色字、审批是它回给你的一条消息。
+   不设主角：表盘、事实、按钮平权，谁也不压谁。
+   ========================================================================== */
+
+:root{
+  --bg: #F7F3EA;
+  --ink: #2B2420;
+  --fg2: rgba(43,36,32,.72);
+  --fg3: rgba(43,36,32,.55);
+  --line: rgba(43,36,32,.14);
+  --panel: rgba(43,36,32,.05);
+  --you-bg: #2B2420;
+  --you-fg: #F7EFDF;
+  --acc: #1E9E5A;
+  --green: #2FD67F;
+  --sans: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", system-ui, sans-serif;
+  --mono: Consolas, "Cascadia Mono", "SF Mono", Menlo, "Liberation Mono", monospace;
+}
+*{ box-sizing: border-box; }
+[hidden]{ display: none !important; }
+html, body{ margin: 0; }
+html{ scroll-padding-bottom: 170px; }
+body{ min-height: 100vh; background: var(--bg); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+button{ font-family: inherit; }
+.is-fallback{ display: block; border-radius: 50%; background: #DED9CB; }
+
+.page{ min-height: 100vh; max-width: 860px; margin: 0 auto; padding: 0 28px; display: flex; flex-direction: column; }
+
+/* ---------------------------------------------------------------- 顶栏 */
+.top{ display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; padding: 26px 0 0; }
+.title{ margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
+.sub{ margin: 8px 0 0; font-size: 13px; color: var(--fg3); }
+.tools{ position: relative; display: flex; gap: 10px; flex: none; }
+.tool{ width: 34px; height: 34px; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: none; color: var(--fg2); display: grid; place-items: center; cursor: pointer; }
+.tool:hover{ border-color: rgba(43,36,32,.3); color: var(--ink); }
+.sessions{ position: absolute; top: 44px; right: 0; z-index: 30; width: 300px; padding: 14px; background: #FFFDF8; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 18px 40px -24px rgba(43,36,32,.5); }
+.sessions-title{ margin: 0 0 10px; font-size: 12.5px; color: var(--fg3); }
+.sessions ul{ list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.sessions li{ padding: 10px 12px; border-radius: 10px; cursor: pointer; }
+.sessions li:hover{ background: var(--panel); }
+.sessions li.is-on{ background: rgba(43,36,32,.09); }
+.sessions b{ display: block; font-size: 13.5px; font-weight: 500; }
+.sessions span{ display: block; margin-top: 3px; font-size: 12px; color: var(--fg3); }
+
+/* ---------------------------------------------------------------- 对话流 */
+.chat{ flex: 1; display: grid; gap: 20px; align-content: start; padding: 34px 0 170px; }
+.you{
+  justify-self: end; max-width: 78%; margin: 0;
+  padding: 11px 16px; border-radius: 18px 18px 5px 18px;
+  background: var(--you-bg); color: var(--you-fg);
+  font-size: 14.5px; line-height: 1.7;
+}
+.turn{ display: grid; grid-template-columns: 36px minmax(0,1fr); gap: 14px; align-items: start; }
+.who{ display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.who .pet{ width: 36px; height: 36px; display: grid; place-items: center; }
+.who-name{ font-size: 11px; color: var(--fg3); }
+.turn-body{ min-width: 0; }
+.turn-say{ margin: 0; font-size: 15px; line-height: 1.8; color: var(--fg2); }
+.turn-say b{ color: var(--ink); font-weight: 600; }
+
+/* 审批这条消息：状态行 → 动作与事实 → 按钮 → 附件 */
+.status{ margin: 0 0 14px; font-size: 12.5px; color: var(--fg3); }
+.facts{ min-width: 0; }
+.act-title{ margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.act-change{ margin: 5px 0 0; font: 600 14px/1.4 var(--mono); color: var(--acc); }
+.kv{ margin: 12px 0 0; display: grid; gap: 6px; }
+.kv div{ display: flex; gap: 12px; align-items: baseline; }
+.kv dt{ flex: none; width: 30px; font-size: 12px; color: var(--fg3); }
+.kv dd{ margin: 0; flex: 1; min-width: 0; font-size: 13px; line-height: 1.6; color: var(--fg2); }
+
+.act{ margin: 20px 0 0; display: flex; align-items: center; gap: 20px; }
+.btn{ height: 40px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; transition: transform .16s; }
+.btn:hover{ transform: translateY(-1px); }
+.deny{ border: 0; background: none; padding: 0; color: var(--fg2); font-size: 14px; cursor: pointer; }
+.deny:hover{ color: var(--ink); }
+.result{ margin: 20px 0 0; font-size: 14px; line-height: 1.7; color: var(--fg2); }
+
+/* 附件：折叠时只留一行 */
+.att{ margin-top: 16px; }
+.att-row{ border-top: 1px solid var(--line); }
+.att-row:last-of-type{ border-bottom: 1px solid var(--line); }
+.att-row summary{ list-style: none; cursor: pointer; display: flex; gap: 12px; align-items: baseline; padding: 11px 2px; font-size: 13px; color: var(--fg2); }
+.att-row summary::-webkit-details-marker{ display: none; }
+.att-k{ flex: none; width: 34px; color: var(--fg3); }
+.att-v{ flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 12px/1.4 var(--mono); color: var(--fg3); }
+.att-row summary::after{ content: "+"; flex: none; font: 15px/1 var(--mono); color: var(--fg3); }
+.att-pre{ margin: 0 0 12px; padding: 12px 14px; background: var(--panel); border-radius: 12px; font: 12.5px/1.7 var(--mono); white-space: pre-wrap; word-break: break-all; color: var(--fg2); }
+.att-diff{ margin: 0 0 12px; display: grid; gap: 4px; font: 13px/1.6 var(--mono); }
+.att-diff del{ color: var(--fg3); }
+.att-diff ins{ text-decoration: none; color: var(--acc); }
+.att-p{ margin: 0 0 12px; font-size: 13px; line-height: 1.7; color: var(--fg2); }
+
+/* ---------------------------------------------------------------- 输入：固定在底部，底下垫一层不透明的底 */
+.comp{ position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; padding: 14px 28px 18px; background: var(--bg); box-shadow: 0 -18px 26px -20px rgba(43,36,32,.35); }
+.comp-card{ max-width: 560px; margin: 0 auto; display: flex; align-items: flex-end; gap: 10px; padding: 10px 10px 10px 16px; background: #FFFDF8; border: 1px solid var(--line); border-radius: 14px; transition: border-color .2s; }
+.comp-card:focus-within{ border-color: var(--ink); }
+.comp-in{ flex: 1; min-width: 0; border: 0; outline: 0; resize: none; background: none; color: var(--ink); font: 14px/1.6 var(--sans); }
+.comp-in::placeholder{ color: var(--fg3); }
+.comp-send{ flex: none; width: 34px; height: 34px; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: #fff; cursor: pointer; transition: transform .16s; }
+.comp-send:hover{ transform: translateY(-1px); }
+
+@media (max-width: 720px){
+  .page{ padding: 0 18px; }
+  .you{ max-width: 88%; }
+  .comp{ padding: 12px 18px 14px; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="top">
+    <div>
+      <h1 class="title">nginx 超时排查与调整</h1>
+      <p class="sub">prod-web-01 · 38 毫秒 · 写确认 · DeepSeek-R1</p>
+    </div>
+    <div class="tools">
+      <button class="tool" id="btnSessions" type="button" aria-label="会话">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1.2"/><rect x="9" y="2" width="5" height="5" rx="1.2"/><rect x="2" y="9" width="5" height="5" rx="1.2"/><rect x="9" y="9" width="5" height="5" rx="1.2"/></svg>
+      </button>
+      <button class="tool" type="button" aria-label="更多">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/></svg>
+      </button>
+      <div class="sessions" id="sessions" hidden>
+        <p class="sessions-title">它陪你做过的事</p>
+        <ul>
+          <li class="is-on"><b>nginx 超时排查与调整</b><span>09:47 · 等你点头</span></li>
+          <li><b>巡检 prod-web-01 并清理 /tmp</b><span>10:24 · 等你选范围</span></li>
+          <li><b>给 aye-aye 加 systemd 守护</b><span>昨天 · 办完了</span></li>
+        </ul>
+      </div>
+    </div>
+  </header>
+
+  <main class="chat" id="chat">
+
+    <p class="you">09:12 那次 upstream timed out，帮我定位是后端慢还是 nginx 超时太短。</p>
+
+    <div class="turn">
+      <div class="who"><span class="pet" id="petDone"></span><span class="who-name">aye-aye</span></div>
+      <div class="turn-body">
+        <p class="turn-say">查完了：不是 nginx 太苛刻，是后端慢 —— 最慢那条跑了 <b>62.4 秒</b>，正好被 60 秒的门槛掐断。建议先给报表接口加缓存，超时只作兜底。</p>
+        <div class="att">
+          <details class="att-row">
+            <summary><span class="att-k">读了</span><span class="att-v">/etc/nginx/conf.d/app.conf</span></summary>
+            <pre class="att-pre">upstream app {
+    server 127.0.0.1:8080;
+    keepalive 32;
+}
+server {
+    location /api/ {
+        proxy_pass http://app;
+        proxy_read_timeout 60s;
+        proxy_connect_timeout 5s;
+    }
+}</pre>
+          </details>
+          <details class="att-row">
+            <summary><span class="att-k">统计</span><span class="att-v">最慢的 5 条请求：3.412 / 4.087 / 5.902 / 11.336 / 62.418</span></summary>
+            <pre class="att-pre">awk '$7&gt;3 {print $7}' /var/log/nginx/access.log | sort -n | tail -5
+3.412
+4.087
+5.902
+11.336
+62.418</pre>
+          </details>
+        </div>
+      </div>
+    </div>
+
+    <p class="you">那就把 proxy_read_timeout 调到 90s，改完顺手 reload 一下。</p>
+
+    <div class="turn">
+      <div class="who"><span class="pet" id="petWait"></span><span class="who-name">aye-aye</span></div>
+      <div class="turn-body">
+        <p class="status" id="statusLine">等待审批 · prod-web-01 · 风险 中 · 可回滚</p>
+
+        <div class="facts">
+          <p class="act-title">修改 nginx 读超时</p>
+          <p class="act-change">60s → 90s</p>
+          <dl class="kv">
+            <div><dt>原因</dt><dd>上游 /api/report 长尾，最慢 62.4s</dd></div>
+            <div><dt>目标</dt><dd>/etc/nginx/conf.d/app.conf · nginx reload</dd></div>
+            <div><dt>兜底</dt><dd>执行前备份原配置，随时可还原</dd></div>
+          </dl>
+        </div>
+
+        <div class="act" id="act">
+          <button class="btn" id="btnAllow" type="button">允许一次</button>
+          <button class="deny" id="btnDeny" type="button">拒绝</button>
+        </div>
+        <p class="result" id="result" hidden></p>
+
+        <div class="att" id="att">
+          <details class="att-row">
+            <summary><span class="att-k">命令</span><span class="att-v">sed -i 's/proxy_read_timeout 60s;/proxy_read_timeout 90s;/' …</span></summary>
+            <pre class="att-pre">sed -i 's/proxy_read_timeout 60s;/proxy_read_timeout 90s;/' /etc/nginx/conf.d/app.conf &amp;&amp; nginx -t &amp;&amp; systemctl reload nginx</pre>
+          </details>
+          <details class="att-row">
+            <summary><span class="att-k">改动</span><span class="att-v">proxy_read_timeout 60s → 90s</span></summary>
+            <div class="att-diff">
+              <del>proxy_read_timeout 60s;</del>
+              <ins>proxy_read_timeout 90s;</ins>
+            </div>
+          </details>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <div class="comp">
+    <div class="comp-card">
+      <textarea class="comp-in" id="compIn" rows="1" placeholder="跟它说点什么…"></textarea>
+      <button class="comp-send" id="compSend" type="button" aria-label="发送">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V3"/><path d="M3.5 7.5 8 3l4.5 4.5"/></svg>
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<script src="../aye-redesign/mascot.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var handles = {};
+  function pet(id, state) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    if (window.AyeMascot && typeof window.AyeMascot.mount === 'function') {
+      handles[id] = window.AyeMascot.mount(el, { state: state, shape: 'circle', size: 36 });
+    } else {
+      el.classList.add('is-fallback');
+    }
+  }
+  pet('petDone', 'success');
+  pet('petWait', 'waiting');
+  function setState(id, state) { if (handles[id]) handles[id].update({ state: state }); }
+
+  /* ---- 审批：点了之后会发生什么 ---- */
+  var act = document.getElementById('act');
+  var result = document.getElementById('result');
+  var statusLine = document.getElementById('statusLine');
+
+  function decide(ok) {
+    act.hidden = true;
+    result.hidden = false;
+    if (ok) {
+      statusLine.textContent = '执行中 · prod-web-01';
+      result.textContent = '已允许一次。正在改写配置并校验，完成后把结果贴出来。';
+      setState('petWait', 'working');
+    } else {
+      statusLine.textContent = '已停下 · 没有改动任何文件';
+      result.textContent = '已拒绝。配置保持原样，需要的时候再说。';
+      setState('petWait', 'idle');
+    }
+  }
+  document.getElementById('btnAllow').addEventListener('click', function () { decide(true); });
+  document.getElementById('btnDeny').addEventListener('click', function () { decide(false); });
+
+  /* ---- 会话列表 ---- */
+  var sessions = document.getElementById('sessions');
+  document.getElementById('btnSessions').addEventListener('click', function () {
+    sessions.hidden = !sessions.hidden;
+  });
+  Array.prototype.forEach.call(sessions.querySelectorAll('li'), function (li) {
+    li.addEventListener('click', function () {
+      Array.prototype.forEach.call(sessions.querySelectorAll('li'), function (o) { o.classList.remove('is-on'); });
+      li.classList.add('is-on');
+      sessions.hidden = true;
+    });
+  });
+
+  /* ---- 发消息：把一句话交给它（还没接后端，它只会先应一声） ---- */
+  var chat = document.getElementById('chat');
+  var input = document.getElementById('compIn');
+  function send() {
+    var text = (input.value || '').trim();
+    if (!text) return;
+
+    var you = document.createElement('p');
+    you.className = 'you';
+    you.textContent = text;
+    chat.appendChild(you);
+
+    var turn = document.createElement('div');
+    turn.className = 'turn';
+    var who = document.createElement('div');
+    who.className = 'who';
+    var av = document.createElement('span');
+    av.className = 'pet';
+    var name = document.createElement('span');
+    name.className = 'who-name';
+    name.textContent = 'aye-aye';
+    who.appendChild(av);
+    who.appendChild(name);
+    var body = document.createElement('div');
+    body.className = 'turn-body';
+    var say = document.createElement('p');
+    say.className = 'turn-say';
+    say.textContent = '收到，正在处理。';
+    body.appendChild(say);
+    turn.appendChild(who);
+    turn.appendChild(body);
+    chat.appendChild(turn);
+
+    if (window.AyeMascot && typeof window.AyeMascot.mount === 'function') {
+      window.AyeMascot.mount(av, { state: 'working', shape: 'circle', size: 36 });
+    } else {
+      av.classList.add('is-fallback');
+    }
+
+    input.value = '';
+    window.scrollTo(0, document.body.scrollHeight);
+  }
+  document.getElementById('compSend').addEventListener('click', send);
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+  });
+})();
+</script>
+</body>
+</html>

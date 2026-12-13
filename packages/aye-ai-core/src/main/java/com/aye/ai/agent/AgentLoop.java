@@ -21,7 +21,9 @@ import com.aye.ai.llm.LlmTypes.LlmToolDefinition;
 import com.aye.ai.llm.LlmTypes.UsageStats;
 import com.aye.ai.message.UIMessage;
 import com.aye.ai.message.UIMessageToLlm;
+import com.aye.ai.permission.ApprovalBrief;
 import com.aye.ai.permission.DestructiveTag;
+import com.aye.ai.permission.ReadOnlyCommandClassifier;
 import com.aye.ai.prompt.SystemPromptBuilder;
 import com.aye.ai.session.RunCoordinates;
 import com.aye.ai.session.SessionEvent;
@@ -94,7 +96,7 @@ public final class AgentLoop {
         final TurnExit exit = new TurnExit();
         if (log != null) {
             toolContext.runCoordinates(coords);
-            installInteractionWrappers(toolContext, log, coords, turn);
+            installInteractionWrappers(toolContext, log, coords, turn, toolRegistry);
             toolContext.autoDecisionListener((callId, decision, m, rule) -> {
                 try {
                     log.toolDecided(coords.turnNo(), coords.stepNo(), callId, decision, "auto", m, rule);
@@ -205,7 +207,9 @@ public final class AgentLoop {
                                     chunkSeqs.add(log.chunk(turn, currentStep, c).seq());
                                 }
                             } else if (ev instanceof LlmEvent.ToolCall tc) {
-                                sink.accept(new ToolCallEvent(tc.id(), tc.toolName(), parseOrText(tc.arguments())));
+                                // 流式阶段参数可能还是碎片：只按工具类别给粗判，EXECUTE 留给结果事件给准确值
+                                sink.accept(new ToolCallEvent(tc.id(), tc.toolName(), parseOrText(tc.arguments()),
+                                        writeHintOf(toolRegistry, tc.toolName())));
                             } else if (ev instanceof LlmEvent.Done d) {
                                 streamUsage[0] = d.usage();
                                 if (d.content().length() > assistantContent[0].length()) {
@@ -234,7 +238,7 @@ public final class AgentLoop {
                                 if (log != null) {
                                     emitAssistantMessage(log, turn, currentStep, modelId,
                                             reasoningBuf, assistantContent[0], d.toolCalls(),
-                                            d.usage(), chunkSeqs);
+                                            d.usage(), chunkSeqs, toolRegistry);
                                 }
                             }
                         });
@@ -244,11 +248,11 @@ public final class AgentLoop {
                         if (isAborted(aborted)) {
                             exit.reason = SessionEventType.REASON_ABORTED;
                             // Done 可能已触发（assistant/message 已落盘），补齐悬空调用
-                            emitInterruptedToolResults(log, sink, turn, currentStep, toolCalls[0]);
+                            emitInterruptedToolResults(log, sink, turn, currentStep, toolCalls[0], toolRegistry);
                             return;
                         }
                         // Done 已触发后抛错的极端情况：assistant/message 已落盘，同样补齐配对
-                        emitInterruptedToolResults(log, sink, turn, currentStep, toolCalls[0]);
+                        emitInterruptedToolResults(log, sink, turn, currentStep, toolCalls[0], toolRegistry);
                         exit.reason = SessionEventType.REASON_ERROR;
                         exit.error = formatError(err);
                         sink.accept(new ErrorEvent(formatError(err)));
@@ -258,7 +262,7 @@ public final class AgentLoop {
                     if (!streamSucceeded[0]) {
                         if (isAborted(aborted)) {
                             exit.reason = SessionEventType.REASON_ABORTED;
-                            emitInterruptedToolResults(log, sink, turn, currentStep, toolCalls[0]);
+                            emitInterruptedToolResults(log, sink, turn, currentStep, toolCalls[0], toolRegistry);
                             return;
                         }
                         exit.reason = SessionEventType.REASON_ERROR;
@@ -288,15 +292,17 @@ public final class AgentLoop {
                         for (int i = 0; i < toolCalls[0].size(); i++) {
                             LlmToolCall call = toolCalls[0].get(i);
                             messages.add(tc.toolErrorMessages().get(i));
+                            JsonNode argsNode = parseOrText(call.arguments());
+                            Boolean write = writeOf(toolRegistry, call.name(), argsNode);
                             sink.accept(new ToolResultEvent(call.id(), call.name(),
-                                    Json.object().put("error", "输出被截断，参数不完整").put("truncated", true), true));
+                                    Json.object().put("error", "输出被截断，参数不完整").put("truncated", true),
+                                    true, write));
                             if (log != null) {
-                                JsonNode argsNode = parseOrText(call.arguments());
                                 log.toolCall(turn, currentStep, call.id(), call.name(), argsNode,
-                                        hostKeyOf(argsNode), categoryOf(toolRegistry, call.name()));
+                                        hostKeyOf(argsNode), categoryOf(toolRegistry, call.name()), write);
                                 log.toolResult(turn, currentStep, call.id(), call.name(),
                                         Json.object().put("error", "输出被截断，参数不完整").put("truncated", true),
-                                        true, null, null, hostKeyOf(argsNode), false);
+                                        true, null, null, hostKeyOf(argsNode), false, write);
                             }
                         }
                         continue;
@@ -321,7 +327,7 @@ public final class AgentLoop {
                         exit.reason = SessionEventType.REASON_ABORTED;
                         // assistant/message（含 tool-call blocks）已落盘，工具来不及执行：
                         // 补 interrupted 结果，否则下轮历史折叠出现悬空调用 → LLM 400
-                        emitInterruptedToolResults(log, sink, turn, currentStep, toolCalls[0]);
+                        emitInterruptedToolResults(log, sink, turn, currentStep, toolCalls[0], toolRegistry);
                         sink.accept(new ErrorEvent("用户取消请求"));
                         return;
                     }
@@ -356,7 +362,8 @@ public final class AgentLoop {
                         for (LlmToolCall call : toolCalls[0]) {
                             JsonNode argsNode = parseOrText(call.arguments());
                             log.toolCall(turn, currentStep, call.id(), call.name(), argsNode,
-                                    hostKeyOf(argsNode), categoryOf(toolRegistry, call.name()));
+                                    hostKeyOf(argsNode), categoryOf(toolRegistry, call.name()),
+                                    writeOf(toolRegistry, call.name(), argsNode));
                         }
                     }
                     List<ToolResult> executionResults;
@@ -365,7 +372,7 @@ public final class AgentLoop {
                     } catch (Exception err) {
                         // 工具执行阶段整体抛出（正常情况下所有工具异常已在执行器内吃成错误结果）：
                         // 无论中止还是错误，都先补齐未完成调用的 interrupted 结果事件
-                        emitInterruptedToolResults(log, sink, turn, currentStep, toolCalls[0]);
+                        emitInterruptedToolResults(log, sink, turn, currentStep, toolCalls[0], toolRegistry);
                         // 工具执行期间取消信号生效（如 SSH 读循环被中断）按 aborted 闭合
                         if (isAborted(aborted)) {
                             exit.reason = SessionEventType.REASON_ABORTED;
@@ -380,21 +387,23 @@ public final class AgentLoop {
                     for (int k = 0; k < executionResults.size(); k++) {
                         ToolResult result = executionResults.get(k);
                         messages.add(result.toolMessage());
+                        LlmToolCall src = toolCalls[0].get(k);
+                        JsonNode argsNode = parseOrText(src.arguments());
+                        Boolean write = writeOf(toolRegistry, src.name(), argsNode);
                         sink.accept(new ToolResultEvent(
                                 result.toolMessage().toolCallId(),
                                 result.toolName(),
                                 Json.toNode(result.rawOutput()),
-                                result.isError()));
+                                result.isError(),
+                                write));
                         if (log != null) {
-                            LlmToolCall src = toolCalls[0].get(k);
-                            JsonNode argsNode = parseOrText(src.arguments());
                             JsonNode outNode = result.rawOutput() == null
                                     ? NullNode.getInstance() : Json.toNode(result.rawOutput());
                             log.toolResult(turn, currentStep,
                                     result.toolMessage().toolCallId(),
                                     result.toolName(), outNode, result.isError(),
                                     null, null,
-                                    hostKeyOf(argsNode), false);
+                                    hostKeyOf(argsNode), false, write);
                         }
                     }
 
@@ -448,7 +457,8 @@ public final class AgentLoop {
      * 不安装，保持工具层原有的「保守拒绝 / 错误提示」行为。
      */
     private static void installInteractionWrappers(ToolContext ctx, SessionEventLog log,
-                                                   RunCoordinates coords, int turn) {
+                                                   RunCoordinates coords, int turn,
+                                                   ToolRegistry registry) {
         ToolContext.UserConfirmCallback originalConfirm = ctx.waitForUserConfirm();
         if (originalConfirm != null) {
             ctx.waitForUserConfirm(new ToolContext.UserConfirmCallback() {
@@ -471,12 +481,16 @@ public final class AgentLoop {
                     }
                     payload.set("tags", tagArr);
                     payload.set("input", input == null ? NullNode.getInstance() : input);
+                    // 审批简报（影响 / 范围 / 撤销）：由工具定义 + 本次参数推出，推不出来就不带这个字段
+                    ApprovalBrief brief = ApprovalBrief.of(
+                            registry == null ? null : registry.find(toolName), input, ctx);
+                    if (brief != null) payload.set("brief", brief.toNode());
                     log.interactionRequested(payload);
                     ToolContext.UserConfirmResult result;
                     try {
                         // 富回调（ChatService）可表达「等待超时中断」；普通回调走旧 boolean 桥接。
                         if (originalConfirm instanceof ToolContext.UserConfirmCallbackEx ex) {
-                            result = ex.awaitConfirmEx(callId, confirmId, toolName, message, tags, input);
+                            result = ex.awaitConfirmEx(callId, confirmId, toolName, message, tags, input, brief);
                         } else {
                             result = ToolContext.UserConfirmResult.decided(
                                     originalConfirm.awaitConfirm(callId, confirmId, toolName, message, tags, input),
@@ -556,18 +570,20 @@ public final class AgentLoop {
      */
     private static void emitInterruptedToolResults(SessionEventLog log, AgentEventSink sink,
                                                     int turn, int step,
-                                                    List<LlmToolCall> toolCalls) {
+                                                    List<LlmToolCall> toolCalls,
+                                                    ToolRegistry registry) {
         if (log == null || toolCalls == null || toolCalls.isEmpty()) return;
         for (LlmToolCall call : toolCalls) {
             try {
                 JsonNode argsNode = parseOrText(call.arguments());
+                Boolean write = writeOf(registry, call.name(), argsNode);
                 ObjectNode interruptedOut = Json.object()
                         .put("error", "会话中断，该工具调用未完成（interrupted）；请重新确认后再执行")
                         .put("interrupted", true);
                 log.toolResult(turn, step, call.id(), call.name(), interruptedOut, true,
-                        null, null, hostKeyOf(argsNode), true);
+                        null, null, hostKeyOf(argsNode), true, write);
                 // sink → recorder（旧 messages 表投影）；v1 连接已断时推送失败无害
-                sink.accept(new ToolResultEvent(call.id(), call.name(), interruptedOut, true));
+                sink.accept(new ToolResultEvent(call.id(), call.name(), interruptedOut, true, write));
             } catch (Exception ignored) {
                 // 兜底路径自身不得再抛（外层正在退出）
             }
@@ -578,7 +594,7 @@ public final class AgentLoop {
     private static void emitAssistantMessage(SessionEventLog log, int turn, int step, String modelId,
                                              StringBuilder reasoningBuf, String text,
                                              List<LlmToolCall> toolCalls, UsageStats usage,
-                                             List<Integer> chunkSeqs) {
+                                             List<Integer> chunkSeqs, ToolRegistry registry) {
         ArrayNode blocks = Json.array();
         if (reasoningBuf.length() > 0) {
             blocks.addObject().put("kind", "reasoning").put("text", reasoningBuf.toString());
@@ -592,6 +608,8 @@ public final class AgentLoop {
                 ObjectNode b = blocks.addObject();
                 b.put("kind", "tool-call").put("callId", tc.id()).put("name", tc.name());
                 b.set("input", inputNode == null ? NullNode.getInstance() : inputNode);
+                Boolean write = writeOf(registry, tc.name(), inputNode);
+                if (write != null) b.put("write", write);
             }
         }
         ObjectNode usageNode = null;
@@ -610,6 +628,47 @@ public final class AgentLoop {
         try {
             var def = registry.find(toolName);
             return def == null || def.category() == null ? null : def.category().name();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
+     * 本次调用是否会改动系统状态（前端据此把工具行标成写操作）。
+     *
+     * <p>写类 / 破坏类工具恒为 true；只读工具恒为 false；执行类看命令文本能否被证明只读
+     * （证明不了就按会改动处理，含命令为空的后端构造类工具）。工具未知或未申报类别时返回
+     * null，表示「不知道」，前端退回按工具名推断。
+     */
+    private static Boolean writeOf(ToolRegistry registry, String toolName, JsonNode args) {
+        try {
+            if (registry == null) return null;
+            var def = registry.find(toolName);
+            if (def == null || def.category() == null) return null;
+            return switch (def.category()) {
+                case WRITE, DESTRUCTIVE -> true;
+                case READ -> false;
+                case EXECUTE -> {
+                    String command = def.resolveCommandText(args);
+                    yield command == null || !ReadOnlyCommandClassifier.isProvablyReadOnly(command);
+                }
+            };
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** 流式阶段的粗判：只看工具类别；执行类给不出结论（null），由结果事件补准确值。 */
+    private static Boolean writeHintOf(ToolRegistry registry, String toolName) {
+        try {
+            if (registry == null) return null;
+            var def = registry.find(toolName);
+            if (def == null || def.category() == null) return null;
+            return switch (def.category()) {
+                case WRITE, DESTRUCTIVE -> true;
+                case READ -> false;
+                case EXECUTE -> null;
+            };
         } catch (Exception e) {
             return null;
         }

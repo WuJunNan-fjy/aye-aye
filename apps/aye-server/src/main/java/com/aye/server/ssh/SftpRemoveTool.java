@@ -66,6 +66,15 @@ public final class SftpRemoveTool implements Tool {
     }
 
     @Override
+    public String resolveImpactText(JsonNode input) {
+        String path = input.path("path").asText("");
+        if (path.isBlank()) return null;
+        return input.path("directory").asBoolean(false)
+                ? "删除目录 " + path + " 及其下所有内容"
+                : "删除文件 " + path;
+    }
+
+    @Override
     public List<DestructiveTag> computeDestructiveHints(JsonNode input, ToolContext ctx) {
         return List.of(DestructiveTag.RECURSIVE_FORCE_DELETE);
     }

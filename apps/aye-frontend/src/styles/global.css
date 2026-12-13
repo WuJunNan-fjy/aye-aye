@@ -42,18 +42,6 @@ a:hover { text-decoration: underline; }
    fill-mode: both 让结束帧（静止态）在 hover 停留期间覆盖基础 hover 缩放，
    鼠标移出后动画摘除，自然回到非 hover 态。减弱动态效果由全局 media 统一降级 ── */
 
-/* 通用：整体上跳 + 顺/逆摆头 + 缩放过冲的弹簧摇摆（Kimi 0.42s 曲线简化版） */
-@keyframes tm-fx-wobble-kf {
-  0%   { transform: translateY(0) rotate(0deg) scale(1); }
-  30%  { transform: translateY(-10%) rotate(10deg) scale(1.1); }
-  55%  { transform: translateY(0) rotate(-8deg) scale(1.05); }
-  78%  { transform: translateY(0) rotate(3deg) scale(1.02); }
-  100% { transform: translateY(0) rotate(0deg) scale(1); }
-}
-.tm-fx-wobble:hover > svg {
-  animation: tm-fx-wobble-kf 0.46s cubic-bezier(0.34, 1.56, 0.64, 1) 1 both;
-}
-
 /* Ellipsis 专用：三个圆点波浪跳（lucide ellipsis 的 circle 顺序为 中、右、左，
    中点先跳、两侧 0.12s 后跟上，像图标「眨了下眼」） */
 @keyframes tm-fx-dot-kf {
@@ -77,6 +65,7 @@ a:hover { text-decoration: underline; }
    组件级 .x:focus-visible（特异性更高）可覆盖此兜底 ── */
 button:focus-visible,
 [role="button"]:focus-visible,
+select:focus-visible,
 summary:focus-visible {
   outline: none;
   box-shadow: var(--dsw-focus-ring);

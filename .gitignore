@@ -80,3 +80,14 @@ apps/aye-desktop/pnpm-lock.yaml
 
 # 开源发布前的本地干净副本与归档
 /.opensource/
+
+# 本地资料与开发预览页（不入库）
+# 改造前源码快照、截图、素材：只对本地有意义，公开仓库不重复存一份
+/docs/prototype/_snapshots/
+/docs/screenshots/
+/素材/
+# 前端开发预览工作台（仅本地 dev server 用，生产构建不引用）
+apps/aye-frontend/src/dev/
+apps/aye-frontend/ai-character.html
+apps/aye-frontend/motion-icons.html
+apps/aye-frontend/src/components/motion-icons/

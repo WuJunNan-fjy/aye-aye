@@ -26,16 +26,18 @@
   background: var(--dsw-alias-bg-base);
 }
 
-/* 顶部条：仅终端/文件面板开关（右对齐）。
-   主机/会话身份与会话操作已收敛到左侧会话树。 */
 .conv-topbar {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--space-2);
   flex-shrink: 0;
-  padding: 6px 10px;
+  height: 42px;
+  padding-inline: var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
 }
+
+.conv-workspace-title { margin-inline-end: auto; font-weight: 600; color: var(--text-secondary); }
 
 /* 输入条 trailing 区：执行模式切换器 + 模型座 */
 .conv-trailing {
@@ -99,13 +101,10 @@
 }
 
 /* hero：标题 + 大卡在滚动容器内整体垂直居中，栈底留 32px 做视觉上浮（dsh composerStack）。 */
-.wb-ai-area[data-phase='hero'] .conv-flow {
-  justify-content: center;
-}
-
 .wb-ai-area[data-phase='hero'] .conv-composer-seat {
   position: relative;
-  padding-bottom: 32px;
+  margin-block: auto;
+  padding-block: var(--space-5) var(--space-8);
 }
 
 .wb-ai-area[data-phase='hero'] .conv-composer-seat::before {
@@ -122,198 +121,19 @@
   visibility: hidden;
 }
 
-/* ---------- 输入区主机未连接预警条（HostConnectBar，C 方案） ---------- */
-/* 与输入卡同宽（736）居中；橙色左边条，发送前先于 AI 发现阻断。 */
-.conv-hostbar {
+.conv-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
   width: 100%;
   max-width: 736px;
-  margin: 0 auto 8px;
-  padding: 6px 10px;
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-left: 3px solid var(--dsw-alias-state-warn-label);
-  border-radius: 8px;
-  /* 极淡琥珀底：阻断信息要比普通灰条更先被看到（深色下取 amber-900 暗面） */
-  background: var(--dsw-alias-state-warn-tertiary);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  margin: 0 auto var(--space-2);
 }
+.conv-context:empty { display: none; }
+.conv-context > .wp-triggerRow { flex: 0 1 auto; width: auto; min-width: 0; margin: 0; }
+.conv-context > :is(.dmb-row, .dph-row) { margin: 0; }
 
-.conv-hostbarRow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.conv-hostbarIcon {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  font-size: 13px;
-  color: var(--dsw-alias-state-warn-label);
-}
-
-.conv-hostbarText {
-  flex: 1;
-  min-width: 0;
-  font-size: 12px;
-  line-height: 18px;
-  /* 阻断提示用一级文字色，浅灰 secondary 在琥珀面上对比不足 */
-  color: var(--dsw-alias-label-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* 方块小圆角（用户偏好），覆盖 dsh-btn-sm 胶囊 r14。 */
-.conv-hostbarBtn {
-  flex: none;
-  border-radius: 8px;
-}
-
-.conv-hostbarForm {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.conv-hostbarPwd {
-  flex: 1;
-  min-width: 180px;
-  box-sizing: border-box;
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 8px;
-  background: var(--dsw-alias-bg-base);
-  font-size: 12px;
-  color: var(--dsw-alias-label-primary);
-  outline: none;
-  transition: border-color var(--dsw-motion-in) var(--dsw-ease-standard), box-shadow var(--dsw-motion-in) var(--dsw-ease-standard);
-}
-
-.conv-hostbarPwd::placeholder {
-  color: var(--dsw-alias-label-dimmed);
-}
-
-.conv-hostbarPwd:focus {
-  border-color: var(--dsw-alias-label-secondary);
-}
-
-.conv-hostbarPwd:disabled {
-  opacity: 0.5;
-}
-
-.conv-hostbarError {
-  flex: 1 0 100%;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--dsw-alias-state-error-primary);
-  word-break: break-all;
-}
-
-/* ---------- 空态 hero：品牌标 + 标题 + 价值主张 + 场景 chip，整体居中 ---------- */
-.conv-hero-head {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-bottom: 14px;
-}
-
-/* 品牌标：品牌色柔光投影，克制不闪烁 */
-.conv-heroBrand {
-  display: inline-flex;
-  margin-bottom: 14px;
-  filter: drop-shadow(0 8px 20px var(--tm-brand-tint));
-}
-
-.conv-heroGlow {
-  position: absolute;
-  left: 50%;
-  top: 58%;
-  transform: translate(-50%, -50%);
-  width: 640px;
-  height: 320px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, var(--tm-brand-tint), transparent 72%);
-  filter: blur(36px);
-  pointer-events: none;
-}
-
-.conv-heroTitle {
-  margin: 0;
-  /* TRAE 式大标题：字号加重、字重提到 700 */
-  font-size: 30px;
-  line-height: 38px;
-  font-weight: 700;
-  letter-spacing: 0.4px;
-  color: var(--dsw-alias-label-primary);
-}
-
-/* 价值主张副标题 */
-.conv-heroSub {
-  margin: 7px 0 0;
-  font-size: 14px;
-  line-height: 22px;
-  color: var(--dsw-alias-label-secondary);
-}
-
-/* 场景入口 chip：淡边胶囊，hover 轻抬 + 品牌色描边与图标 */
-.conv-heroChips {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 18px;
-}
-
-.conv-heroChip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 13px;
-  border: 1px solid var(--dsw-alias-border-l2-darkmode-thin);
-  border-radius: 999px;
-  background: var(--dsw-specific-input-major);
-  color: var(--dsw-alias-label-secondary);
-  font-size: 13px;
-  line-height: 20px;
-  cursor: pointer;
-  box-shadow: var(--dsw-shadow-lv1);
-  transition:
-    var(--dsw-t-feedback),
-    transform var(--dsw-motion-out) var(--dsw-ease-standard);
-}
-
-.conv-heroChip:hover {
-  color: var(--dsw-alias-label-primary);
-  border-color: color-mix(in srgb, var(--tm-brand-primary) 38%, var(--dsw-alias-border-l3));
-  background: var(--dsw-alias-interactive-bg-hover);
-  transform: translateY(-1px);
-  transition-duration: var(--dsw-motion-in);
-}
-
-.conv-heroChip:active {
-  transform: translateY(0);
-  transition-duration: var(--dsw-motion-press);
-}
-
-.conv-heroChipIcon {
-  flex: none;
-  color: var(--tm-brand-primary);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .conv-heroChip,
-  .conv-heroChip:hover,
-  .conv-heroChip:active {
-    transform: none;
-    transition: none;
-  }
-}
 
 /* ============================================================
  * 左右分栏工作台（对齐 v1 workbench）：
@@ -365,6 +185,9 @@
   background: var(--dsw-alias-bg-base);
 }
 
+.wb-right-area[hidden], .wb-layout-focus .wb-ai-area { display: none; }
+.wb-layout-focus .wb-right-area:not([hidden]) { flex: 1; min-width: 0; max-width: 100%; border-left: 0; }
+
 /* 分栏拖拽条 */
 .panel-resizer {
   flex: 0 0 auto;
@@ -378,7 +201,8 @@
   margin-right: -3px;
 }
 .panel-resizer.vertical:hover,
-.panel-resizer.vertical:active {
+.panel-resizer.vertical:active,
+.panel-resizer:focus-visible {
   background: var(--dsw-alias-brand-primary);
   opacity: 0.5;
 }
@@ -390,8 +214,8 @@
   gap: 8px;
   height: 44px;
   padding: 0 10px;
-  background: var(--dsw-alias-bg-layer-1);
-  border-bottom: 1px solid var(--dsw-alias-border-l1);
+  background: var(--surface-secondary);
+  border-bottom: 1px solid var(--border-subtle);
   flex-shrink: 0;
 }
 
@@ -414,6 +238,7 @@
   color: var(--dsw-alias-label-tertiary);
   font-size: 12px;
   font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
   transition:
     background-color var(--dsw-motion-out) var(--dsw-ease-standard),
@@ -425,25 +250,19 @@
   transition-duration: var(--dsw-motion-in);
 }
 .wb-tab-btn.active {
-  background: var(--dsw-specific-sidebar-nav-item-active);
-  color: var(--dsw-alias-label-primary);
-}
-
-.wb-toolbar-center {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex: 1;
-  min-width: 0;
-  justify-content: center;
+  background: var(--selected);
+  color: var(--accent);
 }
 
 .wb-toolbar-right {
+  margin-inline-start: auto;
   display: flex;
   align-items: center;
   gap: 4px;
   flex-shrink: 0;
 }
+
+.wb-right-area { container-type: inline-size; }
 
 .wb-icon-btn {
   display: inline-flex;
@@ -495,31 +314,7 @@
 }
 .wb-icon-btn:hover > .pn-ico { transform: translateY(-1px) scale(1.06); }
 
-/* 已连接：品牌青蓝（与发送动作同源的"可执行"语义），不再占通用成功绿 */
-.wb-conn-btn.connected { color: var(--tm-brand-primary); }
 
-.wb-font-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--dsw-alias-label-secondary);
-  cursor: pointer;
-  transition: background-color var(--dsw-motion-out) var(--dsw-ease-standard);
-}
-.wb-font-btn:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
-  transition-duration: var(--dsw-motion-in);
-}
-.wb-font-a { font-family: var(--ds-font-family-code, monospace); }
-.wb-font-a-sm { font-size: 12px; }
-.wb-font-a-lg { font-size: 16px; }
-
-/* Tab 内容区 */
 .wb-tab-content {
   flex: 1;
   min-height: 0;

@@ -24,7 +24,7 @@
 }
 
 .inp-root-hero .inp-textarea {
-  min-height: 76px;
+  min-height: 68px;
 }
 
 .inp-notice {
@@ -53,12 +53,12 @@
   width: 100%;
   max-width: var(--inp-card-max);
   padding-top: 10px;
-  border: 1px solid var(--dsw-alias-border-l2-darkmode-thin);
-  border-radius: 22px;
-  background: var(--dsw-specific-input-major);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
   box-shadow: var(--dsw-shadow-lv2);
-  font-size: 16px;
-  line-height: 24px;
+  font-size: var(--text-body);
+  line-height: var(--leading-reading);
   /* 聚焦：品牌色细描边 + 极淡青蓝光晕（过渡沿用 token，克制不跳） */
   transition:
     border-color var(--dsw-motion-in) var(--dsw-ease-standard),
@@ -66,9 +66,8 @@
 }
 
 .inp-card:focus-within {
-  /* 墨色体系：聚焦只给中性深描边 + 墨晕（深色主题自动转白晕），不再用青蓝光晕 */
-  border-color: var(--dsw-alias-border-l3);
-  box-shadow: 0 0 0 3px var(--dsw-alias-interactive-bg-active), var(--dsw-shadow-lv2);
+  border-color: var(--focus);
+  box-shadow: 0 0 0 2px var(--selected);
 }
 
 .inp-textarea {
@@ -105,9 +104,10 @@
 /* 工具行：左侧 + 与模式 chip，右侧模型座 + 发送。 */
 .inp-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 4px 12px;
   padding: 2px 8px 6px;
   min-width: 0;
 }
@@ -121,7 +121,10 @@
 }
 
 .inp-tools {
-  gap: 16px;
+  flex: none;
+  flex-wrap: wrap;
+  max-width: 100%;
+  gap: var(--space-2);
 }
 
 .inp-modes {
@@ -130,7 +133,9 @@
 
 .inp-trailing {
   flex: none;
-  gap: 12px;
+  max-width: 100%;
+  margin-inline-start: auto;
+  gap: var(--space-2);
 }
 
 /* 附加圆钮（+）：28px，selector 填充，primary 图标。 */

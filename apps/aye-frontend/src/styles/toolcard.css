@@ -367,14 +367,6 @@
   color: var(--dsw-alias-label-secondary);
 }
 
-.hcb-form {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 2px;
-}
-
 .hcb-actions {
   display: flex;
   gap: 8px;
@@ -384,37 +376,4 @@
 /* 方块小圆角（用户偏好），覆盖 dsh-btn-sm 胶囊 r14。 */
 .hcb-btn {
   border-radius: 8px;
-}
-
-.hcb-pwd {
-  box-sizing: border-box;
-  width: 200px;
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 8px;
-  background: var(--dsw-alias-bg-base);
-  font-size: 12px;
-  color: var(--dsw-alias-label-primary);
-  outline: none;
-  transition: border-color var(--dsw-motion-in) var(--dsw-ease-standard), box-shadow var(--dsw-motion-in) var(--dsw-ease-standard);
-}
-
-.hcb-pwd::placeholder {
-  color: var(--dsw-alias-label-dimmed);
-}
-
-.hcb-pwd:focus {
-  border-color: var(--dsw-alias-label-secondary);
-}
-
-.hcb-pwd:disabled {
-  opacity: 0.5;
-}
-
-.hcb-error {
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--dsw-alias-state-error-primary);
-  word-break: break-all;
 }

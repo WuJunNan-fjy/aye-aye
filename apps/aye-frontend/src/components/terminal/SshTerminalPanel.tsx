@@ -1,10 +1,9 @@
 import React, { useRef, useState, useEffect, useImperativeHandle, forwardRef, useCallback, memo } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import { WebLinksAddon } from '@xterm/addon-web-links'
 import '@xterm/xterm/css/xterm.css'
-import { Power, Plus, RotateCw } from 'lucide-react'
+import { Minus, Plus, RotateCw, Terminal as TerminalIcon } from 'lucide-react'
 import { message } from 'antd'
 import {
   useHostStore,
@@ -36,36 +35,34 @@ interface SshTerminalPanelProps {
   hideHeader?: boolean
 }
 
-/** 终端画布配色（slate 系深色，与 v1 getTerminalTheme 一致） */
+/** 独立的终端画布，ANSI 色不跟随工作区主题切换。 */
 const TERMINAL_THEME = {
-  background: '#0f172a',
-  foreground: '#e2e8f0',
-  cursor: '#e2e8f0',
-  cursorAccent: '#0f172a',
-  selectionBackground: 'rgba(56,189,248,0.35)',
-  black: '#0f172a',
-  red: '#f87171',
-  green: '#4ade80',
-  yellow: '#facc15',
-  blue: '#60a5fa',
-  magenta: '#c084fc',
-  cyan: '#22d3ee',
-  white: '#e2e8f0',
-  brightBlack: '#475569',
-  brightRed: '#f87171',
-  brightGreen: '#4ade80',
-  brightYellow: '#facc15',
-  brightBlue: '#60a5fa',
-  brightMagenta: '#c084fc',
-  brightCyan: '#22d3ee',
-  brightWhite: '#f8fafc',
+  background: '#202523',
+  foreground: '#e5e9e3',
+  cursor: '#e5e9e3',
+  cursorAccent: '#202523',
+  selectionBackground: 'rgba(157,163,224,0.38)',
+  black: '#202523',
+  red: '#ef9a93',
+  green: '#a6cfaa',
+  yellow: '#e6c28a',
+  blue: '#a4baf1',
+  magenta: '#c9ace7',
+  cyan: '#99ced0',
+  white: '#e5e9e3',
+  brightBlack: '#909b94',
+  brightRed: '#ef9a93',
+  brightGreen: '#a6cfaa',
+  brightYellow: '#e6c28a',
+  brightBlue: '#a4baf1',
+  brightMagenta: '#c9ace7',
+  brightCyan: '#99ced0',
+  brightWhite: '#fafbf7',
 }
 
 // memo：终端面板只接收 hideHeader/ref，AI 流式期间父页面每帧重渲染不应波及 xterm 组件。
 const SshTerminalPanel = memo(forwardRef<SshTerminalPanelRef, SshTerminalPanelProps>(
   ({ onCwdChange, hideHeader = false }, ref) => {
-    const navigate = useNavigate()
-
     const terminal = useRef<Terminal | null>(null)
     const fitAddon = useRef<FitAddon | null>(null)
     const ws = useRef<WebSocket | null>(null)
@@ -75,6 +72,7 @@ const SshTerminalPanel = memo(forwardRef<SshTerminalPanelRef, SshTerminalPanelPr
     const dataReceivedRef = useRef(false)
     const fitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
     const containerRef = useRef<HTMLDivElement | null>(null)
+    const viewportObserver = useRef<ResizeObserver | null>(null)
 
     // 心跳与标签页可见性
     const heartbeatTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
@@ -125,7 +123,6 @@ const SshTerminalPanel = memo(forwardRef<SshTerminalPanelRef, SshTerminalPanelPr
     const storeSessionId = useHostStore(selectSessionId)
     const currentHost = useHostStore(selectCurrentHost)
     const currentState = useHostStore(selectCurrentState)
-    const disconnect = useHostStore((s) => s.disconnect)
     const reconnectHost = useHostStore((s) => s.reconnect)
     const setServerStatus = useHostStore((s) => s.setServerStatus)
 
@@ -139,21 +136,6 @@ const SshTerminalPanel = memo(forwardRef<SshTerminalPanelRef, SshTerminalPanelPr
     const HEARTBEAT_INTERVAL = 20000
     const HEARTBEAT_TIMEOUT = 90000
     const MAX_RETRIES = 5
-
-    const handleConnectAction = async () => {
-      if (!currentHost?.id) {
-        navigate('/settings/hosts')
-        return
-      }
-      const id = currentHost.id
-      if (currentStatus === 'connected') {
-        await disconnect(id)
-      } else {
-        // 未连接/异常：有缓存凭据（含私钥免密）则自动重连，
-        // 否则置异常态，由下方空态的连接卡片引导输入密码——全程不离开对话页。
-        await reconnectHost(id)
-      }
-    }
 
     // ── 待发命令消费（AI 注入命令在 WS/shell 就绪后补发） ──
     const tryConsumePendingCommands = useCallback(() => {
@@ -388,6 +370,7 @@ const SshTerminalPanel = memo(forwardRef<SshTerminalPanelRef, SshTerminalPanelPr
       const term = new Terminal({
         fontFamily: terminalFontFamily,
         fontSize: terminalFontSize,
+        lineHeight: 1.2,
         theme: TERMINAL_THEME,
         cursorBlink: true,
         cursorStyle: 'block' as const,
@@ -460,7 +443,7 @@ const SshTerminalPanel = memo(forwardRef<SshTerminalPanelRef, SshTerminalPanelPr
     const safeFit = useCallback(() => {
       if (fitTimerRef.current) clearTimeout(fitTimerRef.current)
       fitTimerRef.current = setTimeout(() => {
-        if (fitAddon.current && containerRef.current && containerRef.current.classList.contains('terminal-container')) {
+        if (fitAddon.current && containerRef.current?.clientWidth && containerRef.current.clientHeight) {
           fitAddon.current.fit()
         }
       }, 50)
@@ -526,11 +509,13 @@ const SshTerminalPanel = memo(forwardRef<SshTerminalPanelRef, SshTerminalPanelPr
       const next = Math.min(24, terminalFontSize + 1)
       setLocalFontSize(next)
       if (terminal.current) terminal.current.options.fontSize = next
+      safeFit()
     }
     const decreaseFontSize = () => {
       const next = Math.max(10, terminalFontSize - 1)
       setLocalFontSize(next)
       if (terminal.current) terminal.current.options.fontSize = next
+      safeFit()
     }
 
     // 内部 ref：同时暴露给外部（forwardRef）与 store（AI 注入）
@@ -619,43 +604,29 @@ const SshTerminalPanel = memo(forwardRef<SshTerminalPanelRef, SshTerminalPanelPr
     }, [sessionId])
 
     const setContainerRef = useCallback((node: HTMLDivElement | null) => {
+      viewportObserver.current?.disconnect()
+      viewportObserver.current = null
       containerRef.current = node
-    }, [])
-
-    const connLabel =
-      currentStatus === 'connected' ? '断开' : currentStatus === 'error' ? '重新连接' : '连接'
+      if (node) {
+        viewportObserver.current = new ResizeObserver(safeFit)
+        viewportObserver.current.observe(node)
+      }
+    }, [safeFit])
 
     return (
       <div className="ssh-terminal-panel">
-        {!hideHeader && (
-          <div className="panel-head">
-            <div className="panel-title">
-              <span className="prompt">$</span>
-              <span>交互式终端</span>
-              <span className={`dsh-pill ${currentStatus === 'connected' ? 'active' : ''}`}>
-                {currentHost ? `${currentHost.name} (${currentHost.username}@${currentHost.address})` : '未连接'}
-              </span>
+        {(sessionId || !hideHeader) && (
+          <div className="terminal-session-bar">
+            <TerminalIcon size={17} aria-hidden="true" />
+            <div className="terminal-session-id">
+              <strong title={currentHost?.name}>{currentHost?.name || "交互式终端"}</strong>
+              {currentHost && <code title={currentHost.address}>{currentHost.username}@{currentHost.address}:{currentHost.port}</code>}
             </div>
-            <div className="panel-tools">
-              <div className="font-size-control">
-                <button className="dsh-icon-btn" title="减小字号" onClick={decreaseFontSize} disabled={terminalFontSize <= 10}>
-                  −
-                </button>
-                <span className="label">{terminalFontSize}px</span>
-                <button className="dsh-icon-btn" title="增大字号" onClick={increaseFontSize} disabled={terminalFontSize >= 24}>
-                  +
-                </button>
-              </div>
-              {currentHost && (
-                <button
-                  className={`dsh-btn dsh-btn-ghost conn-toggle-btn ${currentStatus === 'connected' ? 'connected' : ''}`}
-                  disabled={currentStatus === 'connecting'}
-                  onClick={handleConnectAction}
-                >
-                  {currentStatus === 'connected' ? <Power /> : <Plus />}
-                  <span>{connLabel}</span>
-                </button>
-              )}
+            <span className="terminal-protocol" title={currentStatus === "connected" ? "SSH 已连接" : "SSH 未连接"}><i data-connected={currentStatus === "connected"} />SSH</span>
+            <div className="font-size-control" aria-label="终端字号" role="group">
+              <button type="button" className="dsh-icon-btn" title="减小终端字号" aria-label="减小终端字号" onClick={decreaseFontSize} disabled={!sessionId || terminalFontSize <= 10}><Minus size={14} /></button>
+              <span className="label" aria-live="polite">{terminalFontSize} px</span>
+              <button type="button" className="dsh-icon-btn" title="增大终端字号" aria-label="增大终端字号" onClick={increaseFontSize} disabled={!sessionId || terminalFontSize >= 24}><Plus size={14} /></button>
             </div>
           </div>
         )}

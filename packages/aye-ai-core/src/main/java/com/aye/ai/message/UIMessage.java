@@ -20,7 +20,17 @@ public record UIMessage(String role, List<UIPart> parts) {
 
         record ReasoningPart(String text) implements UIPart {}
 
-        record ToolCallPart(String id, String toolName, JsonNode input) implements UIPart {}
+        /**
+         * 工具调用。
+         *
+         * @param write 本次调用是否会改动系统状态；null = 未知（旧数据），前端退回按工具名推断
+         */
+        record ToolCallPart(String id, String toolName, JsonNode input, Boolean write) implements UIPart {
+
+            public ToolCallPart(String id, String toolName, JsonNode input) {
+                this(id, toolName, input, null);
+            }
+        }
 
         /**
          * 工具结果。{@code isError} 对齐 DeepWork / opencode 的落库契约：
@@ -41,10 +51,18 @@ public record UIMessage(String role, List<UIPart> parts) {
          * 历史会话重放时渲染成不可操作、可展开回顾的完成行。
          *
          * @param approved true=已批准，false=已拒绝
+         * @param brief    当时的审批简报（影响 / 范围 / 撤销）；没有则 null，历史重放不显示这三行
          */
         record InteractionConfirmPart(String confirmId, String toolName, String message,
-                                      List<String> tags, JsonNode input, boolean approved)
-                implements UIPart {}
+                                      List<String> tags, JsonNode input, boolean approved,
+                                      com.aye.ai.permission.ApprovalBrief brief)
+                implements UIPart {
+
+            public InteractionConfirmPart(String confirmId, String toolName, String message,
+                                          List<String> tags, JsonNode input, boolean approved) {
+                this(confirmId, toolName, message, tags, input, approved, null);
+            }
+        }
 
         /**
          * Agent 主动提问（ask_user）交互记录（仅前端时间线展示，不送入 LLM）。

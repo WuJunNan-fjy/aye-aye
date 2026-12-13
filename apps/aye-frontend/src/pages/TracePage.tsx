@@ -21,7 +21,7 @@ import {
   Server,
   SquareTerminal as TerminalIcon,
 } from 'lucide-react'
-import { Drawer } from 'antd'
+import { ObservInspector } from '@/components/layout/ObservInspector'
 import obsApi, {
   type SessionRow,
   type TurnState,
@@ -30,7 +30,9 @@ import obsApi, {
   type ToolDetail,
 } from '@/api/observabilityApi'
 import { getToolLabel } from '@/api/auditApi'
+import { PaneState } from '@/components/layout/PaneState'
 import '@/styles/observability.css'
+import '@/styles/observability-workspace.css'
 
 /** turn 账本自动刷新间隔（ms）。 */
 const AUTO_REFRESH_MS = 10_000
@@ -230,7 +232,8 @@ function CommandRow({ row }: { row: ToolRow }) {
   )
 }
 
-function TurnSection({ group, focusTurn }: { group: TurnGroup; focusTurn: number | null }) {
+function TurnSection({ group, initialOpen }: { group: TurnGroup; initialOpen: boolean }) {
+  const [expanded, setExpanded] = useState(initialOpen)
   const state = (group.end?.reason as TurnState | undefined) ?? 'running'
   const meta = TURN_STATE_META[state] ?? TURN_STATE_META.completed
   const running = state === 'running'
@@ -242,9 +245,7 @@ function TurnSection({ group, focusTurn }: { group: TurnGroup; focusTurn: number
   const mode = req && req.kind === 'request' ? (req.mode ?? undefined) : group.start?.mode ?? undefined
   const toolsCount = req && req.kind === 'request' ? req.toolsCount : undefined
 
-  const commandRows = group.items.filter(
-    (i): i is ToolRow => i.kind === 'tool' && !PREP_TOOLS.has(i.name),
-  )
+  const toolCount = group.items.filter((item) => item.kind === 'tool').length
   const assistants = group.items.filter((i): i is AssistantRow => i.kind === 'assistant')
 
   const startMs = group.start?.tsMs
@@ -269,7 +270,7 @@ function TurnSection({ group, focusTurn }: { group: TurnGroup; focusTurn: number
   }
   group.items.forEach((row) => {
     if (row.kind === 'request') return
-    if (row.kind === 'tool' && PREP_TOOLS.has(row.name)) {
+    if (row.kind === 'tool' && PREP_TOOLS.has(row.name) && row.status === 'success' && row.approval === 'auto') {
       prepBuf.push(row)
       return
     }
@@ -285,17 +286,6 @@ function TurnSection({ group, focusTurn }: { group: TurnGroup; focusTurn: number
         lastHost = undefined
         break
       case 'assistant': {
-        if (row.reasoning) {
-          nodes.push(
-            <details className="tj-think" key={`th-${row.seq}`}>
-              <summary>
-                <ChevronRight size={11} className="tj-chev" />
-                思考 · {row.reasoning.length} 字
-              </summary>
-              <p className="tj-prose dim">{row.reasoning}</p>
-            </details>,
-          )
-        }
         if (row.text) {
           nodes.push(
             <div className="tj-msg" key={`a-${row.seq}`}>
@@ -383,7 +373,8 @@ function TurnSection({ group, focusTurn }: { group: TurnGroup; focusTurn: number
     <details
       id={`tj-turn-${group.turnNo}`}
       className={`tj-turn ${state === 'error' ? 'is-error' : ''}`}
-      open={focusTurn === group.turnNo}
+      open={expanded}
+      onToggle={(event) => { if (event.target === event.currentTarget) setExpanded(event.currentTarget.open) }}
     >
       <summary>
         <ChevronRight size={14} className="tj-chev" />
@@ -391,9 +382,9 @@ function TurnSection({ group, focusTurn }: { group: TurnGroup; focusTurn: number
         <span className="tj-turn-no">第 {group.turnNo} 轮</span>
         <span className="tj-turn-intent" title={intent}>{intent || '（本轮无用户消息）'}</span>
         <span className="tj-turn-meta">
-          <span className="tj-turn-cmds" title="工具调用次数（不含内部准备）">
+          <span className="tj-turn-cmds" title="本轮工具调用次数">
             <TerminalIcon size={12} />
-            {commandRows.length} 命令
+            {toolCount} 次调用
           </span>
           {showResult && (
             <span className={`tj-turn-result ${resultCls}`} title={resultText}>{resultText}</span>
@@ -444,21 +435,23 @@ function TurnSection({ group, focusTurn }: { group: TurnGroup; focusTurn: number
   )
 }
 
-function TimelineRenderer({ rows, focusTurn }: { rows: TrajectoryRow[]; focusTurn: number | null }) {
+function TimelineRenderer({ rows }: { rows: TrajectoryRow[] }) {
   const groups = useMemo(() => groupTurns(rows), [rows])
   return (
     <div className="tj-turns">
-      {groups.map((g) => (
-        <TurnSection key={g.turnNo} group={g} focusTurn={focusTurn} />
+      {groups.map((g, index) => (
+        <TurnSection key={g.turnNo} group={g} initialOpen={index === groups.length - 1} />
         ))}
     </div>
   )
 }
 
-function TrajectoryDrawer({
+function TrajectoryInspector({
   session,
   onClose,
+  refresh,
 }: {
+  refresh: number
   session: SessionRow
   onClose: () => void
 }) {
@@ -466,59 +459,43 @@ function TrajectoryDrawer({
   const [data, setData] = useState<TrajectoryResult | null>(null)
   const [loading, setLoading] = useState(true)
   const [err, setErr] = useState<string | null>(null)
-  const bodyRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
     let cancelled = false
-    setLoading(true); setErr(null); setData(null)
+    setErr(null)
     obsApi.trajectory(session.sessionId)
       .then((r) => { if (!cancelled) setData(r) })
       .catch((e) => { if (!cancelled) setErr(e?.message ? String(e.message) : '轨迹加载失败') })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
-  }, [session.sessionId])
+  }, [session.sessionId, refresh])
 
   return (
-    <Drawer
-      title={
-        <div className="tj-drawer-title">
-          <StateDot state={session.state} />
-          <span className="tj-drawer-name">{session.sessionTitle?.trim() || shortSession(session.sessionId)}</span>
-          <span className="logs-detail-id">{session.turnCount} 轮</span>
-          {session.hostName && <span className="logs-host">{session.hostName}</span>}
-        </div>
-      }
-      placement="right"
-      width={760}
-      open
-      onClose={onClose}
-      destroyOnClose
+    <ObservInspector
+      title={session.sessionTitle?.trim() || shortSession(session.sessionId)}
+      eyebrow="执行轨迹" onClose={onClose}
+      actions={<button type="button" className="dsh-btn dsh-btn-sm dsh-btn-outline" onClick={() => navigate("/chat/" + session.sessionId)}>
+        <MessageSquare size={13} /> 打开对话
+      </button>}
     >
-      <div className="tj-drawer-body" ref={bodyRef}>
-        <div className="tj-drawer-actions">
-          <button
-            type="button"
-            className="dsh-btn dsh-btn-sm dsh-btn-outline"
-            onClick={() => navigate(`/chat/${session.sessionId}`)}
-          >
-            <MessageSquare size={13} /> 打开对话
-          </button>
-        </div>
-
-        {loading && <div className="logs-empty"><div className="logs-empty-icon"><ChartLine /></div><div>轨迹加载中…</div></div>}
-        {err && <div className="logs-empty"><div className="logs-empty-icon"><AlertTriangle /></div><div>{err}</div></div>}
+      <div className="obs-trace-summary">
+        <span><StateDot state={session.state} />{TURN_STATE_META[session.state]?.label ?? session.state}</span>
+        <span>{session.turnCount} 轮 · {session.steps} 步 · {session.toolCalls} 次工具调用</span>
+        <span>已记录耗时 {formatDuration(session.durationMs)}</span>
+        <span>Tokens {tokens(session.tokensIn)} → {tokens(session.tokensOut)}</span>
+        {session.hostName && <span><Server size={13} />{session.hostName}</span>}
+      </div>
+      <div className="tj-drawer-body">
+        {loading && <PaneState tone="loading" title="正在加载轨迹" />}
+        {err && <PaneState tone="error" title="轨迹加载失败" detail={err} />}
         {data && data.rows.length === 0 && (
-          <div className="logs-empty">
-            <div className="logs-empty-icon"><ChartLine /></div>
-            <div>该会话暂无事件轨迹</div>
-            <div className="logs-empty-hint">该会话还没有对话，发起对话后这里会展示完整事件时间线</div>
-          </div>
+          <PaneState icon={<ChartLine />} title="该会话暂无事件轨迹" />
         )}
         {data && data.rows.length > 0 && (
-          <TimelineRenderer rows={data.rows} focusTurn={null} />
+          <TimelineRenderer rows={data.rows} />
         )}
       </div>
-    </Drawer>
+    </ObservInspector>
   )
 }
 
@@ -552,28 +529,40 @@ function groupByHost(rows: SessionRow[]): HostGroup[] {
 export default function TracePage() {
   const [sessions, setSessions] = useState<SessionRow[]>([])
   const [total, setTotal] = useState(0)
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
+  const loadSequence = useRef(0)
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
+  const [searchDraft, setSearchDraft] = useState('')
   const [state, setState] = useState('')
   const [autoRefresh, setAutoRefresh] = useState(true)
+  const listTrigger = useRef<HTMLButtonElement | null>(null)
   const [selected, setSelected] = useState<SessionRow | null>(null)
   const [now, setNow] = useState(Date.now())
-  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => {
+    if (searchDraft === search) return
+    const timer = setTimeout(() => { setSearch(searchDraft); setPage(1) }, 250)
+    return () => clearTimeout(timer)
+  }, [searchDraft, search])
 
   const load = useCallback(async (p: number) => {
+    const sequence = ++loadSequence.current
     setLoading(true)
     try {
       const params: Record<string, any> = { limit: PAGE_SIZE, offset: (p - 1) * PAGE_SIZE }
       if (search.trim()) params.search = search.trim()
       if (state) params.state = state
       const res = await obsApi.sessions(params)
+      if (sequence !== loadSequence.current) return
+      setLoadError('')
       setSessions(res.sessions || [])
+      setSelected((prev) => prev ? (res.sessions || []).find((row) => row.sessionId === prev.sessionId) ?? prev : null)
       setTotal(res.total)
     } catch (e) {
-      console.error('Failed to load sessions:', e)
+      if (sequence === loadSequence.current) setLoadError(e instanceof Error ? e.message : '请稍后重试')
     } finally {
-      setLoading(false)
+      if (sequence === loadSequence.current) setLoading(false)
     }
   }, [search, state])
 
@@ -603,15 +592,12 @@ export default function TracePage() {
           <input
             className="dsh-input"
             placeholder="搜索会话标题 / 会话 ID / 模型"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value)
-              if (searchTimer.current) clearTimeout(searchTimer.current)
-              searchTimer.current = setTimeout(() => setPage(1), 400)
-            }}
+            aria-label="搜索 Agent 追踪"
+            value={searchDraft}
+            onChange={(e) => setSearchDraft(e.target.value)}
           />
         </div>
-        <select className="logs-select" value={state} onChange={(e) => { setState(e.target.value); setPage(1) }}>
+        <select className="logs-select" aria-label="追踪状态" value={state} onChange={(e) => { setState(e.target.value); setPage(1) }}>
           <option value="">全部状态</option>
           {Object.entries(TURN_STATE_META).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
         </select>
@@ -622,109 +608,85 @@ export default function TracePage() {
         >
           {autoRefresh ? <><Radio className="obs-live-dot" /> 实时</> : <><Pause /> 已暂停</>}
         </button>
-        <button type="button" className="dsh-icon-btn logs-refresh-btn" title="刷新" onClick={() => void load(page)} disabled={loading}>
+        <button type="button" className="dsh-icon-btn logs-refresh-btn" title="刷新" onClick={() => { void load(page); setNow(Date.now()) }} disabled={loading}>
           <RotateCw className={loading ? 'dsh-spin' : undefined} />
         </button>
       </div>
 
-      <div className="logs-body-v2">
-        <div className="logs-list-head">
-          <span>共 {total.toLocaleString()} 个对话 · 按服务器分组 · 点击行查看完整轨迹（请求 / 工具 / token / 中断闭合）</span>
-          {(summary.running > 0 || summary.errors > 0) && (
-            <span className="tj-head-hint">
-              {summary.running > 0 && <><StateDot state="running" size={7} /> {summary.running} 运行中</>}
-              {summary.errors > 0 && <><StateDot state="error" size={7} /> {summary.errors} 含异常轮次</>}
-            </span>
+      <div className={"obs-split obs-trace" + (selected ? " has-inspector" : "")}>
+        <div className="logs-body-v2">
+          <div className="logs-list-head">
+            <span>{total.toLocaleString()} 个对话 · 按主机分组</span>
+            {loadError && sessions.length > 0 && <span className="logs-load-error" role="status">刷新失败，保留上次结果</span>}
+            {(summary.running > 0 || summary.errors > 0) && (
+              <span className="tj-head-hint">
+                {summary.running > 0 && <><StateDot state="running" size={7} /> {summary.running} 运行中</>}
+                {summary.errors > 0 && <><StateDot state="error" size={7} /> {summary.errors} 含异常轮次</>}
+              </span>
+            )}
+          </div>
+
+          {sessions.length === 0 ? (loading ? <PaneState tone="loading" title="正在加载 Agent 追踪" />
+            : loadError ? <PaneState tone="error" title="Agent 追踪加载失败" detail={loadError}>
+                <button type="button" className="dsh-btn dsh-btn-sm dsh-btn-outline" onClick={() => void load(page)}>重试</button>
+              </PaneState>
+              : <PaneState icon={<ChartLine />} title={search || state ? '没有匹配的对话' : '暂无 Agent 运行轨迹'} />)
+          : <div className="tj-ledger">
+            <div className="logs-list tj-ledger-body">
+              {groups.map((g) => (
+                <div className="tj-host-block" key={g.key}>
+                  <div className="tj-host-head">
+                    <Server size={13} />
+                    <span className="tj-host-name">{g.hostName || '未绑定主机'}</span>
+                    <span className="tj-host-count">{g.sessions.length} 个对话</span>
+                  </div>
+                  {g.sessions.map((s) => {
+                    const meta = TURN_STATE_META[s.state] ?? TURN_STATE_META.completed
+                    const live = s.state === 'running'
+                    // 运行中：已完成轮次耗时 + 当前轮已运行（从最近一轮开始计）。
+                    const duration = live ? s.durationMs + Math.max(0, now - s.lastMs) : s.durationMs
+                    return (
+                      <button type="button" key={s.sessionId}
+                        className={"obs-session-row" + (selected?.sessionId === s.sessionId ? " selected" : "")}
+                        aria-pressed={selected?.sessionId === s.sessionId}
+                        onClick={(event) => { listTrigger.current = event.currentTarget; setSelected(s) }}>
+                        <StateDot state={s.state} />
+                        <span className="obs-session-info">
+                          <strong title={s.sessionTitle?.trim() || s.sessionId}>{s.sessionTitle?.trim() || shortSession(s.sessionId)}</strong>
+                          <small title={s.modelId || undefined}>{[s.modelId, s.mode && (MODE_LABEL[s.mode] ?? s.mode)].filter(Boolean).join(" · ") || "未记录模型"}</small>
+                        </span>
+                        <span className="obs-session-state">
+                          <strong className={"tone-" + meta.tone}>{meta.label}</strong>
+                          <small>{s.errorTurns > 0 ? s.errorTurns + " 轮异常" : s.interactions > 0 ? s.interactions + " 次交互" : s.turnCount + " 轮"}</small>
+                        </span>
+                        <span className="obs-session-time">
+                          <strong>{formatDuration(duration)}</strong>
+                          <small title={formatMs(s.lastMs)}>{formatRelative(s.lastMs)}</small>
+                        </span>
+                        <ChevronRight size={14} aria-hidden="true" />
+                      </button>
+                    )
+                  })}
+                </div>
+              ))}
+            </div>
+          </div>}
+
+          {totalPages > 1 && (
+            <div className="logs-pagination">
+              <button className="dsh-btn dsh-btn-sm dsh-btn-outline" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+                上一页
+              </button>
+              <span className="logs-page-info">{page} / {totalPages}</span>
+              <button className="dsh-btn dsh-btn-sm dsh-btn-outline" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
+                下一页
+              </button>
+            </div>
           )}
         </div>
 
-        <div className="tj-ledger">
-          <div className="tj-ledger-head">
-            <span className="col-state" />
-            <span className="col-session">对话</span>
-            <span className="col-model">模型 / 模式</span>
-            <span className="col-steps">步 / 工具</span>
-            <span className="col-tokens">Tokens 入→出</span>
-            <span className="col-duration">耗时</span>
-            <span className="col-time">最近活动</span>
-            <span className="col-open" />
-          </div>
-
-          <div className="logs-list tj-ledger-body">
-            {loading && sessions.length === 0 && <div className="logs-empty">加载中…</div>}
-            {!loading && sessions.length === 0 && (
-              <div className="logs-empty">
-                <div className="logs-empty-icon"><ChartLine /></div>
-                <div>暂无 Agent 运行轨迹</div>
-                <div className="logs-empty-hint">开始对话后，每个会话都会记录完整轨迹</div>
-              </div>
-            )}
-            {groups.map((g) => (
-              <div className="tj-host-block" key={g.key}>
-                <div className="tj-host-head">
-                  <Server size={13} />
-                  <span className="tj-host-name">{g.hostName || '未绑定主机'}</span>
-                  <span className="tj-host-count">{g.sessions.length} 个对话</span>
-                </div>
-                {g.sessions.map((s) => {
-                  const meta = TURN_STATE_META[s.state] ?? TURN_STATE_META.completed
-                  const live = s.state === 'running'
-                  // 运行中：已完成轮次耗时 + 当前轮已运行（从最近一轮开始计）。
-                  const duration = live ? s.durationMs + Math.max(0, now - s.lastMs) : s.durationMs
-                  return (
-                    <div
-                      key={s.sessionId}
-                      className={`tj-ledger-row ${live ? 'is-live' : ''} ${selected?.sessionId === s.sessionId ? 'selected' : ''}`}
-                      onClick={() => setSelected(s)}
-                    >
-                      <span className="col-state"><StateDot state={s.state} /></span>
-                      <span className="col-session">
-                        <span className="tj-session-name">{s.sessionTitle?.trim() || shortSession(s.sessionId)}</span>
-                        <span className="tj-turn-no">{s.turnCount} 轮</span>
-                        {(s.interactions > 0 || s.errorTurns > 0) && (
-                          <span className="tj-flags">
-                            {s.interactions > 0 && <span className="tj-flag warn">{s.interactions} 交互</span>}
-                            {s.errorTurns > 0 && <span className="tj-flag danger">{s.errorTurns} 异常</span>}
-                          </span>
-                        )}
-                      </span>
-                      <span className="col-model">
-                        <code className="tj-model-cell">{s.modelId || '-'}</code>
-                        {s.mode && <span className="tj-mode">{MODE_LABEL[s.mode] ?? s.mode}</span>}
-                      </span>
-                      <span className="col-steps mono">
-                        {s.steps} <span className="tj-sep">/</span> {s.toolCalls}
-                      </span>
-                      <span className="col-tokens mono">
-                        {tokens(s.tokensIn)} → {tokens(s.tokensOut)}
-                      </span>
-                      <span className="col-duration mono">{formatDuration(duration)}</span>
-                      <span className="col-time" title={formatMs(s.lastMs)}>{formatRelative(s.lastMs)}</span>
-                      <span className="col-open">
-                        <ChevronRight size={14} className={`tone-${meta.tone}`} />
-                      </span>
-                    </div>
-                  )
-                })}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {totalPages > 1 && (
-          <div className="logs-pagination">
-            <button className="dsh-btn dsh-btn-sm dsh-btn-outline" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-              上一页
-            </button>
-            <span className="logs-page-info">{page} / {totalPages}</span>
-            <button className="dsh-btn dsh-btn-sm dsh-btn-outline" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
-              下一页
-            </button>
-          </div>
-        )}
+        {selected && <TrajectoryInspector key={selected.sessionId} session={selected} refresh={now} onClose={() => { setSelected(null); requestAnimationFrame(() => listTrigger.current?.focus()) }} />}
       </div>
-
-      {selected && <TrajectoryDrawer session={selected} onClose={() => setSelected(null)} />}
     </div>
   )
 }

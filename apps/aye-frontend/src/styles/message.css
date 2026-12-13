@@ -779,57 +779,6 @@
   .thk-root[data-state='running'] .thk-summary[data-follow-end]::after { display: none; }
 }
 
-/* ---------- 整轮 Working 总指示（dd-，dsh TurnStatus 1:1）：对话流最后一行，黑白流光 ---------- */
-.dd-root {
-  align-self: flex-start;
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  height: 26px;
-  margin-top: 2px;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 26px;
-  white-space: nowrap;
-  /* 无 dot / 无插入符：纯文字；两端同色（label-primary 墨色）兜底，
-     中间扫过一档 tertiary 灰形成流光；即使动画停止字也可见。 */
-  background: linear-gradient(
-    90deg,
-    var(--dsw-alias-label-primary) 0%,
-    var(--dsw-alias-label-primary) 40%,
-    var(--dsw-alias-label-tertiary) 50%,
-    var(--dsw-alias-label-primary) 60%,
-    var(--dsw-alias-label-primary) 100%
-  );
-  background-position: 100% 0;
-  background-size: 250% 100%;
-  background-clip: text;
-  color: transparent;
-  -webkit-background-clip: text;
-  animation: dd-shimmer 2.4s linear infinite;
-}
-
-@keyframes dd-shimmer {
-  to { background-position: 0 0; }
-}
-
-.dd-clock {
-  margin-left: 8px;
-  font-size: 13px;
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
-  color: var(--dsw-alias-label-caption);
-  -webkit-text-fill-color: var(--dsw-alias-label-caption);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dd-root {
-    background-position: 0 0;
-    background-size: 100% 100%;
-    animation: none;
-  }
-}
-
 /* ---------- 会话统计行（StatsLine） ---------- */
 .stats-root {
   display: block;

@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>aye-aye · 对话页</title>
+<style>
+/* ==========================================================================
+   对话页 —— 骨架照主流 AI 客户端的路数（参照 deepseek-harness2 / ZCode）：
+   三栏；用户右对齐气泡；助手无气泡全宽正文；工具调用默认折叠成一行；
+   审批和提问出现在输入框的位置，接管输入框；输入框是贴底圆角胶囊。
+   数值取自 dsh 的设计平台：748px 内容列、16px 正文、22/20/12 圆角。
+
+   在这个骨架上加的四件事，都是冲着「它会真的动你的服务器」去的：
+   1. 琥珀 = 动过系统。写操作那一行带琥珀点，每轮结尾有回执（读几 / 执行几 / 改几）。
+   2. 审批卡是决策简报：命令之外给影响、范围、撤销三行。
+   3. 变更账本：右侧页签列出本会话每一处改动，能还原的带「还原」（还原也是一条要审批的请求）。
+   4. 每一步都标出主机，多主机时一眼看出动的是哪台。
+   ========================================================================== */
+
+:root{
+  --bg: #ffffff;
+  --fg: rgb(15,17,21);
+  --fg2: rgb(97,102,107);
+  --fg3: rgb(129,133,140);
+  --line: rgba(0,0,0,.1);
+  --line2: rgba(0,0,0,.06);
+  --hover: rgba(0,0,0,.04);
+  --accent: rgb(65,118,230);
+  --accent-soft: rgba(65,118,230,.1);
+  --danger: rgb(236,19,19);
+  --danger-soft: rgba(236,19,19,.08);
+  --amber: rgb(245,158,11);
+  --amber-ink: rgb(138,90,0);
+  --amber-soft: rgba(245,158,11,.12);
+  --amber-line: rgba(245,158,11,.55);
+  --bubble: rgb(237,243,254);
+  --code-bg: rgb(247,248,250);
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  --mono: "SF Mono", "JetBrains Mono", Consolas, "Cascadia Mono", Menlo, monospace;
+}
+*{ box-sizing: border-box; }
+[hidden]{ display: none !important; }
+html, body{ height: 100%; margin: 0; }
+body{ display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+button, input, textarea{ font-family: inherit; color: inherit; }
+pre, code{ font-family: var(--mono); }
+.is-fallback{ display: block; border-radius: 50%; background: #D8DCE3; }
+.grow{ flex: 1; }
+
+/* ---------------------------------------------------------------- 演示条（不属于页面） */
+.demo{ display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px; background: #0f1115; color: #c9ced8; font-size: 12px; }
+.demo-label{ font-weight: 600; color: #fff; }
+.demo button{ padding: 3px 10px; border: 1px solid #3a4150; border-radius: 999px; background: none; color: #c9ced8; font-size: 12px; cursor: pointer; }
+.demo button:hover{ border-color: #7b8494; }
+.demo button.is-on{ background: #fff; border-color: #fff; color: #0f1115; }
+.demo-note{ margin-left: auto; color: #7b8494; }
+
+/* ---------------------------------------------------------------- 三栏骨架 */
+.app{ display: grid; flex: 1; grid-template-columns: 280px minmax(0,1fr) 360px; min-height: 0; }
+
+.side{ overflow: auto; padding: 16px 12px; border-right: 1px solid var(--line2); }
+.side h2{ margin: 4px 8px 10px; font-size: 12px; font-weight: 600; color: var(--fg3); letter-spacing: .04em; }
+.side ul{ display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.side li{ padding: 8px 10px; border-radius: 8px; cursor: pointer; }
+.side li:hover{ background: var(--hover); }
+.side li.is-on{ background: rgba(0,0,0,.06); }
+.side b{ display: block; font-size: 13px; font-weight: 500; }
+.side span{ display: block; margin-top: 2px; font-size: 12px; color: var(--fg3); }
+
+.main{ display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.head{ display: flex; flex: none; align-items: center; gap: 12px; height: 52px; padding: 0 20px; border-bottom: 1px solid var(--line2); }
+.head h1{ margin: 0; font-size: 16px; font-weight: 600; }
+.head-meta{ display: flex; gap: 6px 12px; font-size: 12px; color: var(--fg3); }
+.head-changes{ height: 24px; padding: 0 10px; border: 0; border-radius: 999px; background: var(--amber-soft); color: var(--amber-ink); font-size: 12px; cursor: pointer; }
+.head-changes[data-zero="true"]{ background: var(--hover); color: var(--fg3); }
+.head-state{ display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--fg2); }
+.head-state .pet{ display: grid; place-items: center; width: 22px; height: 22px; }
+.head-state[data-state="waiting"] .state-word{ color: var(--amber-ink); font-weight: 600; }
+.head-state[data-state="working"] .state-word{ color: var(--accent); font-weight: 600; }
+
+.scroll{ flex: 1; overflow-x: hidden; overflow-y: auto; }
+.col{ width: 748px; max-width: calc(100% - 32px); margin: 0 auto; }
+
+/* ---------------------------------------------------------------- 消息 */
+.msgs{ display: flex; flex-direction: column; gap: 16px; padding: 24px 0; }
+.you{ display: flex; flex-direction: column; align-items: flex-end; }
+.bubble{ max-width: min(525px, 82%); padding: 10px 16px; border-radius: 22px; background: var(--bubble); font-size: 16px; line-height: 24px; }
+.you-meta{ display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; color: var(--fg3); }
+.you-meta svg{ width: 13px; height: 13px; }
+
+.turn{ font-size: 16px; line-height: 28px; }
+.turn p{ margin: 0 0 16px; }
+.turn p:last-child{ margin-bottom: 0; }
+.turn b{ font-weight: 600; }
+.turn code{ padding: 2px 6px; border-radius: 6px; background: var(--code-bg); font-size: 13px; line-height: 20px; }
+
+/* 回执：这一轮做了什么 */
+.turn-meta{ display: flex; align-items: center; gap: 12px; margin-top: 8px; font-size: 12px; color: var(--fg3); }
+.rc-write{ height: 20px; padding: 0 8px; border: 0; border-radius: 999px; background: var(--amber-soft); color: var(--amber-ink); font-size: 12px; cursor: pointer; }
+.rc-write:hover{ filter: brightness(.97); }
+
+/* ---------------------------------------------------------------- 工具调用：默认一行 */
+.tool{ display: flex; align-items: center; gap: 8px; height: 24px; margin: 0 -6px; padding: 0 6px; border-radius: 6px; font-size: 14px; line-height: 24px; color: var(--fg2); cursor: pointer; }
+.tool:hover{ background: var(--hover); }
+.tool .ico{ display: grid; flex: none; place-items: center; width: 16px; height: 16px; color: var(--fg3); }
+.tool .ico svg{ width: 16px; height: 16px; }
+.tool .ico .chev{ display: none; }
+.tool:hover .ico .dot, .tool.is-open .ico .dot{ display: none; }
+.tool:hover .ico .chev, .tool.is-open .ico .chev{ display: block; }
+.tool .name{ flex: none; color: var(--fg2); }
+.tool .sum{ flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tool .meta{ flex: none; font-size: 12px; color: var(--fg3); font-variant-numeric: tabular-nums; }
+.tool .inspect{ display: none; flex: none; align-items: center; height: 20px; padding: 0 8px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font-size: 12px; line-height: 18px; color: var(--fg2); cursor: pointer; }
+.tool:hover .inspect{ display: inline-flex; }
+/* 写操作：琥珀点 + 名字回到墨色；只读的一律淡一档 */
+.tool.is-write .name{ color: var(--fg); }
+.tool.is-write .name::before{ content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--amber); vertical-align: 2px; }
+.tool.is-error .sum{ color: var(--danger); }
+.tool.is-denied .sum{ color: var(--fg3); }
+.tool.is-awaiting .name{ color: var(--amber-ink); }
+.tool.is-running .name{ background: linear-gradient(90deg, var(--fg) 0%, var(--fg3) 50%, var(--fg) 100%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 1.4s linear infinite; }
+@keyframes shimmer{ to{ background-position: -200% 0; } }
+.spin{ width: 12px; height: 12px; border: 2px solid rgba(65,118,230,.22); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin{ to{ transform: rotate(360deg); } }
+.wait{ width: 8px; height: 8px; border-radius: 50%; background: var(--amber); }
+
+.tool-out{ display: grid; gap: 8px; margin: 4px 0 8px 24px; }
+.io{ overflow: hidden; border: 1px solid var(--line); border-radius: 12px; }
+.io-h{ padding: 4px 12px; border-bottom: 1px solid var(--line); font-size: 11px; letter-spacing: .04em; color: var(--fg3); }
+.io pre{ max-height: 150px; margin: 0; padding: 8px 12px; overflow: auto; font-size: 12px; line-height: 18px; color: var(--fg2); white-space: pre-wrap; word-break: break-all; }
+.diff{ padding: 6px 0; font-size: 12px; line-height: 18px; }
+.diff span{ display: block; padding: 2px 12px; white-space: pre-wrap; word-break: break-all; }
+.diff .del{ background: var(--danger-soft); color: #8f1d17; }
+.diff .ins{ background: rgba(26,122,76,.1); color: #0f5c38; }
+
+/* ---------------------------------------------------------------- 输入座：贴底，接管位 */
+.seat{ position: sticky; bottom: 0; z-index: 5; padding: 36px 16px 16px; background: linear-gradient(to bottom, rgba(255,255,255,0), #fff 36px); }
+
+.comp{ width: 780px; max-width: 100%; margin: 0 auto; border: 1px solid var(--line); border-radius: 22px; background: #fff; box-shadow: 0 6px 24px -14px rgba(0,0,0,.2); }
+.comp:focus-within{ border-color: rgba(65,118,230,.6); }
+.comp-in{ display: block; width: 100%; min-height: 48px; max-height: 336px; padding: 14px 18px 4px; border: 0; outline: 0; resize: none; background: none; font-size: 16px; line-height: 24px; }
+.comp-in::placeholder{ color: var(--fg3); }
+.comp-tools{ display: flex; align-items: center; gap: 4px; padding: 6px 10px 10px 12px; }
+.plus{ display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--line); border-radius: 50%; background: #fff; color: var(--fg2); cursor: pointer; }
+.plus svg{ width: 14px; height: 14px; }
+.chip{ display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 6px; font-size: 13px; color: var(--fg2); white-space: nowrap; cursor: default; }
+.chip:hover{ background: var(--hover); }
+.send{ display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--accent); color: #fff; cursor: pointer; }
+.send svg{ width: 16px; height: 16px; }
+
+/* 接管卡：审批 / 提问 */
+.card{ width: 748px; max-width: 100%; margin: 0 auto; overflow: hidden; border: 1px solid var(--amber-line); border-radius: 20px; background: #fff; box-shadow: 0 6px 24px -12px rgba(0,0,0,.18); }
+.card-bar{ display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: var(--amber-soft); font-size: 13px; font-weight: 600; color: var(--amber-ink); }
+.card-bar .bar-meta{ margin-left: auto; font-size: 12px; font-weight: 400; color: #9a6a1f; }
+.card-body{ max-height: 336px; padding: 14px 16px; overflow: auto; }
+.card-why{ margin: 0 0 10px; font-size: 15px; font-weight: 500; line-height: 24px; }
+.card-cmd{ margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--code-bg); font-size: 13px; line-height: 20px; white-space: pre-wrap; word-break: break-all; }
+/* 决策简报：影响 / 范围 / 撤销 */
+.card-facts{ display: grid; gap: 6px; margin: 12px 0 0; }
+.card-facts div{ display: flex; gap: 12px; align-items: baseline; }
+.card-facts dt{ flex: none; width: 30px; font-size: 12px; color: var(--fg3); }
+.card-facts dd{ flex: 1; min-width: 0; margin: 0; font-size: 13px; line-height: 20px; color: var(--fg2); }
+.card-facts dd.is-bad{ color: var(--danger); }
+.card-tags{ display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.tag{ height: 22px; padding: 0 8px; border-radius: 6px; background: var(--danger-soft); color: var(--danger); font-size: 12px; line-height: 22px; }
+.card-foot{ display: flex; align-items: center; gap: 10px; padding: 10px 16px 14px; }
+.remember{ display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--fg2); cursor: pointer; user-select: none; }
+.btn{ height: 34px; padding: 0 16px; border-radius: 999px; font-size: 14px; cursor: pointer; }
+.btn-ghost{ border: 1px solid var(--line); background: #fff; color: var(--fg); }
+.btn-ghost:hover{ border-color: var(--danger); color: var(--danger); }
+.btn-primary{ border: 0; background: var(--accent); color: #fff; font-weight: 600; }
+.btn-primary:hover{ filter: brightness(1.07); }
+.btn-primary:disabled{ background: rgba(0,0,0,.12); cursor: default; filter: none; }
+.btn-danger{ border: 0; background: var(--danger); color: #fff; font-weight: 600; }
+
+/* 提问卡 */
+.q-head{ padding: 14px 16px 0; }
+.q-eyebrow{ font-size: 11px; letter-spacing: .04em; color: var(--fg3); }
+.q-title{ margin: 4px 0 0; font-size: 16px; font-weight: 600; line-height: 22px; }
+.q-opts{ display: grid; gap: 8px; padding: 12px 16px 0; }
+.q-opt{ display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; font-size: 14px; line-height: 24px; text-align: left; cursor: pointer; }
+.q-opt:hover{ border-color: var(--accent); }
+.q-opt.is-on{ border-color: var(--accent); background: var(--accent-soft); }
+.q-opt .num{ flex: none; width: 20px; height: 20px; border-radius: 6px; background: var(--code-bg); font-size: 12px; line-height: 20px; text-align: center; color: var(--fg2); }
+.q-opt .rec{ margin-left: 6px; padding: 0 6px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font-size: 11px; }
+.q-opt small{ display: block; font-size: 12px; line-height: 18px; color: var(--fg3); }
+.q-free{ padding: 12px 16px 0; }
+.q-free input{ width: 100%; height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; font-size: 14px; outline: 0; }
+.q-free input:focus{ border-color: var(--accent); }
+.q-page{ font-size: 12px; color: var(--fg3); }
+
+/* ---------------------------------------------------------------- 右栏：变更账本 / 详情 */
+.right{ overflow: auto; border-left: 1px solid var(--line2); }
+.tabs{ display: flex; gap: 4px; padding: 10px 12px 0; border-bottom: 1px solid var(--line2); }
+.tab{ display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border: 0; border-bottom: 2px solid transparent; background: none; font-size: 13px; color: var(--fg2); cursor: pointer; }
+.tab.is-on{ border-bottom-color: var(--fg); color: var(--fg); font-weight: 600; }
+.tab-n{ min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--amber-soft); color: var(--amber-ink); font-size: 11px; line-height: 18px; text-align: center; }
+.tab-body{ padding: 4px 0 16px; }
+.tab-body .empty{ padding: 28px 16px; font-size: 13px; line-height: 20px; color: var(--fg3); }
+.tab-body .io{ margin: 12px 16px; }
+.lg-item{ padding: 12px 16px; border-bottom: 1px solid var(--line2); }
+.lg-top{ display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.lg-dot{ width: 6px; height: 6px; border-radius: 50%; background: var(--amber); }
+.lg-name{ font-weight: 600; }
+.lg-time{ margin-left: auto; font-size: 12px; color: var(--fg3); font-variant-numeric: tabular-nums; }
+.lg-target{ margin-top: 4px; font-size: 13px; line-height: 20px; color: var(--fg2); overflow-wrap: anywhere; }
+.lg-change{ margin-top: 8px; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; }
+.lg-cmd{ margin: 0; padding: 8px 12px; font-size: 12px; line-height: 18px; color: var(--fg2); white-space: pre-wrap; word-break: break-all; }
+.lg-foot{ display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--fg3); }
+.lg-undo{ height: 24px; margin-left: auto; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font-size: 12px; color: var(--fg); cursor: pointer; }
+.lg-undo:hover:not(:disabled){ border-color: var(--accent); color: var(--accent); }
+.lg-undo:disabled{ opacity: .5; cursor: default; }
+.lg-no{ margin-left: auto; color: var(--danger); }
+
+@media (max-width: 1180px){
+  .app{ grid-template-columns: 260px minmax(0,1fr); }
+  .right{ display: none; }
+}
+@media (max-width: 860px){
+  .app{ grid-template-columns: minmax(0,1fr); }
+  .side{ display: none; }
+  .head-meta{ display: none; }
+}
+@media (prefers-reduced-motion: reduce){
+  .spin, .tool.is-running .name{ animation: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="demo" role="group" aria-label="演示状态">
+  <span class="demo-label">演示状态</span>
+  <button type="button" data-demo="approve" class="is-on">审批中</button>
+  <button type="button" data-demo="danger">高危审批</button>
+  <button type="button" data-demo="ask">提问中</button>
+  <button type="button" data-demo="running">执行中</button>
+  <button type="button" data-demo="idle">空闲</button>
+  <span class="demo-note">只用来预览，不是页面的一部分</span>
+</div>
+
+<div class="app">
+
+  <aside class="side">
+    <h2>会话</h2>
+    <ul>
+      <li class="is-on"><b>nginx 超时排查与调整</b><span>prod-web-01 · 等你确认</span></li>
+      <li><b>巡检 prod-web-01 并清理 /tmp</b><span>10:24 · 已完成</span></li>
+      <li><b>给 aye-aye 加 systemd 守护</b><span>昨天 · 已完成</span></li>
+    </ul>
+  </aside>
+
+  <section class="main">
+    <header class="head">
+      <h1>nginx 超时排查与调整</h1>
+      <div class="head-meta"><span>prod-web-01</span><span>写操作确认</span><span>DeepSeek-R1</span></div>
+      <span class="grow"></span>
+      <button type="button" class="head-changes" id="changes" data-zero="true">暂无改动</button>
+      <div class="head-state" id="headState" data-state="waiting">
+        <span class="pet" id="pet"></span>
+        <span class="state-word" id="stateWord">等你确认</span>
+      </div>
+    </header>
+
+    <div class="scroll" id="scroll">
+      <div class="col">
+        <div class="msgs" id="msgs"></div>
+      </div>
+      <div class="seat" id="seat"></div>
+    </div>
+  </section>
+
+  <aside class="right" id="right"></aside>
+
+</div>
+
+<script src="../aye-redesign/mascot.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var HOST = 'prod-web-01';
+  var msgsEl = document.getElementById('msgs');
+  var seatEl = document.getElementById('seat');
+  var rightEl = document.getElementById('right');
+  var scrollEl = document.getElementById('scroll');
+  var headState = document.getElementById('headState');
+  var stateWord = document.getElementById('stateWord');
+  var changesEl = document.getElementById('changes');
+  var petHandle = null;
+  var timers = [];
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+  function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+
+  var svg = function (body) {
+    return '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + '</svg>';
+  };
+  var ICON = {
+    exec: svg('<rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M4.5 6l2 2-2 2M8.5 10h3"/>'),
+    read: svg('<path d="M4 2h5l3 3v9H4z"/><path d="M9 2v3h3"/>'),
+    edit: svg('<path d="M3 13l1-3.5L11 2.5l2.5 2.5L6.5 10.5z"/>'),
+    list: svg('<path d="M2 4.5h4l1.5 1.5H14v7H2z"/>'),
+    ask: svg('<circle cx="8" cy="8" r="6"/><path d="M6.3 6.3a1.8 1.8 0 113 1.4c-.6.5-1.3.9-1.3 1.8M8 11.6v.1"/>'),
+    chev: svg('<path d="M6 3.5L10.5 8 6 12.5"/>'),
+    copy: svg('<rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-2a1 1 0 00-1-1h-6a1 1 0 00-1 1v6a1 1 0 001 1h2"/>'),
+    plus: svg('<path d="M8 3.5v9M3.5 8h9"/>'),
+    up: svg('<path d="M8 13V3.5M3.5 8L8 3.5 12.5 8"/>'),
+    stop: svg('<rect x="4.5" y="4.5" width="7" height="7" rx="1.2"/>'),
+  };
+
+  /* ------------------------------------------------------------------ 数据 */
+
+  var CONF = 'upstream app {\n    server 127.0.0.1:8080;\n    keepalive 32;\n}\nserver {\n    location /api/ {\n        proxy_pass http://app;\n        proxy_read_timeout 60s;\n        proxy_connect_timeout 5s;\n    }\n}';
+
+  var HISTORY = [
+    { type: 'you', text: '09:12 那次 upstream timed out，帮我定位是后端慢还是 nginx 超时太短。', time: '09:12' },
+    { type: 'turn', meta: '用时 38 秒', blocks: [
+      { type: 'tool', id: 't1', kind: 'read', name: '读取文件', sum: '/etc/nginx/conf.d/app.conf', meta: '12 ms', host: HOST,
+        input: '{"path": "/etc/nginx/conf.d/app.conf"}', output: CONF },
+      { type: 'tool', id: 't2', kind: 'exec', name: '执行命令', sum: 'tail -n 2000 /var/log/nginx/access.log', meta: '0.2 s', host: HOST,
+        input: '{"command": "tail -n 2000 /var/log/nginx/access.log"}', output: '' },
+      { type: 'tool', id: 't3', kind: 'exec', name: '执行命令', sum: "awk '$7>3 {print $7}' … | sort -n | tail -5", meta: '0.4 s', host: HOST,
+        input: '{"command": "awk \'$7>3 {print $7}\' /var/log/nginx/access.log | sort -n | tail -5"}',
+        output: '3.412\n4.087\n5.902\n11.336\n62.418' },
+      { type: 'text', html: '<p>不是 nginx 太苛刻，是后端慢：最慢那条跑了 <b>62.4 秒</b>，正好被 60 秒的门槛掐断。</p><p>建议先给报表接口加缓存，超时只作兜底。</p>' },
+    ] },
+  ];
+
+  var SCENES = {
+    approve: {
+      you: '那就把 proxy_read_timeout 调到 90s，改完顺手 reload 一下。',
+      tools: [
+        { id: 'b1', kind: 'read', name: '读取文件', sum: '/etc/nginx/conf.d/app.conf', meta: '11 ms', host: HOST, input: '{"path": "/etc/nginx/conf.d/app.conf"}', output: CONF },
+        { id: 'b2', kind: 'edit', name: '编辑文件', sum: '/etc/nginx/conf.d/app.conf', meta: '60s → 90s', host: HOST, time: '09:48', write: true,
+          target: '/etc/nginx/conf.d/app.conf', undo: '把 /etc/nginx/conf.d/app.conf 里的 proxy_read_timeout 还原成 60s',
+          input: '{"path": "/etc/nginx/conf.d/app.conf", "old_string": "proxy_read_timeout 60s;", "new_string": "proxy_read_timeout 90s;"}',
+          diff: { before: 'proxy_read_timeout 60s;', after: 'proxy_read_timeout 90s;' } },
+      ],
+      pending: { id: 'gate', kind: 'exec', name: '执行命令', sum: 'nginx -t && systemctl reload nginx', meta: '0.6 s', host: HOST, time: '09:48', write: true,
+        target: 'nginx 服务', undo: '把读超时改回 60s 后重载 nginx',
+        input: '{"command": "nginx -t && systemctl reload nginx"}',
+        output: 'nginx: the configuration file /etc/nginx/nginx.conf syntax is ok\nnginx: configuration file /etc/nginx/nginx.conf test is successful',
+        why: '重载 nginx 会让现有连接短暂中断，需要你确认。',
+        impact: 'nginx 重载，现有连接短暂中断', scope: 'prod-web-01 · nginx 服务', undoText: '把读超时改回 60s 后重载 nginx',
+        tags: [], remember: true },
+      after: [{ id: 'after', kind: 'exec', name: '执行命令', sum: "curl -s -o /dev/null -w '%{time_total}' http://127.0.0.1/api/report", meta: '1.9 s', host: HOST,
+        input: '{"command": "curl -s -o /dev/null -w \'%{time_total}\' http://127.0.0.1/api/report"}', output: '0.412' }],
+      answer: '改完了：读超时 60s → 90s，配置通过 nginx -t 校验并已重载。',
+      denied: '没有执行，nginx 读超时保持 60s。',
+      elapsed: '1 分 12 秒',
+    },
+    danger: {
+      you: '顺手把 /tmp/report-cache 清掉。',
+      tools: [
+        { id: 'b1', kind: 'list', name: '列出目录', sum: '/tmp', meta: '8 ms', host: HOST, input: '{"path": "/tmp"}', output: 'report-cache\nsystemd-private-2f3a\ntmp.8xQ2k' },
+      ],
+      pending: { id: 'gate', kind: 'exec', name: '执行命令', sum: 'rm -rf /tmp/report-cache', meta: '0.1 s', host: HOST, time: '09:48', write: true,
+        target: '/tmp/report-cache', undo: null,
+        input: '{"command": "rm -rf /tmp/report-cache"}', output: '',
+        why: '删除操作不可撤销，需要你确认。',
+        impact: '删除 /tmp/report-cache 及其下所有文件，约 1.2 GB', scope: 'prod-web-01 · /tmp/report-cache', undoText: '',
+        tags: ['递归删除文件'], remember: false, danger: true },
+      after: [{ id: 'after', kind: 'exec', name: '执行命令', sum: 'df -h /tmp', meta: '0.1 s', host: HOST,
+        input: '{"command": "df -h /tmp"}', output: 'Filesystem      Size  Used Avail Use% Mounted on\n/dev/vda1        40G  35.7G  4.3G  90% /' }],
+      answer: '已删除 /tmp/report-cache，/tmp 可用空间从 3.1 GB 回到 4.3 GB。',
+      denied: '没有执行，/tmp/report-cache 保持原样。',
+      elapsed: '9 秒',
+    },
+    ask: {
+      you: '把 /tmp 清一下。',
+      tools: [
+        { id: 'b1', kind: 'list', name: '列出目录', sum: '/tmp', meta: '8 ms', host: HOST, input: '{"path": "/tmp"}', output: 'report-cache\nsystemd-private-2f3a\ntmp.8xQ2k' },
+      ],
+      pending: { id: 'gate', kind: 'ask', name: '向你提问', sum: '清理 /tmp 的范围？', meta: '', host: HOST,
+        input: '{"question": "清理 /tmp 的范围？"}', output: '',
+        question: '清理 /tmp 的范围？',
+        options: [
+          { text: '只清 7 天前', rec: true, desc: '保留最近一周的缓存文件' },
+          { text: '全部清理', desc: '删除 /tmp 下的所有文件' },
+          { text: '先看清单再定', desc: '列出将要删除的文件，等你确认' },
+        ] },
+      after: [{ id: 'after', kind: 'exec', name: '执行命令', sum: 'find /tmp -maxdepth 1 -mtime +7 -type f | wc -l', meta: '0.3 s', host: HOST,
+        input: '{"command": "find /tmp -maxdepth 1 -mtime +7 -type f | wc -l"}', output: '148' }],
+      answer: '按「只清 7 天前」筛出 148 个文件，共 1.2 GB。确认后我再删除。',
+      denied: '跳过了这一问，本轮到此为止。',
+      elapsed: '6 秒',
+    },
+  };
+
+  var state = 'approve';
+  var scene = 'approve';
+  var decision = null;      // { ok: bool, text: string, stopped: bool }
+  var open = {};            // 展开的工具行
+  var inspected = null;     // 详情页里显示的工具
+  var tab = 'ledger';       // 右栏页签：ledger | detail
+  var extra = [];           // 演示里追加的消息
+
+  function answerOf(s) {
+    return scene === 'ask' && decision && decision.text
+      ? '已按「' + decision.text + '」继续：/tmp 下共 148 个文件，1.2 GB。'
+      : s.answer;
+  }
+
+  function lastTurn() {
+    var s = SCENES[scene];
+    var waiting = state === 'approve' || state === 'danger' || state === 'ask';
+    var blocks = s.tools.map(function (t) { return Object.assign({ type: 'tool' }, t, { state: 'done' }); });
+    var gate = Object.assign({ type: 'tool' }, s.pending, { state: waiting ? 'awaiting' : 'done' });
+    if (!waiting) gate.meta = decision && decision.text ? '已回答 · ' + decision.text : gate.meta ? '已放行 · ' + gate.meta : '';
+    blocks.push(gate);
+    if (waiting) return { type: 'turn', meta: '', blocks: blocks };
+
+    if (decision && !decision.ok && !decision.stopped) {
+      gate.state = 'denied';
+      gate.meta = s.pending.kind === 'ask' ? '已跳过' : '已拒绝';
+      blocks.push({ type: 'text', html: '<p>' + esc(s.denied) + '</p>' });
+      return { type: 'turn', meta: '用时 1 秒', blocks: blocks };
+    }
+
+    var after = Object.assign({ type: 'tool' }, s.after[0]);
+    if (decision && decision.stopped) {
+      after.state = 'denied';
+      after.meta = '已停止';
+      blocks.push(after);
+      blocks.push({ type: 'text', html: '<p>已停止，后面的步骤没有执行。</p>' });
+      return { type: 'turn', meta: '已停止', blocks: blocks };
+    }
+    if (state === 'running') {
+      after.state = 'running';
+      blocks.push(after);
+      return { type: 'turn', meta: '', blocks: blocks };
+    }
+    after.state = 'done';
+    blocks.push(after);
+    blocks.push({ type: 'text', html: '<p>' + esc(answerOf(s)) + '</p>' });
+    return { type: 'turn', meta: '用时 ' + s.elapsed, blocks: blocks };
+  }
+
+  function messages() {
+    var s = SCENES[scene];
+    return HISTORY.concat([{ type: 'you', text: s.you, time: '09:47' }, lastTurn()], extra);
+  }
+
+  function allTools() {
+    return messages().reduce(function (acc, m) { return acc.concat(m.blocks || []); }, [])
+      .filter(function (b) { return b.type === 'tool'; });
+  }
+  function findTool(id) {
+    return allTools().filter(function (b) { return b.id === id; })[0] || null;
+  }
+  /** 本会话已经落地的改动（写操作且已完成）。 */
+  function ledger() {
+    return allTools().filter(function (b) { return b.write && b.state === 'done'; });
+  }
+
+  /* ------------------------------------------------------------------ 渲染 */
+
+  function diffHtml(d) {
+    return '<div class="diff"><span class="del">- ' + esc(d.before) + '</span><span class="ins">+ ' + esc(d.after) + '</span></div>';
+  }
+
+  function ioHtml(t) {
+    var h = '<div class="io"><div class="io-h">输入</div><pre>' + esc(t.input) + '</pre></div>';
+    if (t.diff) h += '<div class="io"><div class="io-h">改动</div>' + diffHtml(t.diff) + '</div>';
+    else if (t.output) h += '<div class="io"><div class="io-h">输出</div><pre>' + esc(t.output) + '</pre></div>';
+    return h;
+  }
+
+  function toolHtml(t) {
+    var st = t.state;
+    var cls = 'tool' + (open[t.id] ? ' is-open' : '') + (t.write ? ' is-write' : '') +
+      (st === 'running' ? ' is-running' : st === 'awaiting' ? ' is-awaiting' : st === 'denied' ? ' is-denied' : st === 'error' ? ' is-error' : '');
+    var glyph = st === 'running' ? '<span class="spin"></span>' : st === 'awaiting' ? '<span class="wait"></span>' : ICON[t.kind] || ICON.exec;
+    var sum = st === 'denied' ? '没有执行' : t.sum;
+    var meta = st === 'running' ? '' : (st === 'awaiting' ? t.host : (t.meta ? t.meta + ' · ' : '') + t.host);
+    return '<div class="' + cls + '" data-tool="' + esc(t.id) + '" role="button" tabindex="0" aria-expanded="' + (open[t.id] ? 'true' : 'false') + '">' +
+      '<span class="ico"><span class="dot">' + glyph + '</span>' + ICON.chev + '</span>' +
+      '<span class="name">' + esc(t.name) + '</span>' +
+      '<span class="sum">' + esc(sum) + '</span>' +
+      (meta ? '<span class="meta">' + esc(meta) + '</span>' : '') +
+      '<button type="button" class="inspect" data-inspect="' + esc(t.id) + '">Inspect</button>' +
+      '</div>' +
+      (open[t.id] ? '<div class="tool-out">' + ioHtml(t) + '</div>' : '');
+  }
+
+  /** 回执：这一轮读了几、执行了几、改了几。 */
+  function receiptHtml(m) {
+    var tools = m.blocks.filter(function (b) { return b.type === 'tool'; });
+    var count = function (fn) { return tools.filter(fn).length; };
+    var read = count(function (b) { return b.kind === 'read' || b.kind === 'list'; });
+    var exec = count(function (b) { return b.kind === 'exec'; });
+    var ask = count(function (b) { return b.kind === 'ask'; });
+    var write = count(function (b) { return b.write && b.state === 'done'; });
+    var parts = [];
+    if (read) parts.push('<span>读 ' + read + '</span>');
+    if (exec) parts.push('<span>执行 ' + exec + '</span>');
+    if (ask) parts.push('<span>问 ' + ask + '</span>');
+    if (write) parts.push('<button type="button" class="rc-write" data-tab="ledger">改 ' + write + '</button>');
+    if (m.meta) parts.push('<span>' + esc(m.meta) + '</span>');
+    return parts.length ? '<div class="turn-meta">' + parts.join('') + '</div>' : '';
+  }
+
+  function msgHtml(m) {
+    if (m.type === 'you') {
+      return '<div class="you"><div class="bubble">' + esc(m.text) + '</div>' +
+        '<div class="you-meta"><span>' + esc(m.time) + '</span>' + ICON.copy + '</div></div>';
+    }
+    return '<div class="turn">' + m.blocks.map(function (b) {
+      return b.type === 'tool' ? toolHtml(b) : b.html;
+    }).join('') + receiptHtml(m) + '</div>';
+  }
+
+  function approvalHtml(s) {
+    var p = s.pending;
+    return '<div class="card" role="group" aria-label="等待审批">' +
+      '<div class="card-bar"><span class="wait"></span><span>等待审批</span><span class="bar-meta">写操作确认</span></div>' +
+      '<div class="card-body"><p class="card-why">' + esc(p.why) + '</p>' +
+      '<pre class="card-cmd">' + esc(p.sum) + '</pre>' +
+      '<dl class="card-facts">' +
+      '<div><dt>影响</dt><dd>' + esc(p.impact) + '</dd></div>' +
+      '<div><dt>范围</dt><dd>' + esc(p.scope) + '</dd></div>' +
+      '<div><dt>撤销</dt><dd' + (p.undoText ? '' : ' class="is-bad"') + '>' + esc(p.undoText || '不可还原') + '</dd></div>' +
+      '</dl>' +
+      (p.tags.length ? '<div class="card-tags">' + p.tags.map(function (t) { return '<span class="tag">' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
+      '</div>' +
+      '<div class="card-foot">' +
+      (p.remember ? '<label class="remember"><input type="checkbox" id="remember">本会话内相同的命令不再询问</label>' : '') +
+      '<span class="grow"></span>' +
+      '<button type="button" class="btn btn-ghost" data-act="deny">拒绝</button>' +
+      '<button type="button" class="btn ' + (p.danger ? 'btn-danger' : 'btn-primary') + '" data-act="allow">' + (p.danger ? '仍然执行' : '允许一次') + '</button>' +
+      '</div></div>';
+  }
+
+  function questionHtml(s) {
+    var p = s.pending;
+    return '<div class="card" role="group" aria-label="向你提问">' +
+      '<div class="card-bar"><span class="wait"></span><span>向你提问</span></div>' +
+      '<div class="card-body" style="padding:0">' +
+      '<div class="q-head"><div class="q-eyebrow">它需要你定一下</div><p class="q-title">' + esc(p.question) + '</p></div>' +
+      '<div class="q-opts">' + p.options.map(function (o, i) {
+        return '<button type="button" class="q-opt" data-act="option" data-value="' + esc(o.text) + '">' +
+          '<span class="num">' + (i + 1) + '</span><span>' + esc(o.text) + (o.rec ? '<span class="rec">推荐</span>' : '') +
+          '<small>' + esc(o.desc) + '</small></span></button>';
+      }).join('') + '</div>' +
+      '<div class="q-free"><input type="text" id="freeAnswer" placeholder="或者直接说…" autocomplete="off"></div>' +
+      '</div>' +
+      '<div class="card-foot"><span class="q-page">1 / 1</span><span class="grow"></span>' +
+      '<button type="button" class="btn btn-ghost" data-act="skip">跳过</button>' +
+      '<button type="button" class="btn btn-primary" data-act="submit" disabled>提交</button>' +
+      '</div></div>';
+  }
+
+  function composerHtml(running) {
+    return '<div class="comp">' +
+      '<textarea class="comp-in" id="input" rows="1" placeholder="' + (running ? '它在执行，可以补充要求…' : '给它一个任务…') + '"></textarea>' +
+      '<div class="comp-tools">' +
+      '<button type="button" class="plus" aria-label="添加">' + ICON.plus + '</button>' +
+      '<span class="chip">写操作确认</span><span class="chip">prod-web-01</span>' +
+      '<span class="grow"></span><span class="chip">DeepSeek-R1</span>' +
+      '<button type="button" class="send" id="send" aria-label="' + (running ? '停止' : '发送') + '">' + (running ? ICON.stop : ICON.up) + '</button>' +
+      '</div></div>';
+  }
+
+  function ledgerHtml() {
+    var items = ledger();
+    if (!items.length) return '<div class="empty">这个会话还没有改动过任何东西。</div>';
+    var canUndo = state === 'idle';
+    return items.map(function (t) {
+      return '<div class="lg-item">' +
+        '<div class="lg-top"><span class="lg-dot"></span><span class="lg-name">' + esc(t.name) + '</span><span class="lg-time">' + esc(t.time || '') + '</span></div>' +
+        '<div class="lg-target">' + esc(t.target || t.sum) + '</div>' +
+        '<div class="lg-change">' + (t.diff ? diffHtml(t.diff) : '<pre class="lg-cmd">' + esc(t.sum) + '</pre>') + '</div>' +
+        '<div class="lg-foot"><span>' + esc(t.host) + '</span>' +
+        (t.undo
+          ? '<button type="button" class="lg-undo" data-undo="' + esc(t.undo) + '"' + (canUndo ? '' : ' disabled title="它还在执行，等它停下再还原"') + '>还原</button>'
+          : '<span class="lg-no">不可还原</span>') +
+        '</div></div>';
+    }).join('');
+  }
+
+  function detailHtml() {
+    var t = inspected ? findTool(inspected) : null;
+    if (!t) return '<div class="empty">把鼠标移到任意一步工具调用上，点 Inspect，这里显示它的完整输入和输出。</div>';
+    return '<h2 class="lg-name" style="padding:12px 16px 0">' + esc(t.name) + '</h2>' + ioHtml(t);
+  }
+
+  function rightHtml() {
+    var n = ledger().length;
+    return '<div class="tabs" role="tablist">' +
+      '<button type="button" class="tab' + (tab === 'ledger' ? ' is-on' : '') + '" data-tab="ledger">变更<span class="tab-n">' + n + '</span></button>' +
+      '<button type="button" class="tab' + (tab === 'detail' ? ' is-on' : '') + '" data-tab="detail">详情</button>' +
+      '</div><div class="tab-body">' + (tab === 'ledger' ? ledgerHtml() : detailHtml()) + '</div>';
+  }
+
+  function mountPet(petState) {
+    var el = document.getElementById('pet');
+    if (!(window.AyeMascot && typeof window.AyeMascot.mount === 'function')) { el.classList.add('is-fallback'); return; }
+    if (!petHandle) petHandle = window.AyeMascot.mount(el, { state: petState, shape: 'circle', size: 22 });
+    else petHandle.update({ state: petState });
+  }
+
+  function render() {
+    msgsEl.innerHTML = messages().map(msgHtml).join('');
+    seatEl.innerHTML = state === 'approve' || state === 'danger' ? approvalHtml(SCENES[scene])
+      : state === 'ask' ? questionHtml(SCENES[scene])
+      : composerHtml(state === 'running');
+    seatEl._picked = '';
+    rightEl.innerHTML = rightHtml();
+
+    var n = ledger().length;
+    changesEl.textContent = n ? '改了 ' + n + ' 处' : '暂无改动';
+    changesEl.setAttribute('data-zero', n ? 'false' : 'true');
+
+    var waiting = state === 'approve' || state === 'danger' || state === 'ask';
+    var petState = waiting ? 'waiting' : state === 'running' ? 'working' : 'idle';
+    headState.setAttribute('data-state', petState);
+    stateWord.textContent = petState === 'waiting' ? (state === 'ask' ? '等你回答' : '等你确认') : petState === 'working' ? '执行中' : '空闲';
+    mountPet(petState);
+  }
+
+  function toBottom() { scrollEl.scrollTop = scrollEl.scrollHeight; }
+
+  /* ------------------------------------------------------------------ 交互 */
+
+  function finish() {
+    state = 'idle';
+    render();
+    toBottom();
+  }
+
+  function stop() {
+    if (state !== 'running') return;
+    clearTimers();
+    decision = { ok: false, text: '', stopped: true };
+    finish();
+  }
+
+  /** 放行 / 拒绝 / 作答 / 跳过：接管卡离开输入框，流水线继续或到此为止。 */
+  function decide(ok, text) {
+    if (state !== 'approve' && state !== 'danger' && state !== 'ask') return;
+    decision = { ok: ok, text: text || '' };
+    if (!ok) { finish(); return; }
+    state = 'running';
+    render();
+    toBottom();
+    later(finish, 1500);
+  }
+
+  function setDemo(name) {
+    clearTimers();
+    state = name;
+    scene = name === 'running' || name === 'idle' ? 'approve' : name;
+    decision = null;
+    open = {};
+    inspected = null;
+    extra = [];
+    document.querySelectorAll('[data-demo]').forEach(function (b) {
+      b.classList.toggle('is-on', b.getAttribute('data-demo') === name);
+    });
+    render();
+    toBottom();
+  }
+
+  function showTab(name) {
+    tab = name;
+    rightEl.innerHTML = rightHtml();
+  }
+
+  function append(text, reply) {
+    extra.push({ type: 'you', text: text, time: '10:24' });
+    extra.push({ type: 'turn', meta: '用时 1 秒', blocks: [{ type: 'text', html: '<p>' + esc(reply) + '</p>' }] });
+    render();
+    toBottom();
+  }
+
+  function send() {
+    if (state !== 'idle') return;
+    var box = document.getElementById('input');
+    var text = box.value.trim();
+    if (!text) return;
+    append(text, '这是演示原型，没有接后端，这一轮不会真的执行。');
+  }
+
+  function toggleTool(row) {
+    var id = row.getAttribute('data-tool');
+    open[id] = !open[id];
+    render();
+  }
+
+  msgsEl.addEventListener('click', function (e) {
+    var ins = e.target.closest('[data-inspect]');
+    if (ins) { inspected = ins.getAttribute('data-inspect'); showTab('detail'); return; }
+    var tb = e.target.closest('[data-tab]');
+    if (tb) { showTab(tb.getAttribute('data-tab')); return; }
+    var row = e.target.closest('[data-tool]');
+    if (row) toggleTool(row);
+  });
+  msgsEl.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var row = e.target.closest('[data-tool]');
+    if (row && e.target === row) { e.preventDefault(); toggleTool(row); }
+  });
+
+  seatEl.addEventListener('click', function (e) {
+    if (e.target.closest('#send')) { if (state === 'running') stop(); else send(); return; }
+    var act = e.target.closest('[data-act]');
+    if (!act) return;
+    var kind = act.getAttribute('data-act');
+    if (kind === 'allow') decide(true);
+    else if (kind === 'deny' || kind === 'skip') decide(false);
+    else if (kind === 'option') {
+      seatEl.querySelectorAll('.q-opt').forEach(function (o) { o.classList.toggle('is-on', o === act); });
+      seatEl.querySelector('[data-act="submit"]').disabled = false;
+      seatEl._picked = act.getAttribute('data-value');
+    } else if (kind === 'submit') {
+      var free = document.getElementById('freeAnswer').value.trim();
+      decide(true, free || seatEl._picked || '');
+    }
+  });
+
+  seatEl.addEventListener('input', function (e) {
+    if (e.target.id !== 'freeAnswer') return;
+    var has = e.target.value.trim() !== '';
+    seatEl.querySelector('[data-act="submit"]').disabled = !has && !seatEl._picked;
+  });
+
+  seatEl.addEventListener('keydown', function (e) {
+    if (e.target.id === 'freeAnswer' && e.key === 'Enter') {
+      var v = e.target.value.trim();
+      if (v) decide(true, v);
+    }
+    if (e.target.id === 'input' && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+  });
+
+  rightEl.addEventListener('click', function (e) {
+    var tb = e.target.closest('[data-tab]');
+    if (tb) { showTab(tb.getAttribute('data-tab')); return; }
+    var un = e.target.closest('[data-undo]');
+    if (un && !un.disabled) append(un.getAttribute('data-undo'), '还原也要走一次审批：我先把改动做成一条待确认的命令。');
+  });
+
+  changesEl.addEventListener('click', function () { showTab('ledger'); });
+
+  document.querySelector('.demo').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-demo]');
+    if (b) setDemo(b.getAttribute('data-demo'));
+  });
+
+  render();
+  toBottom();
+})();
+</script>
+</body>
+</html>

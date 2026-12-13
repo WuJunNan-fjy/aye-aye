@@ -1,8 +1,10 @@
+import { Check } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Monitor, Moon, Sun } from 'lucide-react'
 import type { GeneralSettings } from '@/api/settingsApi'
 import { errorMessage, getSettings, updateSettings } from '@/api/settingsApi'
 import SettingsPillMenu, { type PillOption } from '@/components/settings/SettingsPillMenu'
+import { PaneState } from '@/components/layout/PaneState'
 import { applyTheme, getStoredTheme, setTheme, type ThemePreference } from '@/lib/theme'
 
 /**
@@ -123,8 +125,8 @@ export default function SettingsGeneralPage() {
     return (
       <div className="gs-section">
         <h2 className="gs-title">通用设置</h2>
-        <p className="gs-intro">外观（浅/深/跟随系统）、语言与新会话默认执行模式。</p>
-        <p className="gs-status" style={{ opacity: 0.7 }}>加载中…</p>
+        <p className="gs-intro">设置界面外观、语言和新会话的默认行为。</p>
+        <PaneState tone="loading" title="正在加载通用设置" />
       </div>
     )
   }
@@ -132,21 +134,23 @@ export default function SettingsGeneralPage() {
   return (
     <div className="gs-section">
       <h2 className="gs-title">通用设置</h2>
-      <p className="gs-intro">外观（浅/深/跟随系统）、语言与新会话默认执行模式。</p>
+      <p className="gs-intro">设置界面外观、语言和新会话的默认行为。</p>
 
-      {loadError !== undefined
-        ? <p className="gs-status" style={{ color: 'var(--dsw-alias-state-error-primary)' }}>{loadError}</p>
-        : null}
+      {loadError !== undefined && (
+        <PaneState tone="error" title="通用设置加载失败" detail={loadError}>
+          <button type="button" className="dsh-btn dsh-btn-outline" onClick={() => void reload()}>重试</button>
+        </PaneState>
+      )}
       {saveError !== undefined
-        ? <p className="gs-status" style={{ color: 'var(--dsw-alias-state-error-primary)' }}>{saveError}</p>
+        ? <p className="gs-status" role="alert" style={{ color: 'var(--dsw-alias-state-error-primary)' }}>{saveError}</p>
         : null}
       {saved !== null
-        ? <p className="gs-status" style={{ color: 'var(--dsw-alias-state-success-primary)' }}>{saved}</p>
+        ? <p className="gs-status" role="status" style={{ color: 'var(--dsw-alias-state-success-primary)' }}>{saved}</p>
         : null}
 
       {/* 外观：三个主题方块 */}
       <div className="gs-appearance">
-        <div className="gs-rowLabel">外观</div>
+        <h3 className="gs-group-title">外观</h3>
         <div className="gs-cubeRow">
           {THEME_CUBES.map(({ id, label, Icon }) => (
             <button
@@ -159,14 +163,16 @@ export default function SettingsGeneralPage() {
                 setTheme(id)
               }}
             >
-              <Icon className="gs-cubeIcon" />
-              {label}
+              <span className={"gs-theme-preview theme-" + id} aria-hidden="true"><i /><i /><i /></span>
+              <span className="gs-theme-label"><Icon className="gs-cubeIcon" />{label}</span>
+              {theme === id && <Check size={15} className="gs-theme-check" aria-hidden="true" />}
             </button>
           ))}
         </div>
       </div>
 
-      {/* 语言 */}
+      <h3 className="gs-group-title">会话偏好</h3>
+      <div className="gs-card">
       <div className="gs-row">
         <div className="gs-rowText">
           <div className="gs-rowLabel">语言</div>
@@ -195,16 +201,17 @@ export default function SettingsGeneralPage() {
         />
       </div>
 
-      {/* 联网搜索 */}
-      <div className="gs-row" style={{ alignItems: 'flex-start' }}>
+      </div>
+      <h3 className="gs-group-title">工具</h3>
+      <div className="gs-card">
+      <div className="gs-row gs-web-row">
         <div className="gs-rowText">
           <div className="gs-rowLabel">联网搜索</div>
           <div className="gs-desc">
-            供 AI 的 web_search 工具使用。自动模式下 DeepSeek 走官方服务端搜索（复用模型 Key），
-            其他模型走 Exa 免费搜索，开箱即用无需配置。
+            选择 AI 联网搜索的服务。自动模式下，DeepSeek 使用官方搜索，其他模型使用 Exa。
           </div>
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8 }}>
+        <div className="gs-web-controls">
           <SettingsPillMenu
             label="搜索服务"
             value={webProvider}
@@ -217,6 +224,7 @@ export default function SettingsGeneralPage() {
               <input
                 className="gs-keyInput"
                 type="password"
+                aria-label="Tavily API Key"
                 value={webKey}
                 placeholder="Tavily API Key（tvly-…）"
                 spellCheck={false}
@@ -235,7 +243,7 @@ export default function SettingsGeneralPage() {
           )}
         </div>
       </div>
-
+      </div>
     </div>
   )
 }

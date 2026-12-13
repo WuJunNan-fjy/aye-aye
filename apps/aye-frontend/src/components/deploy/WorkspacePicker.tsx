@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, ChevronDown, Folder, FolderPlus, GitFork, Loader2, Unlink } from 'lucide-react'
+import { PaneState } from '@/components/layout/PaneState'
 import {
   bindWorkspace,
   cloneGitWorkspace,
@@ -39,6 +40,7 @@ const isDesktop = (): boolean =>
 export default function WorkspacePicker({ open, anchorRef, sessionId, selectedId, onClose, onSelect }: Props) {
   const [items, setItems] = useState<Workspace[]>([])
   const [loaded, setLoaded] = useState(false)
+  const [loadError, setLoadError] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [gitUrl, setGitUrl] = useState('')
@@ -49,10 +51,12 @@ export default function WorkspacePicker({ open, anchorRef, sessionId, selectedId
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
 
   const refresh = useCallback(async () => {
+    setLoaded(false)
+    setLoadError('')
     try {
       setItems(await listWorkspaces())
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setLoadError(e instanceof Error ? e.message : String(e))
     } finally {
       setLoaded(true)
     }
@@ -61,7 +65,6 @@ export default function WorkspacePicker({ open, anchorRef, sessionId, selectedId
   useEffect(() => {
     if (open) {
       setError('')
-      setLoaded(false)
       void refresh()
     } else {
       setShowGit(false)
@@ -92,7 +95,7 @@ export default function WorkspacePicker({ open, anchorRef, sessionId, selectedId
       window.removeEventListener('scroll', place, true)
       window.removeEventListener('resize', place)
     }
-  }, [open, anchorRef, items.length, showGit, error])
+  }, [open, anchorRef, items.length, loaded, loadError, showGit, error])
 
   /* 外部点击 / Esc 关闭（portal 节点在锚点子树之外，两处都要判）。 */
   useEffect(() => {
@@ -194,9 +197,13 @@ export default function WorkspacePicker({ open, anchorRef, sessionId, selectedId
     >
       <div className="wp-view">
         {!loaded
-          ? <div className="wp-status" role="status">加载中…</div>
+          ? <PaneState tone="loading" title="正在加载项目" />
+          : loadError
+            ? <PaneState tone="error" title="项目列表加载失败" detail={loadError}>
+                <button type="button" className="dsh-btn dsh-btn-outline dsh-btn-sm" onClick={() => void refresh()}>重试</button>
+              </PaneState>
           : items.length === 0
-            ? <div className="wp-status">暂无项目，请在下方添加</div>
+            ? <PaneState icon={<Folder />} title="暂无项目" detail="选择本地文件夹或从 Git 拉取。" />
             : items.map((ws) => {
               const active = ws.id === selectedId
               return (

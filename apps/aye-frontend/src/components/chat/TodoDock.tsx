@@ -1,6 +1,6 @@
 import { memo, useEffect, useId, useState } from 'react'
 import { ChevronDown, ChevronUp, ListChecks, Minus } from 'lucide-react'
-import type { ToolCallRecord } from './ToolCard'
+import type { ToolCallRecord } from '@/lib/toolTypes'
 import './TodoDock.css'
 
 /**

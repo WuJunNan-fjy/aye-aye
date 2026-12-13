@@ -51,100 +51,25 @@
   overflow: hidden;
 }
 
-/* ---- 工具栏 ---- */
-.files-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 10px;
-  border-bottom: 1px solid var(--dsw-alias-border-l1);
-  background: var(--dsw-alias-bg-layer-1);
-  flex-shrink: 0;
-  flex-wrap: wrap;
-}
-
-.files-toolbar-left {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-}
-
-.files-toolbar-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.files-breadcrumb {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  min-width: 0;
-  overflow: hidden;
-  margin-left: 6px;
-}
-
-.files-crumb {
-  border: none;
-  background: transparent;
-  padding: 2px 5px;
-  border-radius: 6px;
-  font-size: 12px;
-  color: var(--dsw-alias-label-secondary);
-  cursor: pointer;
-  max-width: 160px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  transition:
-    background-color var(--dsw-motion-out) var(--dsw-ease-standard),
-    color var(--dsw-motion-out) var(--dsw-ease-standard);
-}
-
-.files-crumb:hover { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); transition-duration: var(--dsw-motion-in); }
-.files-crumb.current { color: var(--dsw-alias-label-primary); font-weight: 600; cursor: default; }
-.files-crumb.hidden { color: var(--dsw-alias-label-tertiary); }
-.files-breadcrumb-sep { color: var(--dsw-alias-label-tertiary); opacity: 0.5; }
-
-.files-sort { display: flex; align-items: center; gap: 2px; }
-
-.files-sort-btn {
-  border: none;
-  background: transparent;
-  padding: 3px 7px;
-  border-radius: 6px;
-  font-size: 11px;
-  color: var(--dsw-alias-label-tertiary);
-  cursor: pointer;
-  transition:
-    background-color var(--dsw-motion-out) var(--dsw-ease-standard),
-    color var(--dsw-motion-out) var(--dsw-ease-standard);
-}
-.files-sort-btn:hover { color: var(--dsw-alias-label-primary); transition-duration: var(--dsw-motion-in); }
-.files-sort-btn.active { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-2); }
-
-.files-search {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 8px;
-  border-radius: 8px;
-  border: 1px solid var(--dsw-alias-border-l2);
-  background: var(--dsw-alias-bg-layer-1);
-  color: var(--dsw-alias-label-tertiary);
-  font-size: 12px;
-}
-
-.files-search-input {
-  border: none;
-  outline: none;
-  background: transparent;
-  font-size: 12px;
-  color: var(--dsw-alias-label-primary);
-  width: 110px;
-}
+.files-toolbar { flex: none; display: grid; gap: 6px; padding: 8px 10px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.files-path-row, .files-action-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.files-path-row > button, .files-action-row > button { flex: none; }
+.files-breadcrumb { flex: 1; min-width: 0; display: flex; align-items: center; gap: 2px; overflow: auto hidden; scrollbar-width: thin; }
+.files-breadcrumb-sep { flex: none; color: var(--text-secondary); }
+.files-crumb { flex: none; display: inline-flex; align-items: center; border: 0; border-radius: 5px; background: transparent; color: var(--text-secondary); min-height: 28px; padding: 2px 5px; font: inherit; font-size: 12px; }
+button.files-crumb { cursor: pointer; }
+button.files-crumb:hover { color: var(--text-primary); background: var(--hover); }
+.files-crumb.current { color: var(--text-primary); font-weight: 650; }
+.files-search { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; min-height: 30px; padding: 3px 8px; background: var(--surface-secondary); border: 1px solid var(--border); border-radius: 8px; color: var(--text-secondary); }
+.files-search svg { flex: none; }
+.files-search:focus-within { border-color: var(--accent); }
+.files-search-input { width: 100%; min-width: 0; font: inherit; font-size: 12px; border: 0; outline: 0; background: transparent; color: var(--text-primary); }
+.files-upload-button { white-space: nowrap; }
+.files-columns { display: grid; grid-template-columns: minmax(0, 1fr) 60px 78px; gap: 7px; flex: none; padding: 3px 14px; background: var(--surface-secondary); border-bottom: 1px solid var(--border); }
+.files-columns button { padding: 3px 0; background: none; border: 0; font: inherit; font-size: 11px; text-align: end; color: var(--text-secondary); cursor: pointer; }
+.files-columns button:first-child { text-align: start; }
+.files-columns button.active { color: var(--accent); font-weight: 650; }
+.files-columns button:hover { color: var(--text-primary); }
 
 /* ---- 列表 ---- */
 .files-list {
@@ -158,7 +83,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 8px;
+  min-height: 33px;
+  padding: 5px 8px;
   border-radius: 7px;
   cursor: pointer;
   font-size: 13px;
@@ -186,7 +112,7 @@
 .files-row-name.hidden { color: var(--dsw-alias-label-tertiary); }
 
 .files-row-size {
-  width: 72px;
+  width: 60px;
   text-align: right;
   font-size: 11px;
   color: var(--dsw-alias-label-tertiary);
@@ -195,14 +121,14 @@
 }
 
 .files-row-time {
-  width: 90px;
+  width: 78px;
   font-size: 11px;
   color: var(--dsw-alias-label-tertiary);
   text-align: right;
   flex-shrink: 0;
 }
 
-.files-row-enter { color: var(--dsw-alias-label-tertiary); flex-shrink: 0; }
+.files-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* ---- 底部状态条 ---- */
 .files-footer {
@@ -280,123 +206,29 @@
 .files-ctx-item.danger { color: var(--dsw-alias-state-error-primary); }
 .files-ctx-sep { height: 1px; margin: 4px 6px; background: var(--dsw-alias-border-l1); }
 
-/* ---- 文件编辑器弹窗 ---- */
-.file-editor-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  background: rgba(0, 0, 0, 0.45);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 32px;
-}
-
-.file-editor-modal {
-  display: flex;
-  flex-direction: column;
-  width: min(860px, 100%);
-  height: min(600px, 85vh);
-  border-radius: 12px;
-  border: 1px solid var(--dsw-alias-border-l2);
-  background: var(--dsw-alias-bg-layer-1);
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.3);
-  overflow: hidden;
-}
-
-.file-editor-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--dsw-alias-border-l1);
-  flex-shrink: 0;
-}
-
-.file-editor-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.file-editor-badge {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--dsw-alias-label-primary);
-  padding: 2px 8px;
-  border-radius: 6px;
-  background: var(--dsw-alias-bg-layer-2);
-  flex-shrink: 0;
-}
-
-.file-editor-path {
-  font-family: var(--ds-font-family-code, 'JetBrains Mono, Menlo, monospace');
-  font-size: 12px;
-  color: var(--dsw-alias-label-secondary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.file-editor-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.file-editor-truncated {
-  padding: 6px 12px;
-  font-size: 12px;
-  color: var(--dsw-alias-state-warn-label);
-  background: color-mix(in srgb, var(--dsw-alias-state-warn-label) 8%, transparent);
-  border-bottom: 1px solid var(--dsw-alias-border-l1);
-}
-
-.file-editor-error {
-  padding: 6px 12px;
-  font-size: 12px;
-  color: var(--dsw-alias-state-error-primary);
-  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, transparent);
-  border-bottom: 1px solid var(--dsw-alias-border-l1);
-}
-
-.file-editor-body {
-  flex: 1;
-  min-height: 0;
-  padding: 0;
-  background: var(--dsw-specific-code-surface-bg);
-}
-
-.file-editor-textarea {
-  width: 100%;
-  height: 100%;
-  border: none;
-  outline: none;
-  resize: none;
-  padding: 12px 14px;
-  font-family: var(--ds-font-family-code, 'JetBrains Mono, Menlo, monospace');
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--dsw-specific-code-surface-text);
-  background: var(--dsw-specific-code-surface-bg);
-  tab-size: 2;
-}
-
-.file-editor-loading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  color: var(--dsw-alias-label-tertiary);
-  font-size: 13px;
-}
+.orbit-file-editor .ant-modal-content { background: var(--surface); }
+.file-editor-heading { display: inline-flex; align-items: center; gap: 8px; overflow-wrap: anywhere; padding-right: 12px; }
+.file-editor-heading svg { flex: none; color: var(--text-secondary); }
+.file-editor-location { display: flex; flex-wrap: wrap; gap: 5px 12px; padding: 0 0 10px; font-size: 12px; color: var(--text-secondary); overflow-wrap: anywhere; }
+.file-editor-location span { font-weight: 600; }
+.file-editor-body { display: flex; height: clamp(125px, 48vh, 520px); overflow: hidden; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); }
+.file-editor-body:focus-within { border-color: var(--accent); }
+.file-editor-gutter, .file-editor-textarea { padding: 10px 12px; font: 13px/21px var(--ds-font-family-code, Consolas, monospace); }
+.file-editor-gutter { flex: none; min-width: 37px; overflow: hidden; white-space: pre; text-align: end; user-select: none; color: var(--text-secondary); border-right: 1px solid var(--border); background: var(--surface-secondary); }
+.file-editor-gutter::after { content: ""; display: block; height: 24px; }
+.file-editor-textarea { min-width: 0; flex: 1; border: 0; background: transparent; outline: 0; resize: none; color: var(--text-primary); tab-size: 4; }
+.file-editor-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.file-editor-meta { margin-right: auto; display: inline-flex; gap: 10px; font-size: 11px; color: var(--text-secondary); }
+.file-editor-meta strong, .file-editor-close-prompt { color: var(--dsw-alias-state-warn-label); }
+.file-editor-discard, .file-editor-error { color: var(--error); }
+.file-editor-notice, .file-editor-error { margin: 0 0 8px; padding: 8px 10px; border-radius: 6px; background: var(--surface-secondary); font-size: 12px; }
+.file-editor-notice { color: var(--dsw-alias-state-warn-label); }
+.file-editor-loading { padding: 28px 0; text-align: center; color: var(--text-secondary); }
 
 /* ── 上传任务管理器 ── */
 .up-manager {
-  border-top: 1px solid rgba(0, 0, 0, 0.12);
-  background: #fafafa;
+  border-top: 1px solid var(--border);
+  background: var(--surface-secondary);
   font-size: 12px;
   flex: 0 0 auto;
 }

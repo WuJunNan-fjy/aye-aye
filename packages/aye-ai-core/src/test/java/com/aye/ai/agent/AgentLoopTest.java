@@ -12,6 +12,8 @@ import com.aye.ai.llm.LlmTypes.LlmProviderConfig;
 import com.aye.ai.message.UIMessage;
 import com.aye.ai.message.UIMessage.UIPart.TextPart;
 import com.aye.ai.permission.ToolCategory;
+import com.aye.ai.session.SessionEventLog;
+import com.aye.ai.session.SessionEventType;
 import com.aye.ai.tool.Tool;
 import com.aye.ai.tool.ToolContext;
 import com.aye.ai.tool.ToolRegistry;
@@ -268,6 +270,56 @@ class AgentLoopTest {
     }
 
     // ------------------------------------------------------------------
+    // 9. 写标记：写类工具恒为 true、只读工具为 false；事件日志（v2）与 sink（v1）同口径。
+    //    标记只描述「这次调用会不会改动系统状态」，与权限是否放行无关。
+    // ------------------------------------------------------------------
+    @Test
+    void writeMarker_trueForWriteToolOnEventsAndLog() throws Exception {
+        RESPONSES.add(new Resp(200, sseToolCall("call-1", "mutate", "{\"q\":\"x\"}")));
+        RESPONSES.add(new Resp(200, sseText("完成")));
+        SessionEventLog log = new SessionEventLog("s-write");
+
+        List<AgentEvent> events = runLoop(registryWith(new MutateTool()),
+                new AgentLoopOptions().eventLog(log).turnNo(1).mode("write_confirm"), "改一下");
+
+        assertEquals(Boolean.TRUE, first(events, ToolCallEvent.class).write());
+        assertEquals(Boolean.TRUE, first(events, ToolResultEvent.class).write());
+        assertTrue(eventData(log, SessionEventType.TOOL_CALL).path("write").asBoolean());
+        assertTrue(eventData(log, SessionEventType.TOOL_RESULT).path("write").asBoolean());
+        assertTrue(toolCallBlock(log).path("write").asBoolean(),
+                "assistant/message 的 tool-call block 也要带写标记");
+    }
+
+    @Test
+    void writeMarker_falseForReadOnlyTool() throws Exception {
+        RESPONSES.add(new Resp(200, sseToolCall("call-1", "echo", "{\"q\":\"hi\"}")));
+        RESPONSES.add(new Resp(200, sseText("完成")));
+        SessionEventLog log = new SessionEventLog("s-read");
+
+        List<AgentEvent> events = runLoop(registryWith(new EchoTool()),
+                new AgentLoopOptions().eventLog(log).turnNo(1), "回显");
+
+        assertEquals(Boolean.FALSE, first(events, ToolResultEvent.class).write());
+        assertFalse(eventData(log, SessionEventType.TOOL_RESULT).path("write").asBoolean());
+        assertFalse(toolCallBlock(log).path("write").asBoolean());
+    }
+
+    private static JsonNode eventData(SessionEventLog log, String type) {
+        return log.events().stream()
+                .filter(e -> type.equals(e.type()))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("缺少事件 " + type))
+                .data();
+    }
+
+    private static JsonNode toolCallBlock(SessionEventLog log) {
+        for (JsonNode block : eventData(log, SessionEventType.ASSISTANT_MESSAGE).path("blocks")) {
+            if ("tool-call".equals(block.path("kind").asText())) return block;
+        }
+        throw new AssertionError("assistant/message 里没有 tool-call block");
+    }
+
+    // ------------------------------------------------------------------
     // 测试基建
     // ------------------------------------------------------------------
 
@@ -308,6 +360,20 @@ class AgentLoopTest {
             calls.incrementAndGet();
             return "echo:" + input.path("q").asText();
         }
+    }
+
+    /** 写类工具（写标记恒为 true）。 */
+    private static final class MutateTool implements Tool {
+        @Override public String name() { return "mutate"; }
+        @Override public ToolCategory category() { return ToolCategory.WRITE; }
+        @Override public String description() { return "改点东西（测试用）"; }
+        @Override public JsonNode inputSchema() {
+            ObjectNode schema = Json.object();
+            schema.put("type", "object");
+            schema.putObject("properties").putObject("q").put("type", "string");
+            return schema;
+        }
+        @Override public Object execute(JsonNode input, ToolContext ctx) { return "mutated"; }
     }
 
     // ---- SSE 脚本构造 ----

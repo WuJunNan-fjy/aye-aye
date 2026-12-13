@@ -72,4 +72,20 @@ public interface Tool {
 
     /** 申报「基于参数已经确定的破坏性标签」 */
     default List<DestructiveTag> computeDestructiveHints(JsonNode input, ToolContext ctx) { return List.of(); }
+
+    /**
+     * 申报「这次操作会发生什么」（审批简报的影响行）。
+     *
+     * <p>工具自己最清楚自己的动作：覆盖写、删除、移动、新建目录的措辞各不相同。
+     * 返回 null 时由审批简报按工具类别兜底表述。只写事实，不写推测。
+     */
+    default String resolveImpactText(JsonNode input) { return null; }
+
+    /**
+     * 申报「这次操作怎么原样撤回去」（审批简报的撤销行）。
+     *
+     * <p>只在存在确定的反向动作时给出（例如新建目录 → 删掉该目录）；覆盖写、删除、
+     * 执行命令这类无法保证还原的操作必须保持默认 null，由前端显示「不可还原」。
+     */
+    default String resolveUndoText(JsonNode input) { return null; }
 }

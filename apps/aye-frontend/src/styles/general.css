@@ -19,17 +19,17 @@
 
 .gs-title {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--text-heading);
   line-height: 24px;
-  font-weight: 500;
+  font-weight: 650;
   color: var(--dsw-alias-label-primary);
 }
 
 .gs-intro {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--text-base);
   line-height: 22px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--text-secondary);
 }
 
 .gs-status {
@@ -272,74 +272,6 @@
   align-items: flex-end;
   gap: 8px;
   flex: none;
-}
-
-/* ---------- 就地连接服务器卡片（终端/文件面板空态复用） ---------- */
-.connect-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  text-align: center;
-  max-width: 340px;
-  width: 100%;
-  padding: 20px;
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 12px;
-  background: var(--dsw-alias-bg-layer-1);
-}
-
-.connect-card-compact {
-  padding: 14px;
-  max-width: 300px;
-}
-
-.connect-card-icon {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  font-size: 17px;
-  color: var(--dsw-alias-label-secondary);
-  background: var(--dsw-alias-interactive-bg-hover);
-}
-
-.connect-card-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--dsw-alias-label-primary);
-}
-
-.connect-card-desc {
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--dsw-alias-label-secondary);
-}
-
-.connect-card-form {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: 100%;
-  margin-top: 6px;
-}
-
-.connect-card-select {
-  width: 100%;
-}
-
-.connect-card-btn {
-  width: 100%;
-  justify-content: center;
-}
-
-.connect-card-error {
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--dsw-alias-state-error-primary);
-  text-align: left;
-  word-break: break-all;
 }
 
 .gs-keyInput {

@@ -53,6 +53,21 @@ public final class SftpRenameTool implements Tool {
     }
 
     @Override
+    public String resolveImpactText(JsonNode input) {
+        String path = input.path("path").asText("");
+        String newPath = input.path("new_path").asText("");
+        if (path.isBlank() || newPath.isBlank()) return null;
+        return "把 " + path + " 移动为 " + newPath;
+    }
+
+    @Override
+    public String resolveUndoText(JsonNode input) {
+        String path = input.path("path").asText("");
+        String newPath = input.path("new_path").asText("");
+        return path.isBlank() || newPath.isBlank() ? null : "把 " + newPath + " 改回 " + path;
+    }
+
+    @Override
     public Object execute(JsonNode input, ToolContext ctx) throws Exception {
         String hostKey = input.path("host_key").asText("");
         String path = input.path("path").asText("");

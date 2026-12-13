@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Boxes } from 'lucide-react'
 import type { ProviderProfile } from '@/api/modelApi'
 import {
   addProviderModel,
@@ -11,6 +12,7 @@ import {
   setProviderKey,
 } from '@/api/modelApi'
 import ProviderEditor from '@/components/settings/ProviderEditor'
+import { PaneState } from '@/components/layout/PaneState'
 
 /**
  * Settings → Models 页 —— 1:1 复刻 dsh ModelsSection.tsx 的 DOM/CSS 与添加入口。
@@ -140,8 +142,8 @@ export default function SettingsModelsPage() {
     return (
       <div className="section">
         <h2 className="title">模型</h2>
-        <p className="intro">配置模型厂商的 API Key、Base URL 与模型目录；绿色圆点表示该厂商已配置密钥。</p>
-        <p className="error" style={{ opacity: 0.7 }}>加载中…</p>
+        <p className="intro">管理模型提供方、凭据和对话可用的模型。</p>
+        <PaneState tone="loading" title="正在加载模型提供方" />
       </div>
     )
   }
@@ -150,11 +152,19 @@ export default function SettingsModelsPage() {
     <div className="section">
       <h2 className="title">模型</h2>
       <p className="intro">
-        配置模型厂商的 API Key、Base URL 与模型目录；绿色圆点表示该厂商已配置密钥。
+        管理模型提供方、凭据和对话可用的模型。
       </p>
 
-      {loadError !== undefined ? <p className="error">{loadError}</p> : null}
+      {loadError !== undefined && (
+        <PaneState tone="error" title="模型配置读取或更新失败" detail={loadError}>
+          <button type="button" className="dsh-btn dsh-btn-outline" onClick={() => void reload()}>重新读取</button>
+        </PaneState>
+      )}
+      {providers.length === 0 && loadError === undefined && (
+        <PaneState icon={<Boxes />} title="尚未添加提供方" detail="选择一个内置厂商，或接入 OpenAI 兼容网关。" />
+      )}
 
+      {providers.length > 0 && <h3 className="gs-group-title">已添加的提供方 · {providers.length}</h3>}
       <ul className="rows">
         {providers.map(provider => (
           <ProviderEditor
@@ -165,11 +175,6 @@ export default function SettingsModelsPage() {
             onDelete={() => deleteOne(provider.id)}
           />
         ))}
-        {providers.length === 0 ? (
-          <p className="intro" style={{ padding: '8px 2px' }}>
-            尚未添加任何提供方，点击下方「添加提供方」选择内置厂商，或「添加自定义提供方」接入 OpenAI 兼容网关。
-          </p>
-        ) : null}
       </ul>
 
       <div className="addBlock">

@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter, HashRouter } from 'react-router-dom'
-import { ConfigProvider } from 'antd'
+import { ConfigProvider, theme } from 'antd'
 import App from './App'
 import './styles/theme.css'
+import './styles/tokens.css'
 import './styles/primitives.css'
 import './styles/layout.css'
 import './styles/global.css'
@@ -19,6 +20,9 @@ import './styles/servers.css'
 import './styles/logs.css'
 import './styles/sessions.css'
 import './styles/shell.css'
+import './styles/orbit-workspace.css'
+// 新外壳（对话 / 主机）样式：必须排在最后，让 .ag-app 作用域内的覆盖生效。
+import './styles/ayeg.css'
 import { applyTheme, getStoredTheme } from './lib/theme'
 import { ensureBackend, watchBackendRestart } from './api/request'
 
@@ -30,35 +34,48 @@ void ensureBackend()
 // 监听崩溃自动重启后的 ready，刷新端口/令牌（仅桌面壳生效，浏览器模式为空操作）。
 watchBackendRestart()
 
-// antd v5 默认主色为 #1677ff 蓝，与项目黑白墨色体系冲突；此处将 antd 主色/错误色
-// 对到 theme.css 同一套墨色/红色阶（浅：bluish-1000 #0F1115，深：bluish-50 #F9FAFB）。
-// antd 未启用 darkAlgorithm，浅深取值通过监听 body[data-ds-dark-theme] 切换。
-// 注意：Modal.confirm / message 等静态方法不消费此 context，由 shell.css 兜底覆写。
+function readComponentTheme() {
+  const styles = getComputedStyle(document.body)
+  const token = (name: string) => styles.getPropertyValue(name).trim()
+  return {
+    algorithm: document.body.hasAttribute('data-ds-dark-theme') ? theme.darkAlgorithm : theme.defaultAlgorithm,
+    token: {
+      colorPrimary: token('--accent'),
+      colorPrimaryHover: token('--accent-hover'),
+      colorError: token('--error'),
+      colorSuccess: token('--success'),
+      colorWarning: token('--warning'),
+      colorText: token('--text-primary'),
+      colorTextSecondary: token('--text-secondary'),
+      colorTextPlaceholder: token('--text-muted'),
+      colorBorder: token('--border'),
+      colorBorderSecondary: token('--border-subtle'),
+      colorBgContainer: token('--surface'),
+      colorBgElevated: token('--surface'),
+      colorBgLayout: token('--app-background'),
+      colorFillSecondary: token('--hover'),
+      boxShadowSecondary: token('--dialog-shadow'),
+      borderRadius: parseInt(token('--radius'), 10),
+      borderRadiusLG: parseInt(token('--radius-lg'), 10),
+      controlHeight: parseInt(token('--control-height'), 10),
+      fontSize: parseInt(token('--text-base'), 10),
+      fontFamily: token('--font-ui'),
+    },
+    components: {
+      Button: { primaryColor: token('--on-accent') },
+      Input: { activeBorderColor: token('--focus'), activeShadow: `0 0 0 2px ${token('--brand-wash')}` },
+    },
+  }
+}
+
 function AntdThemeBridge({ children }: { children: React.ReactNode }) {
-  const [dark, setDark] = useState(() => document.body.hasAttribute('data-ds-dark-theme'))
+  const [componentTheme, setComponentTheme] = useState(readComponentTheme)
   useEffect(() => {
-    const observer = new MutationObserver(() => {
-      setDark(document.body.hasAttribute('data-ds-dark-theme'))
-    })
+    const observer = new MutationObserver(() => setComponentTheme(readComponentTheme()))
     observer.observe(document.body, { attributes: true, attributeFilter: ['data-ds-dark-theme'] })
     return () => observer.disconnect()
   }, [])
-  return (
-    <ConfigProvider
-      theme={{
-        token: {
-          colorPrimary: dark ? '#f9fafb' : '#0f1115',
-          colorError: dark ? '#f25a5a' : '#ec1313',
-          borderRadius: 8,
-        },
-        components: {
-          Button: { primaryColor: dark ? '#0f1115' : '#ffffff' },
-        },
-      }}
-    >
-      {children}
-    </ConfigProvider>
-  )
+  return <ConfigProvider theme={componentTheme}>{children}</ConfigProvider>
 }
 
 // 生产桌面壳通过 file:// 加载 index.html。BrowserRouter 的 history.pushState('/chat')

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Check, ChevronDown, ShieldCheck, ShieldQuestion, ShieldAlert } from 'lucide-react'
 import type { ExecutionMode } from '@/api/agentApi'
 
@@ -31,37 +31,53 @@ interface Props {
 
 export default function PermissionModeSelect({ value, onChange, disabled, disabledReason }: Props) {
   const [open, setOpen] = useState(false)
+  const listId = useId()
   const rootRef = useRef<HTMLDivElement | null>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const current = PERMISSION_MODES.find((m) => m.value === value) ?? PERMISSION_MODES[0]
 
   // 外部点击 / Esc 关单（菜单向上弹，与同排 ModelSelect 一致）。
   useEffect(() => {
     if (!open) return
+    rootRef.current?.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus({ preventScroll: true })
     const onDown = (e: MouseEvent) => {
       if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false)
     }
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
     document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
+    return () => document.removeEventListener('mousedown', onDown)
   }, [open])
 
   return (
-    <div className="pm-root" ref={rootRef}>
+    <div className="pm-root" ref={rootRef} onBlur={event => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false)
+    }}>
       {open && (
-        <div className="pm-menu" role="listbox" aria-label="执行模式">
-          {PERMISSION_MODES.map((m) => (
+        <div className="pm-menu" role="listbox" id={listId} aria-label="执行模式" onKeyDown={event => {
+          if (event.key === 'Escape') {
+            event.preventDefault()
+            setOpen(false)
+            triggerRef.current?.focus()
+            return
+          }
+          if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return
+          event.preventDefault()
+          const options = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button'))
+          const currentIndex = options.indexOf(event.target as HTMLButtonElement)
+          const lastIndex = options.length - 1
+          const next = event.key === 'Home' ? 0 : event.key === 'End' ? lastIndex
+            : Math.max(0, Math.min(lastIndex, currentIndex + (event.key === 'ArrowUp' ? -1 : 1)))
+          options[next]?.focus()
+        }}>
+          {PERMISSION_MODES.map(m => (
             <button
               key={m.value}
               type="button"
               role="option"
+              tabIndex={-1}
               aria-selected={m.value === value}
               className={`pm-item ${m.value === value ? 'selected' : ''}`}
               title={m.desc}
-              onClick={() => { onChange(m.value); setOpen(false) }}
+              onClick={() => { onChange(m.value); setOpen(false); triggerRef.current?.focus() }}
             >
               <span className="pm-item-icon" aria-hidden>{m.glyph}</span>
               <span className="pm-item-label">{m.label}</span>
@@ -72,12 +88,17 @@ export default function PermissionModeSelect({ value, onChange, disabled, disabl
       )}
       <button
         type="button"
+        ref={triggerRef}
         className="pm-trigger"
         disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-controls={open ? listId : undefined}
         title={disabled && disabledReason ? disabledReason : `执行模式：${current.desc}`}
         onClick={() => setOpen((v) => !v)}
+        onKeyDown={event => {
+          if (event.key === 'ArrowDown' && !open) { event.preventDefault(); setOpen(true) }
+        }}
       >
         <span className="pm-trigger-icon" aria-hidden>{current.glyph}</span>
         <span className="pm-trigger-label">{current.label}</span>

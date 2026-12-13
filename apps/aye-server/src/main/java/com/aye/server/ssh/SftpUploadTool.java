@@ -57,6 +57,14 @@ public final class SftpUploadTool implements Tool {
     }
 
     @Override
+    public String resolveImpactText(JsonNode input) {
+        String dir = input.path("dir").asText("");
+        String filename = input.path("filename").asText("");
+        if (dir.isBlank() || filename.isBlank()) return null;
+        return "上传并写入 " + dir.replaceAll("/+$", "") + "/" + filename + "，同名文件会被覆盖";
+    }
+
+    @Override
     public Object execute(JsonNode input, ToolContext ctx) throws Exception {
         String hostKey = input.path("host_key").asText("");
         String dir = input.path("dir").asText("");

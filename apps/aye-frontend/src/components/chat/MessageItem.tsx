@@ -7,12 +7,8 @@ import type { ChatAttachment } from '@/api/agentApi'
 import type { FileTag } from './InputBar'
 import { getFileIcon } from '@/utils/fileIcons'
 import { StreamingMarkdown } from './StreamingMarkdown'
-import { ToolCard, type ToolCallRecord } from './ToolCard'
-import { detectConnectBlock } from './HostConnectBlock'
-import {
-  ConfirmationCard, AskCard, WaitingInteractionRow,
-  type ConfirmationCardData, type AskCardData,
-} from './InteractionCards'
+import type { ToolCallRecord } from '@/lib/toolTypes'
+import type { ConfirmationCardData, AskCardData } from './InteractionCards'
 
 /**
  * 聊天气泡 —— 1:1 复刻 dsh ui-conversation MessageItem/ReasoningRow/StatsLine。
@@ -112,6 +108,8 @@ export interface ChatMessage {
   tools?: ToolCallRecord[]
   /** 正文/工具的有序时间线（assistant 专用）；缺省时回退为 text + tools 末尾聚合渲染。 */
   blocks?: AssistantBlock[]
+  /** 所属轮次的总用时（毫秒）：仅本挂载内固化的轮次有，回执显示用。 */
+  turnMs?: number
   error?: { title: string; message: string; kind?: 'error' | 'warn'; code?: string }
 }
 
@@ -240,7 +238,7 @@ function ContextRow({ name, summary }: { name: string; summary: string }) {
  * 本轮上下文芯片：开头连续多条 context 注入（内置工具集 / 系统提示…）
  * 裸名+空计数属于调试视角，默认收成一颗芯片，不占消息首屏；点开再回看各行。
  */
-function ContextGroup({ items }: { items: Array<{ name: string; summary: string }> }) {
+export function ContextGroup({ items }: { items: Array<{ name: string; summary: string }> }) {
   const [open, setOpen] = useState(false)
   return (
     <div className="ctxg-root" data-open={open || undefined}>
@@ -263,48 +261,6 @@ function ContextGroup({ items }: { items: Array<{ name: string; summary: string 
         </div>
       )}
     </div>
-  )
-}
-
-/**
- * Think 行（dsh "Think · The user is asking…" 行）。
- * 统一格式：[running=spinner / done=灯泡图标] · "Think" 标签 · 正文首行摘要（单行截断）。
- * 整行可点击展开完整思考；展开后正文独立段落显示。
- */
-function ThinkRow({ text, state }: { text: string; state?: 'done' | 'running' }) {
-  const [open, setOpen] = useState(false)
-  const running = state === 'running'
-  const summary = truncateSingle(text.replace(/\n.*/s, '') || (running ? '思考中…' : '已思考'), 120)
-  return (
-    <details className="thk-root" data-state={running ? 'running' : undefined} open={open}>
-      <summary
-        className="thk-row"
-        onClick={(e) => { e.preventDefault(); setOpen(v => !v) }}
-      >
-        <span
-          className={running ? 'thk-icon tm-fx tm-ico-think' : 'thk-icon tm-fx'}
-          aria-hidden
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-            <path className="i-glass" d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" />
-            <path d="M9 18h6" />
-            <path d="M10 22h4" />
-            <path className="i-wire" d="M12 13v-3M12 10 9.7 7.7M12 10l2.3-2.3" />
-          </svg>
-        </span>
-        <span className="thk-label">Think</span>
-        <span className="thk-sep" aria-hidden />
-        <span
-          className="thk-summary"
-          data-follow-end={running || undefined}
-          data-text={summary}
-        >{summary}</span>
-        <span className="thk-chevron" aria-hidden>
-          <ChevronDown style={{ fontSize: 11 }} />
-        </span>
-      </summary>
-      <div className="thk-body">{text}</div>
-    </details>
   )
 }
 
@@ -364,22 +320,13 @@ function CodeBlock({ children, ...props }: { children?: ReactNode } & React.HTML
   )
 }
 
-/** 助手消息（左对齐：上下文注入行 + Think 行 + markdown 主体 + 工具卡 + 统计行；整轮 Working 指示在对话流层）。 */
-export const AssistantMessage = memo(function AssistantMessage({ text, thinking, thinkingState, stats, error, tools, blocks, pending, streaming, openPath, canResumeTurn = true, onResumeTurn }: {
+export const AssistantMessage = memo(function AssistantMessage({ text, stats, error, blocks, pending, streaming }: {
   text: string
-  thinking?: string
-  thinkingState?: 'done' | 'running'
   stats?: ChatStats
   pending?: boolean
   streaming?: boolean
-  tools?: ToolCallRecord[]
   blocks?: AssistantBlock[]
-  openPath?: (path: string) => void
   error?: ChatMessage['error']
-  /** AI 空闲时连接阻断卡才可点「继续执行」。 */
-  canResumeTurn?: boolean
-  /** 连接成功后的续跑回调（自动发送"已连接，请继续刚才的任务"）。 */
-  onResumeTurn?: () => void
 }) {
   // 稳定组件表：引用钉死，避免 markdown 每次流式增量全量重渲染。
   const markdownComponents = useMemo(() => ({
@@ -397,15 +344,6 @@ export const AssistantMessage = memo(function AssistantMessage({ text, thinking,
     },
   }), [])
 
-  // 同一轮多把工具（run_ssh/sftp_*）同时撞上连接阻断时，只让首个失败工具挂阻断卡，避免重复引导。
-  const firstBlockedToolId = useMemo(
-    () => tools?.find((t) => detectConnectBlock(t) !== null)?.id,
-    [tools],
-  )
-
-  // live=正文正在流式：streaming（步未定稿）且 pending（turn running、最后一步有草稿）。
-  // 注意中断/停止后 TURN_END 不 finalize step（streaming 仍 true），但 pending 已翻 false，
-  // 此时走定稿路径整篇全量解析一次（FR-2 自愈）。
   const renderMarkdown = (body: string, key: string | number, live: boolean): ReactNode => (
     <div className="md-body" key={key}>
       {live
@@ -414,92 +352,24 @@ export const AssistantMessage = memo(function AssistantMessage({ text, thinking,
     </div>
   )
 
+  const visible = blocks?.filter(block => block.kind === 'context' || (block.kind === 'text' && block.text.length > 0))
+  if (error === undefined && stats === undefined && !text && !visible?.length) return null
+
   return (
     <div className="msg-assistantRow">
       <div className="msg-assistantStack">
-        {error !== undefined && <TurnErrorRow error={error} />}
-        {/* 任务计划已收口为 composer 座顶部唯一的 TodoDock（全会话一个实例），
-            消息流不再逐条渲染 TodoProgress；todo_write 工具行本身仍保留在时间线内。 */}
-        {blocks !== undefined && blocks.length > 0 ? (
-          /* 时间线：上下文注入 / Think / 正文 / 工具卡 按 SSE 到达顺序穿插。 */
-          blocks.map((b, i) => {
-            if (b.kind === 'context') {
-              // 连续的 context 注入由组首统一收进「本轮上下文」芯片，后续行跳过。
-              if (i > 0 && blocks[i - 1].kind === 'context') return null
-              const items: Array<{ name: string; summary: string }> = []
-              let j = i
-              while (j < blocks.length) {
-                const cb = blocks[j]
-                if (cb.kind !== 'context') break
-                items.push({ name: cb.name, summary: cb.summary })
-                j++
-              }
-              return <ContextGroup key={`ctxg-${i}`} items={items} />
-            }
-            if (b.kind === 'thinking') return <ThinkRow key={`thk-${i}`} text={b.text} state={b.state} />
-            if (b.kind === 'text') {
-              return b.text.length > 0
-                ? renderMarkdown(b.text, `txt-${i}`, streaming === true && pending === true)
-                : null
-            }
-            if (b.kind === 'tool') {
-              const rec = tools?.find(t => t.id === b.id)
-              return rec !== undefined
-                ? (
-                  <ToolCard
-                    key={b.id}
-                    record={rec}
-                    openPath={openPath}
-                    showHostBlock={firstBlockedToolId === b.id}
-                    canResumeTurn={canResumeTurn}
-                    onResumeTurn={onResumeTurn}
-                  />
-                )
-                : null
-            }
-            if (b.kind === 'interaction') {
-              // 等待态：完整卡片在底部 composer 接管位，时间线只留一行活动状态；
-              // 已决议：折叠摘要行（可展开回看）；本轮结束仍未处理：置灰一行。
-              const ended = pending !== true
-              if ('confirmId' in b.data) {
-                const d = b.data
-                if (d.resolved === undefined && !ended) {
-                  return <WaitingInteractionRow key={d.confirmId} kind="confirm" toolName={d.toolName} />
-                }
-                return <ConfirmationCard key={d.confirmId} {...d} />
-              }
-              const d = b.data
-              if (d.resolvedAnswer === undefined && !ended) {
-                return <WaitingInteractionRow key={d.askId} kind="ask" question={d.question} />
-              }
-              return <AskCard key={d.askId} {...d} />
-            }
-            return null
-          })
-        ) : (
-          /* 兜底：无 blocks 时按旧顺序（正文 → 工具堆底），thinking 仍用旧整体折叠。 */
-          <>
-            {thinking !== undefined && thinking.length > 0 && (
-              <ThinkRow text={thinking} state={thinkingState} />
-            )}
-            {text.length > 0 && renderMarkdown(text, 'fallback', streaming === true && pending === true)}
-            {tools !== undefined && tools.length > 0 && (
-              <div className="msg-tools">
-                {tools.map(tool => (
-                  <ToolCard
-                    key={tool.id}
-                    record={tool}
-                    openPath={openPath}
-                    showHostBlock={firstBlockedToolId === tool.id}
-                    canResumeTurn={canResumeTurn}
-                    onResumeTurn={onResumeTurn}
-                  />
-                ))}
-              </div>
-            )}
-          </>
-        )}
-        {stats !== undefined && <StatsLine stats={stats} />}
+        {error && <TurnErrorRow error={error} />}
+        {visible?.length ? visible.map((block, index) => {
+          if (block.kind === 'text') return renderMarkdown(block.text, index, streaming === true && pending === true)
+          if (block.kind !== 'context' || visible[index - 1]?.kind === 'context') return null
+          const items = []
+          for (const item of visible.slice(index)) {
+            if (item.kind !== 'context') break
+            items.push({ name: item.name, summary: item.summary })
+          }
+          return <ContextGroup key={index} items={items} />
+        }) : text && renderMarkdown(text, 'text', streaming === true && pending === true)}
+        {stats && <StatsLine stats={stats} />}
       </div>
     </div>
   )

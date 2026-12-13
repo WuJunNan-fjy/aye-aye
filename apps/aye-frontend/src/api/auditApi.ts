@@ -19,6 +19,7 @@ const C_DELETE = 'var(--dsw-alias-state-error-primary)'
 const C_EXEC = 'var(--dsw-alias-label-primary)'
 
 export const TOOL_META: Record<string, { label: string; color: string }> = {
+  list_hosts: { label: '列出主机', color: C_READ },
   run_ssh: { label: '执行命令', color: C_EXEC },
   sftp_list: { label: '列出目录', color: C_READ },
   sftp_read: { label: '读取文件', color: C_READ },
@@ -34,6 +35,18 @@ export const TOOL_META: Record<string, { label: string; color: string }> = {
   todo_write: { label: '待办进度', color: C_READ },
   tool_search: { label: '加载工具', color: C_READ },
   execute_command: { label: '执行命令', color: C_EXEC },
+  ask_user: { label: '向你提问', color: C_READ },
+  run_ssh_async: { label: '后台执行命令', color: C_EXEC },
+  ssh_job_poll: { label: '查询后台命令', color: C_READ },
+  read_local_file: { label: '读取本地文件', color: C_READ },
+  edit_local_file: { label: '编辑本地文件', color: C_WRITE },
+  run_local_async: { label: '后台执行本地命令', color: C_EXEC },
+  local_job_poll: { label: '查询本地命令', color: C_READ },
+  deploy_probe_remote: { label: '探测部署环境', color: C_READ },
+  deploy_extract_remote: { label: '解压部署包', color: C_WRITE },
+  deploy_upload: { label: '上传部署包', color: C_WRITE },
+  deploy_start_remote: { label: '启动服务', color: C_EXEC },
+  deploy_stage: { label: '更新部署阶段', color: C_READ },
 }
 
 export function getToolLabel(toolName: string): string {

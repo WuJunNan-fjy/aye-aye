@@ -1,22 +1,22 @@
 import { useEffect, useState } from 'react'
 import { Outlet } from 'react-router-dom'
-import { Minus, Square, X, Download } from 'lucide-react'
+import { Minus, Square, Copy, X, Download } from 'lucide-react'
 import { Modal, Progress } from 'antd'
 import { useHostStore } from '@/store/useHostStore'
 import type { ElectronBackendState, ElectronUpdateState } from '@/electron'
-import AppSidebar from './AppSidebar'
+import SideNav from './SideNav'
 import HostSwitcher from '@/components/servers/HostSwitcher'
+import { HOST_CONNECTIONS_EVENT } from '@/lib/hostConnections'
 import GlobalInteractionHost from '@/components/chat/GlobalInteractionHost'
 
 /**
  * 应用外壳：
  *   可选 Frame Top（仅 Electron：窗口拖拽带 + 最小化/最大化/关闭）
- *   Frame Body：单一侧栏（宽 256 / 窄 56，可整体收起）+ 内容区
- * 侧栏品牌行、会话树、一级导航、主机卡、设置全部收进 AppSidebar。
+ *   Frame Body：左侧导航（对话 / 主机）+ 内容区
  */
 export default function AppLayout() {
   /** 全局主机切换器（⌘K / 侧栏主机卡共用）。 */
-  const [switcherOpen, setSwitcherOpen] = useState(false)
+  const [connectionRequest, setConnectionRequest] = useState<{ hostId?: number } | null>(null)
 
   /**
    * 启动即恢复连接态：
@@ -113,22 +113,25 @@ export default function AppLayout() {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
-        setSwitcherOpen(true)
+        setConnectionRequest(current => current ?? {})
       }
     }
-    const onOpenEvent = () => setSwitcherOpen(true)
+    const onOpenEvent = (event: Event) => {
+      setConnectionRequest({ hostId: (event as CustomEvent<number | undefined>).detail })
+    }
     window.addEventListener('keydown', onKey)
-    window.addEventListener('aye:open-host-switcher', onOpenEvent)
+    window.addEventListener(HOST_CONNECTIONS_EVENT, onOpenEvent)
     return () => {
       window.removeEventListener('keydown', onKey)
-      window.removeEventListener('aye:open-host-switcher', onOpenEvent)
+      window.removeEventListener(HOST_CONNECTIONS_EVENT, onOpenEvent)
     }
   }, [])
 
   return (
-    <div className="app-frame">
+    <div className="app-frame ag-app">
       {isElectron && (
         <header className="frame-top">
+          <span className="frame-title">aye-aye <span> / ORBIT</span></span>
           {backendBadge && (
             backendBadge.clickable ? (
               <button
@@ -160,30 +163,27 @@ export default function AppLayout() {
           )}
           <div className="frame-top-drag" />
           <div className="window-controls">
-            <button className="wc-btn" title="最小化" onClick={() => (window as any).electronAPI?.minimizeWindow()}>
+            <button type="button" className="wc-btn" title="最小化" aria-label="最小化" onClick={() => window.electronAPI?.minimizeWindow()}>
               <Minus />
             </button>
-            <button className="wc-btn" title={isMaximized ? '还原' : '最大化'} onClick={() => (window as any).electronAPI?.maximizeWindow()}>
-              <Square />
+            <button type="button" className="wc-btn" title={isMaximized ? '还原' : '最大化'} aria-label={isMaximized ? '还原' : '最大化'} onClick={() => window.electronAPI?.maximizeWindow()}>
+              {isMaximized ? <Copy /> : <Square />}
             </button>
-            <button className="wc-btn close" title="关闭" onClick={() => (window as any).electronAPI?.closeWindow()}>
+            <button type="button" className="wc-btn close" title="关闭" aria-label="关闭窗口" onClick={() => window.electronAPI?.closeWindow()}>
               <X />
             </button>
           </div>
         </header>
       )}
 
-      <div className="frame-body">
-        <AppSidebar />
-        <main className="content-area">
-          {/* TRAE 式浮层：灰色窗口底上的白色圆角内容面板（终端/对话/观测全包在内） */}
-          <div className="content-surface">
-            <Outlet />
-          </div>
+      <div className="frame-body ag-body">
+        <SideNav />
+        <main className="ag-main">
+          <Outlet />
         </main>
       </div>
 
-      <HostSwitcher open={switcherOpen} onClose={() => setSwitcherOpen(false)} />
+      <HostSwitcher request={connectionRequest} onClose={() => setConnectionRequest(null)} />
       {/* 后台会话待决交互（审批/提问）浮层 + 后台异常结束通知；全路由可用 */}
       <GlobalInteractionHost />
 
@@ -267,8 +267,8 @@ export default function AppLayout() {
         {update?.status === 'downloading' && (
           <Progress
             percent={Math.round(update.progress)}
-            strokeColor={{ from: '#0f1115', to: '#0f1115' }}
-            trailColor="rgba(0,0,0,0.08)"
+            strokeColor="var(--accent)"
+            trailColor="var(--hover)"
             size="small"
             style={{ marginTop: 14 }}
           />

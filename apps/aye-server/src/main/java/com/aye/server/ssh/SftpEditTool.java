@@ -64,6 +64,32 @@ public final class SftpEditTool implements Tool {
     }
 
     @Override
+    public String resolveImpactText(JsonNode input) {
+        String path = input.path("path").asText("");
+        String oldString = input.path("old_string").asText("");
+        String newString = input.path("new_string").asText("");
+        if (path.isBlank() || oldString.isEmpty()) return null;
+        String scope = input.path("replace_all").asBoolean(false) ? "里所有" : "里的";
+        return "把 " + path + " " + scope + "「" + clip(oldString) + "」替换为「" + clip(newString) + "」";
+    }
+
+    @Override
+    public String resolveUndoText(JsonNode input) {
+        String path = input.path("path").asText("");
+        String oldString = input.path("old_string").asText("");
+        String newString = input.path("new_string").asText("");
+        if (path.isBlank() || oldString.isEmpty()) return null;
+        String scope = input.path("replace_all").asBoolean(false) ? "里所有" : "里的";
+        return "把 " + path + " " + scope + "「" + clip(newString) + "」改回「" + clip(oldString) + "」";
+    }
+
+    /** 审批卡里展示的片段限长，避免把整段文件塞进一行。 */
+    private static String clip(String text) {
+        String flat = text.replaceAll("\\s+", " ").trim();
+        return flat.length() > 80 ? flat.substring(0, 80) + "…" : flat;
+    }
+
+    @Override
     public Object execute(JsonNode input, ToolContext ctx) throws Exception {
         String hostKey = input.path("host_key").asText("");
         String path = input.path("path").asText("");

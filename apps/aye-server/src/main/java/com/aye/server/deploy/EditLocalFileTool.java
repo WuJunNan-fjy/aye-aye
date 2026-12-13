@@ -60,6 +60,12 @@ public final class EditLocalFileTool implements Tool {
     }
 
     @Override
+    public String resolveImpactText(JsonNode input) {
+        String path = input.path("path").asText("");
+        return path.isBlank() ? null : "覆盖写入本机文件 " + path + "，原内容会被替换";
+    }
+
+    @Override
     public Object execute(JsonNode input, ToolContext ctx) throws Exception {
         String rawPath = input.path("path").asText("");
         String reason = input.path("reason").asText("");

@@ -6,22 +6,22 @@
  *   - Pill.module.css     (.pill/.interactive/.active)
  * ============================================================ */
 
-/* ── Button (胶囊体系: md h36 / sm h28) ── */
+/* Shared button and field geometry. */
 .dsh-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 4px;
   border: none;
-  border-radius: 18px;
+  border-radius: var(--radius);
   cursor: pointer;
   font-family: var(--dsw-font-family);
-  font-size: 14px;
-  line-height: 22px;
+  font-size: var(--text-base);
+  line-height: var(--leading-ui);
   color: var(--dsw-alias-label-primary);
   background: transparent;
-  padding: 0 14px;
-  height: 36px; /* md */
+  padding: 0 var(--space-3);
+  height: var(--control-lg);
   transition: background-color var(--dsw-motion-in) var(--dsw-ease-standard),
     border-color var(--dsw-motion-in) var(--dsw-ease-standard),
     color var(--dsw-motion-in) var(--dsw-ease-standard),
@@ -40,11 +40,11 @@
 }
 
 .dsh-btn-sm {
-  height: 28px;
-  font-size: 12px;
+  height: var(--control-sm);
+  font-size: var(--text-sm);
   line-height: 18px;
   padding: 0 10px;
-  border-radius: 14px;
+  border-radius: var(--radius-sm);
 }
 
 .dsh-btn-primary {
@@ -83,31 +83,16 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: var(--control-sm);
+  height: var(--control-sm);
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--dsw-alias-label-tertiary);
   cursor: pointer;
   transition: background-color var(--dsw-motion-in) var(--dsw-ease-standard),
     color var(--dsw-motion-in) var(--dsw-ease-standard);
   flex-shrink: 0;
-}
-
-/* 图标 hover 微动：上浮 1px + 轻放大（spring 轻回弹），按下回缩 */
-.dsh-icon-btn > svg,
-.dsh-icon-btn > :where(.anticon) {
-  transition: transform var(--dsw-motion-in) var(--dsw-ease-spring);
-}
-.dsh-icon-btn:hover:not(:disabled) > svg,
-.dsh-icon-btn:hover:not(:disabled) > :where(.anticon) {
-  transform: translateY(-1px) scale(1.06);
-}
-.dsh-icon-btn:active:not(:disabled) > svg,
-.dsh-icon-btn:active:not(:disabled) > :where(.anticon) {
-  transform: scale(0.92);
-  transition-duration: var(--dsw-motion-press);
 }
 
 .dsh-icon-btn:hover:not(:disabled) {
@@ -130,10 +115,10 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
+  height: var(--control-height);
   padding: 0 8px;
   border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: var(--dsw-alias-bg-layer-1);
   flex: 1;
   min-width: 0;
@@ -142,7 +127,8 @@
 }
 
 .dsh-input-wrap:focus-within {
-  border-color: var(--dsw-alias-brand-primary);
+  border-color: var(--focus);
+  box-shadow: 0 0 0 2px var(--selected);
 }
 
 .dsh-input-icon {
@@ -162,7 +148,7 @@
   outline: none;
   background: transparent;
   font-family: inherit;
-  font-size: 14px;
+  font-size: var(--text-base);
   line-height: 22px;
   color: var(--dsw-alias-label-primary);
 }
@@ -170,6 +156,33 @@
 .dsh-input::placeholder {
   color: var(--dsw-alias-label-dimmed);
 }
+
+.pane-state {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--space-3);
+  min-height: 148px;
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+  overflow-wrap: anywhere;
+  color: var(--text-primary);
+}
+.pane-state-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: 0 auto var(--space-2);
+  border-radius: var(--radius);
+  color: var(--accent);
+  background: var(--surface-secondary);
+  font-size: 18px;
+}
+.pane-state-icon:empty { display: none; }
+.pane-state strong { font-size: var(--text-base); font-weight: 600; }
+.pane-state p { margin: var(--space-1) 0 0; color: var(--text-muted); font-size: var(--text-sm); }
+.pane-state[data-tone='error'] .pane-state-icon { color: var(--error); }
 
 /* ── Pill (h24, r=12, base bg-layer-2 label-secondary; active 高亮阴影) ── */
 .dsh-pill {

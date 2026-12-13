@@ -158,6 +158,19 @@ public final class ToolContext {
                                          String message, List<DestructiveTag> tags,
                                          JsonNode input) throws Exception;
 
+        /**
+         * 带审批简报的变体：AgentLoop 的 interaction wrapper 已从工具定义与参数推出
+         * 「影响 / 范围 / 撤销」，实现方应把它随审批请求一起下发给前端。
+         * 默认桥接到无简报版本（老实现无需改动）。
+         */
+        default UserConfirmResult awaitConfirmEx(String callId, String confirmId, String toolName,
+                                                 String message, List<DestructiveTag> tags,
+                                                 JsonNode input,
+                                                 com.aye.ai.permission.ApprovalBrief brief)
+                throws Exception {
+            return awaitConfirmEx(callId, confirmId, toolName, message, tags, input);
+        }
+
         @Override
         default boolean awaitConfirm(String callId, String confirmId, String toolName,
                                      String message, List<DestructiveTag> tags,

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>部署 · aye-aye 重设计原型</title>
+<script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('aye.theme')||'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body data-page="deploy">
+<div class="app">
+  <aside class="rail" aria-label="主导航">
+    <div class="rail-head">
+      <span class="brand">ORBIT</span>
+      <button class="icon-btn" data-act="collapse-rail" aria-label="收起侧栏" title="收起侧栏"><i data-ic="chevrons-left"></i></button>
+    </div>
+    <button class="new-session" data-act="new-session"><i data-ic="new-session"></i><span class="lbl">新会话</span></button>
+    <nav class="rail-nav" aria-label="页面">
+      <a class="nav-item" data-nav="workspace" href="index.html"><i data-ic="chat"></i><span class="lbl">工作台</span></a>
+      <a class="nav-item" data-nav="observability" href="observability.html"><i data-ic="observe"></i><span class="lbl">观测</span></a>
+      <a class="nav-item" data-nav="deploy" href="deploy.html"><i data-ic="activity"></i><span class="lbl">部署</span></a>
+      <a class="nav-item" data-nav="hosts" href="hosts.html"><i data-ic="server"></i><span class="lbl">主机</span><span class="nav-badge" data-slot="host-count"></span></a>
+      <a class="nav-item" data-nav="settings" href="settings.html"><i data-ic="settings"></i><span class="lbl">设置</span></a>
+    </nav>
+    <div class="rail-sessions" aria-label="会话" data-slot="sessions"></div>
+    <div class="rail-foot">
+      <button class="icon-btn" data-act="toggle-theme" aria-label="切换主题" title="切换主题"><i data-ic="moon"></i></button>
+      <span class="spacer"></span>
+      <a class="rail-link" href="design-system.html"><i data-ic="sparkles"></i><span class="lbl">设计系统</span></a>
+      <a class="rail-link" href="mobile.html"><i data-ic="smartphone"></i><span class="lbl">手机形态</span></a>
+    </div>
+  </aside>
+  <div class="stage">
+    <header class="hostbar" data-slot="hostbar"></header>
+    <main class="main">
+      <div class="page">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title">部署</h1>
+            <p class="page-sub">把一次发布拆成可读的阶段轨，而不是一堆滚动的日志。</p>
+          </div>
+          <span class="spacer"></span>
+          <span class="state is-wait"><i class="dot is-wait"></i>阶段 2 · 待评审</span>
+        </div>
+
+        <div class="card card-pad">
+          <div class="empty">
+            <i data-ic="activity"></i>
+            <div class="t">这一页在阶段 2 实现</div>
+            <div class="d">视觉语言评审通过后才会动手，避免一次铺太多导致返工。</div>
+            <div class="ds-row" style="justify-content:center">
+              <a class="btn btn-primary" href="index.html"><i data-ic="chat"></i>回到工作台</a>
+              <a class="btn btn-ghost" href="design-system.html"><i data-ic="sparkles"></i>看设计系统</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="card card-pad" style="margin-top:var(--sp-4)">
+          <div class="card-title"><i data-ic="trace"></i>计划内容</div>
+          <ul class="md" style="margin-top:var(--sp-2)">
+            <li>阶段轨：预检 / 拉取 / 构建 / 测试 / 发布 / 重启 / 验收，每段一行状态 + 耗时</li>
+            <li>写操作仍然走审批：发布与重启在写确认模式下需要你确认</li>
+            <li>失败时给出可复制的诊断命令，而不是只说「失败」</li>
+          </ul>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<script src="icons.js"></script><script src="mock.js"></script><script src="api.js"></script><script src="app.js"></script>
+</body>
+</html>

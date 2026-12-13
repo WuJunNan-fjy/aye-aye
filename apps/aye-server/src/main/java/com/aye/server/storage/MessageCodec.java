@@ -90,6 +90,8 @@ public final class MessageCodec {
             n.put("type", "tool_call");
             n.put("id", tc.id());
             n.put("toolName", tc.toolName());
+            // write 缺省（未知 / 旧数据）时不写该字段，前端退回按工具名推断
+            if (tc.write() != null) n.put("write", tc.write());
             n.set("input", tc.input() == null ? Json.object() : tc.input());
         } else if (p instanceof UIPart.ToolResultPart tr) {
             n.put("type", "tool_result");
@@ -108,6 +110,7 @@ public final class MessageCodec {
             n.set("tags", toStringArray(ic.tags()));
             n.set("input", ic.input() == null ? Json.object() : ic.input());
             n.put("approved", ic.approved());
+            if (ic.brief() != null) n.set("brief", ic.brief().toNode());
         } else if (p instanceof UIPart.InteractionAskPart ia) {
             n.put("type", "interaction_ask");
             n.put("id", ia.askId());
@@ -149,7 +152,8 @@ public final class MessageCodec {
             case "tool_call" -> new UIPart.ToolCallPart(
                     n.path("id").asText(""),
                     n.path("toolName").asText(""),
-                    n.path("input").isMissingNode() ? Json.object() : n.path("input"));
+                    n.path("input").isMissingNode() ? Json.object() : n.path("input"),
+                    n.has("write") && n.get("write").isBoolean() ? n.get("write").asBoolean() : null);
             case "tool_result" -> new UIPart.ToolResultPart(
                     n.path("id").asText(""),
                     n.path("output").isMissingNode() ? Json.object() : n.path("output"),
@@ -163,7 +167,8 @@ public final class MessageCodec {
                     n.path("message").asText(""),
                     fromStringArray(n.get("tags")),
                     n.path("input").isMissingNode() ? Json.object() : n.path("input"),
-                    n.path("approved").asBoolean(false));
+                    n.path("approved").asBoolean(false),
+                    com.aye.ai.permission.ApprovalBrief.fromNode(n.get("brief")));
             case "interaction_ask" -> new UIPart.InteractionAskPart(
                     n.path("id").asText(""),
                     n.path("question").asText(""),

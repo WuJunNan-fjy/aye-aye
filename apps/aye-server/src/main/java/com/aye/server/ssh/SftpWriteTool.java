@@ -53,6 +53,12 @@ public final class SftpWriteTool implements Tool {
     }
 
     @Override
+    public String resolveImpactText(JsonNode input) {
+        String path = input.path("path").asText("");
+        return path.isBlank() ? null : "覆盖写入 " + path + "，原文件内容会被替换";
+    }
+
+    @Override
     public String promptGuidelines() {
         return """
                 ### sftp_write

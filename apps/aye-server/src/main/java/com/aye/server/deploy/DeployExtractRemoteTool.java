@@ -51,6 +51,14 @@ public final class DeployExtractRemoteTool implements Tool {
     public long timeoutMs() { return 60_000L; }
 
     @Override
+    public String resolveImpactText(JsonNode input) {
+        String appDir = input.path("appDir").asText("");
+        String archive = input.path("archive").asText("");
+        if (appDir.isBlank() || archive.isBlank()) return null;
+        return "把归档 " + archive + " 解压到 " + appDir + "/current，同名文件会被覆盖";
+    }
+
+    @Override
     public String promptSnippet() {
         return "deploy_extract_remote — 远程解压归档到 current。";
     }

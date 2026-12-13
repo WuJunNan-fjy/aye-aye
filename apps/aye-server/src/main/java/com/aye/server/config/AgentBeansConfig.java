@@ -20,6 +20,7 @@ import com.aye.server.deploy.RunLocalAsyncTool;
 import com.aye.server.deploy.WorkspaceStore;
 import com.aye.server.local.LocalAttachmentRegistry;
 import com.aye.server.local.LocalFileReadTool;
+import com.aye.server.metrics.HostMetricsSampler;
 import com.aye.server.observability.ObservabilityProjection;
 import com.aye.server.ssh.ListHostsTool;
 import com.aye.server.ssh.RemoteGrepTool;
@@ -43,6 +44,7 @@ import com.aye.server.ssh.SshJobPollTool;
 import com.aye.server.storage.AuditStore;
 import com.aye.server.storage.Database;
 import com.aye.server.storage.HostStore;
+import com.aye.server.storage.HostMetricsStore;
 import com.aye.server.storage.KnownHostsStore;
 import com.aye.server.storage.ModelProviderStore;
 import com.aye.server.storage.SessionStore;
@@ -103,6 +105,19 @@ public class AgentBeansConfig {
     @Bean
     public KnownHostsStore knownHostsStore(Database db) {
         return new KnownHostsStore(db);
+    }
+
+    // ── 主机指标：已连接主机定时采样 + 读写 ──
+
+    @Bean
+    public HostMetricsStore hostMetricsStore(Database db) {
+        return new HostMetricsStore(db);
+    }
+
+    @Bean(destroyMethod = "shutdown")
+    public HostMetricsSampler hostMetricsSampler(SshSessionManager sshSessionManager,
+                                                 HostMetricsStore hostMetricsStore) {
+        return new HostMetricsSampler(sshSessionManager, hostMetricsStore);
     }
 
     // ── 事件溯源：事件日志持久化 + 每会话日志管家（恢复/冷闭合/批量刷盘） ──

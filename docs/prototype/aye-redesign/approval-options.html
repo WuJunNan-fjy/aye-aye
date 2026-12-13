@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>同一个时刻 · 三个想法 —— 审批卡</title>
+<style>
+/* ==========================================================================
+   审批卡三选一
+   - 三张卡是同一个时刻、同一份内容（ap-2：sed 改 nginx 读超时 60s → 90s）
+   - 三个「想法」各自独立：前缀 pa- / pb- / pc-，互不共享样式
+   - 颜色全部取自 mascot.js 引擎自带的调色板（sage / butter / navy / meadow / clay）
+   ========================================================================== */
+
+:root{
+  color-scheme: light;
+  --ink: #2B2420;                 /* 引擎自己的墨色 */
+  --ink-2: rgba(43,36,32,.72);
+  --ink-3: rgba(43,36,32,.55);
+  --paper: #FBF7EE;
+  --oat: #EFE8DA;
+  --ivory: #F7EFDF;
+  --sage: #87A383;
+  --butter: #F7D883;
+  --navy: #2A4373;
+  --clay: #B9633F;
+  --meadow: #74C288;
+  --amber: #F5B428;
+  --sky: #9CCDE6;
+  --sans: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", system-ui, sans-serif;
+  --mono: Consolas, "Cascadia Mono", "SF Mono", Menlo, "Liberation Mono", monospace;
+}
+
+*{ box-sizing: border-box; }
+html, body{ margin: 0; }
+body{
+  background: var(--oat);
+  color: var(--ink);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+button{ font-family: inherit; }
+
+/* ---------------------------------------------------------------- 页面外壳 */
+.pg{ max-width: 1360px; margin: 0 auto; padding: 52px 32px 76px; }
+.pg-kicker{ margin: 0 0 12px; font: 12.5px/1 var(--mono); color: var(--ink-3); }
+.pg-title{ margin: 0 0 14px; font-size: 38px; font-weight: 600; letter-spacing: -.01em; }
+.pg-lede{ margin: 0 0 38px; max-width: 64ch; font-size: 16px; line-height: 1.75; color: var(--ink-2); }
+.pg-lede b{ color: var(--ink); font-weight: 600; }
+
+.pg-grid{ display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 30px; align-items: start; }
+.pg-col{ min-width: 0; }
+.pg-cap{ display: flex; gap: 12px; align-items: flex-start; margin: 0 0 16px; }
+.pg-letter{
+  flex: none; width: 30px; height: 30px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--ink); color: var(--oat);
+  font-size: 14px; font-weight: 600;
+}
+.pg-col.is-picked .pg-letter{ background: var(--clay); }
+.pg-cap-title{ margin: 0 0 4px; font-size: 16px; font-weight: 600; }
+.pg-cap-idea{ margin: 0; font-size: 13.5px; line-height: 1.65; color: var(--ink-2); }
+
+.pg-pick{
+  margin-top: 16px; width: 100%; height: 42px;
+  border: 1.5px dashed rgba(43,36,32,.32); border-radius: 10px;
+  background: none; color: var(--ink-2);
+  font-size: 14px; cursor: pointer;
+  transition: background .18s, color .18s, border-color .18s;
+}
+.pg-pick:hover{ border-color: var(--ink); color: var(--ink); }
+.pg-pick[aria-pressed="true"]{ border-style: solid; border-color: var(--ink); background: var(--ink); color: var(--oat); }
+
+.pg-foot{
+  margin-top: 44px; padding-top: 20px;
+  border-top: 1px dashed rgba(43,36,32,.22);
+  font-size: 13.5px; line-height: 1.7; color: var(--ink-2);
+}
+.pg-choice{ font-weight: 600; color: var(--ink); }
+
+/* mascot.js 没加载到时的占位圆，免得整块空白 */
+.is-fallback{ display: block; border-radius: 50%; background: rgba(43,36,32,.16); }
+.pc .is-fallback{ background: rgba(247,239,223,.28); }
+
+/* ============================================================ A · 关系优先
+   宠物是主角，命令是它叼来的一张字条，只有一个大按钮。
+   纸感：小圆角 + 投影 + 胶带 + 轻微倾斜，不画边框。 */
+.pa{
+  background: var(--paper);
+  border-radius: 8px;
+  padding: 28px 26px 24px;
+  box-shadow: 0 1px 0 rgba(43,36,32,.05), 0 22px 40px -26px rgba(43,36,32,.4);
+}
+.pa-mat{
+  position: relative;
+  width: 200px; height: 160px; margin: 0 auto;
+  border-radius: 52% 48% 46% 54% / 60% 58% 42% 40%;
+  background: var(--sage);
+  display: flex; justify-content: center;
+}
+.pa-shadow{
+  position: absolute; left: 50%; bottom: 44px;
+  width: 96px; height: 16px; margin-left: -48px;
+  border-radius: 50%;
+  background: rgba(43,36,32,.22);
+  filter: blur(5px);
+}
+.pa-pet{ margin-top: -24px; }
+.pa-say{ margin: 20px 0 20px; text-align: center; font-size: 15px; color: var(--ink-2); }
+
+.pa-note{
+  position: relative;
+  margin: 0 4px;
+  padding: 22px 20px 18px;
+  background: #FFFDF8;
+  border-radius: 4px;
+  transform: rotate(-1.2deg);
+  box-shadow: 0 1px 0 rgba(43,36,32,.05), 0 18px 30px -18px rgba(43,36,32,.38);
+}
+.pa-tape{
+  position: absolute; top: -10px; left: 50%;
+  width: 68px; height: 20px; margin-left: -34px;
+  background: rgba(245,180,40,.5);
+  transform: rotate(1.5deg);
+}
+.pa-note-meta{ margin: 0 0 10px; font: 12px/1.4 var(--mono); color: var(--ink-2); }
+.pa-cmd{ margin: 0 0 14px; font: 13px/1.8 var(--mono); word-break: break-all; }
+.pa-cmd-dim{ color: var(--ink-2); }
+.pa-old{ background: rgba(185,99,63,.16); color: #8F4A2D; border-radius: 3px; padding: 0 3px; }
+.pa-new{ background: rgba(116,194,136,.42); color: #1D5B33; border-radius: 3px; padding: 0 3px; }
+.pa-facts{
+  margin: 0; padding-top: 12px;
+  border-top: 1px dashed rgba(43,36,32,.22);
+  display: grid; gap: 8px;
+}
+.pa-facts div{ display: grid; grid-template-columns: 52px 1fr; gap: 10px; }
+.pa-facts dt{ font-size: 12px; color: var(--ink-2); padding-top: 1px; }
+.pa-facts dd{ margin: 0; font-size: 13px; line-height: 1.6; }
+.pa-stamp{
+  position: absolute; right: 14px; bottom: 12px;
+  padding: 3px 9px;
+  border: 1.5px dashed var(--sage); border-radius: 6px;
+  color: #4E6B4C; font-size: 12px;
+  transform: rotate(3deg);
+}
+
+.pa-act{ margin-top: 24px; display: grid; gap: 8px; }
+.pa-allow{
+  height: 60px; border: 0; border-radius: 12px;
+  background: var(--ink); color: var(--paper);
+  font-size: 17px; font-weight: 600; cursor: pointer;
+  transition: transform .16s, background .16s;
+}
+.pa-allow:hover{ background: #3A312B; transform: translateY(-1px); }
+.pa-allow:active{ transform: translateY(1px); }
+.pa-deny{
+  justify-self: center; height: 32px; border: 0; background: none;
+  color: var(--ink-2); font-size: 14px; cursor: pointer;
+  text-decoration: underline; text-underline-offset: 4px;
+}
+.pa-safe{
+  margin: 14px 0 0;
+  display: flex; gap: 8px; align-items: center; justify-content: center;
+  font-size: 13px; color: var(--ink-2);
+}
+.pa-ico{ flex: none; width: 14px; height: 14px; }
+
+/* ============================================================ B · 语言优先
+   它先说人话，命令和 diff 收进附件里；整张卡是一块颜色，没有面板。 */
+.pb{
+  background: var(--butter);
+  border-radius: 0;
+  padding: 30px 28px 28px;
+}
+.pb-meta{ margin: 0 0 18px; font-size: 12.5px; color: var(--ink-2); }
+.pb-meta b{ color: var(--ink); font-weight: 600; }
+.pb-pet{ position: relative; width: 72px; height: 72px; }
+.pb-tail{ position: absolute; left: 12px; top: 58px; width: 22px; height: 18px; }
+.pb-say{
+  margin: 12px 0 24px;
+  font-size: 28px; line-height: 1.45; letter-spacing: -.01em;
+}
+.pb-n{ position: relative; display: inline-block; white-space: nowrap; font-weight: 700; }
+.pb-wave{ position: absolute; left: -2px; bottom: -7px; width: calc(100% + 4px); height: 8px; overflow: visible; }
+.pb-wave path{
+  fill: none; stroke: var(--clay); stroke-width: 2.2; stroke-linecap: round;
+  stroke-dasharray: 1; stroke-dashoffset: 1;
+  animation: pb-draw .9s .35s ease-out forwards;
+}
+@keyframes pb-draw{ to{ stroke-dashoffset: 0; } }
+.pb-code{
+  font-family: var(--mono); font-size: .78em;
+  background: rgba(43,36,32,.1); border-radius: 5px; padding: 1px 6px;
+}
+
+.pb-attach-title{ margin: 0 0 4px; font-size: 13px; color: var(--ink-2); }
+.pb-d{ border-top: 1px dashed rgba(43,36,32,.28); }
+.pb-d:last-of-type{ border-bottom: 1px dashed rgba(43,36,32,.28); }
+.pb-d summary{
+  list-style: none; cursor: pointer;
+  display: flex; gap: 12px; align-items: baseline;
+  padding: 11px 0;
+  font-size: 13.5px;
+}
+.pb-d summary::-webkit-details-marker{ display: none; }
+.pb-d-k{ flex: none; width: 34px; color: var(--ink-2); }
+.pb-d-v{
+  flex: 1; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: 12.5px/1.4 var(--mono); color: var(--ink-2);
+}
+.pb-d summary::after{
+  content: "+"; flex: none;
+  font: 16px/1 var(--mono); color: var(--ink-2);
+  transition: transform .2s;
+}
+.pb-d[open] summary::after{ transform: rotate(45deg); }
+.pb-pre{
+  margin: 0 0 12px; padding: 12px 14px;
+  background: rgba(43,36,32,.08); border-radius: 8px;
+  font: 12.5px/1.7 var(--mono); white-space: pre-wrap; word-break: break-all;
+}
+.pb-diff{ margin: 0 0 12px; display: grid; gap: 4px; font: 13px/1.6 var(--mono); }
+.pb-diff del{ color: var(--ink-2); }
+.pb-diff ins{ text-decoration: none; background: rgba(116,194,136,.55); border-radius: 4px; padding: 1px 5px; }
+.pb-p{ margin: 0 0 12px; font-size: 13px; line-height: 1.65; }
+
+.pb-act{ margin-top: 22px; display: flex; gap: 16px; align-items: center; }
+.pb-allow{
+  height: 52px; padding: 0 28px; border: 0; border-radius: 10px;
+  background: var(--ink); color: var(--butter);
+  font-size: 16px; font-weight: 600; cursor: pointer;
+  transition: transform .16s, background .16s;
+}
+.pb-allow:hover{ background: #3A312B; transform: translateY(-1px); }
+.pb-deny{
+  border: 0; background: none; color: var(--ink-2);
+  font-size: 14px; cursor: pointer;
+  text-decoration: underline; text-underline-offset: 4px;
+}
+.pb-safe{ margin: 16px 0 0; font-size: 13.5px; color: var(--ink-2); }
+
+/* ============================================================ C · 后果优先
+   变更前 → 变更后是主角；宠物站在「现在」那条线上，点了允许它就走到 90 秒。 */
+.pc{
+  background: var(--navy);
+  color: var(--ivory);
+  border-radius: 20px;
+  padding: 26px 30px 28px;
+  box-shadow: 0 34px 60px -34px rgba(26,36,64,.6);
+}
+.pc-meta{ margin: 0 0 22px; font: 12.5px/1.4 var(--mono); color: rgba(247,239,223,.7); }
+.pc-meta b{ color: var(--butter); font-weight: 600; }
+
+.pc-change-k{ margin: 0 0 2px; font: 12.5px/1.4 var(--mono); color: rgba(247,239,223,.6); }
+.pc-change-v{ margin: 0; display: flex; align-items: baseline; gap: 16px; }
+.pc-from{ font-size: 54px; font-weight: 200; color: rgba(247,239,223,.45); }
+.pc-arrow{ flex: none; width: 54px; height: 12px; align-self: center; color: rgba(247,239,223,.4); }
+.pc-to{ font-size: 74px; font-weight: 200; line-height: 1; color: var(--butter); }
+
+.pc-ruler{ position: relative; padding-top: 70px; margin: 20px 0 0; }
+.pc-now{
+  position: absolute; top: 0; bottom: 26px; left: 66.667%; width: 0;
+  display: flex; flex-direction: column; align-items: center;
+  transition: left .7s cubic-bezier(.22,.8,.24,1);
+}
+.pc-pet{ flex: none; }
+.pc-line{ flex: 1; width: 0; margin-top: 6px; border-left: 1.5px dashed rgba(247,216,131,.6); }
+.pc-band{
+  position: relative; height: 16px; border-radius: 8px; overflow: hidden;
+  background: rgba(247,239,223,.1);
+}
+.pc-bar{
+  position: absolute; left: 0; top: 0; bottom: 0; width: 69.333%;
+  background: var(--sky); border-radius: 8px;
+  transform-origin: left center;
+  animation: pc-grow 1.6s cubic-bezier(.2,.8,.2,1) both;
+}
+.pc-bar-rescued{
+  position: absolute; left: 66.667%; top: 0; bottom: 0; width: 2.667%;
+  background: var(--amber);
+  animation: pc-fade .5s 1.5s both;
+}
+@keyframes pc-grow{ from{ transform: scaleX(0); } to{ transform: scaleX(1); } }
+@keyframes pc-fade{ from{ opacity: 0; } to{ opacity: 1; } }
+.pc-axis{ position: relative; height: 26px; margin-top: 8px; }
+.pc-axis::before{
+  content: ""; position: absolute; left: 0; right: 0; top: 0;
+  height: 1px; background: rgba(247,239,223,.25);
+}
+.pc-tick{
+  position: absolute; top: 0; transform: translateX(-50%);
+  padding-top: 9px;
+  font: 11.5px/1 var(--mono); color: rgba(247,239,223,.6);
+}
+.pc-tick::before{
+  content: ""; position: absolute; left: 50%; top: 0;
+  width: 1px; height: 5px; background: rgba(247,239,223,.35);
+}
+.pc-tick--first{ transform: translateX(0); }
+.pc-tick--first::before{ left: 0; }
+.pc-tick--last{ transform: translateX(-100%); }
+.pc-tick--last::before{ left: 100%; }
+
+.pc-legend{
+  list-style: none; margin: 14px 0 0; padding: 0;
+  display: grid; gap: 6px;
+  font-size: 12.5px; color: rgba(247,239,223,.72);
+}
+.pc-legend li{ display: flex; gap: 8px; align-items: center; }
+.pc-chip{ flex: none; width: 14px; height: 8px; border-radius: 4px; }
+.pc-chip--bar{ background: var(--sky); }
+.pc-chip--amber{ background: var(--amber); }
+
+.pc-facts{
+  margin: 20px 0 0; padding-top: 4px;
+  border-top: 1px dashed rgba(247,239,223,.2);
+}
+.pc-facts div{
+  display: grid; grid-template-columns: 56px 1fr; gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px dashed rgba(247,239,223,.16);
+}
+.pc-facts dt{ font-size: 12px; color: rgba(247,239,223,.6); padding-top: 1px; }
+.pc-facts dd{ margin: 0; font-size: 13.5px; line-height: 1.6; }
+.pc-cmd{
+  margin: 16px 0 0; padding: 10px 12px;
+  background: rgba(0,0,0,.2); border-radius: 8px;
+  font: 11.5px/1.75 var(--mono); word-break: break-all;
+  color: rgba(247,239,223,.72);
+}
+.pc-cmd mark{ background: rgba(245,180,40,.28); color: var(--ivory); border-radius: 3px; padding: 0 3px; }
+
+.pc-act{ margin-top: 20px; display: flex; gap: 12px; }
+.pc-allow{
+  flex: 1; height: 52px; border: 0; border-radius: 12px;
+  background: var(--butter); color: var(--ink);
+  font-size: 16px; font-weight: 600; cursor: pointer;
+  transition: transform .16s;
+}
+.pc-allow:hover{ transform: translateY(-1px); }
+.pc-deny{
+  height: 52px; padding: 0 22px; border-radius: 12px;
+  border: 1.5px solid rgba(247,239,223,.35); background: none; color: var(--ivory);
+  font-size: 15px; cursor: pointer;
+}
+/* 点了允许：宠物从 60 秒那条线走到 90 秒 */
+.pc:has(.pc-allow:hover) .pc-now,
+.pc:has(.pc-allow:focus-visible) .pc-now{ left: 100%; }
+
+/* ---------------------------------------------------------------- 窄屏 */
+@media (max-width: 1080px){
+  .pg{ padding: 36px 20px 56px; }
+  .pg-title{ font-size: 30px; }
+  .pg-grid{ grid-template-columns: 1fr; max-width: 520px; margin: 0 auto; gap: 44px; }
+}
+@media (prefers-reduced-motion: reduce){
+  .pc-bar, .pc-bar-rescued{ animation: none; }
+  .pb-wave path{ animation: none; stroke-dashoffset: 0; }
+  .pc-now{ transition: none; }
+}
+</style>
+</head>
+<body>
+<div class="pg">
+
+  <header>
+    <p class="pg-kicker">aye-aye / 审批卡 / 三个想法</p>
+    <h1 class="pg-title">同一个时刻，三种做法</h1>
+    <p class="pg-lede">内容完全一样：它想在 <b>prod-web-01</b> 上把 nginx 的读超时从 60 秒改成 90 秒，现在在等你点头。三张卡是三种<b>想法</b>，不是三种配色 —— 挑一个最让你安心的。</p>
+  </header>
+
+  <main class="pg-grid">
+
+    <!-- ============================ A -->
+    <section class="pg-col" data-col="A">
+      <div class="pg-cap">
+        <span class="pg-letter">A</span>
+        <div>
+          <h2 class="pg-cap-title">关系优先 · 它把字条叼来了</h2>
+          <p class="pg-cap-idea">宠物是主角，命令是它递到你面前的一张字条，你只需要做一个决定。</p>
+        </div>
+      </div>
+
+      <article class="pa" aria-label="A 关系优先">
+        <div class="pa-mat">
+          <span class="pa-shadow" aria-hidden="true"></span>
+          <div class="pa-pet" id="petA"></div>
+        </div>
+        <p class="pa-say">我等你，不着急。</p>
+
+        <div class="pa-note">
+          <span class="pa-tape" aria-hidden="true"></span>
+          <p class="pa-note-meta">prod-web-01 · root@81.70.233.174:22</p>
+          <p class="pa-cmd"><span class="pa-cmd-dim">sed -i '</span>s/proxy_read_timeout <mark class="pa-old">60s;</mark>/proxy_read_timeout <mark class="pa-new">90s;</mark>/<span class="pa-cmd-dim">' /etc/nginx/conf.d/app.conf &amp;&amp; nginx -t &amp;&amp; systemctl reload nginx</span></p>
+          <dl class="pa-facts">
+            <div><dt>改的是</dt><dd>/etc/nginx/conf.d/app.conf，之后 reload nginx</dd></div>
+            <div><dt>为什么</dt><dd>把 upstream 读超时从 60s 放宽到 90s，兜住 /api/report 的长尾请求</dd></div>
+            <div><dt>风险</dt><dd>中 · 可回滚</dd></div>
+          </dl>
+          <span class="pa-stamp">等待审批</span>
+        </div>
+
+        <div class="pa-act">
+          <button class="pa-allow" type="button">允许一次</button>
+          <button class="pa-deny" type="button">拒绝</button>
+        </div>
+        <p class="pa-safe">
+          <svg class="pa-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3 2.5 6.5 6 10"/><path d="M2.5 6.5H10a3.5 3.5 0 0 1 0 7H7"/></svg>
+          原配置已备份，随时可以还原。
+        </p>
+      </article>
+
+      <button class="pg-pick" type="button" data-pick="A" aria-pressed="false">选 A</button>
+    </section>
+
+    <!-- ============================ B -->
+    <section class="pg-col" data-col="B">
+      <div class="pg-cap">
+        <span class="pg-letter">B</span>
+        <div>
+          <h2 class="pg-cap-title">语言优先 · 它先说人话</h2>
+          <p class="pg-cap-idea">先用一句话把事情讲清楚，命令和改动收进附件里，想看再点开。</p>
+        </div>
+      </div>
+
+      <article class="pb" aria-label="B 语言优先">
+        <p class="pb-meta"><b>等待审批</b> · prod-web-01 · 风险 中 · 可回滚</p>
+
+        <div class="pb-pet" id="petB">
+          <svg class="pb-tail" viewBox="0 0 22 18" aria-hidden="true"><path d="M4 0C5 8 9 13 20 16 13 14 7 10 4 0Z" fill="#2B8FFF"/></svg>
+        </div>
+
+        <p class="pb-say">我想把 nginx 的读超时从 <span class="pb-n">60 秒<svg class="pb-wave" viewBox="0 0 60 8" preserveAspectRatio="none" aria-hidden="true"><path d="M1 5C9 1 15 8 23 4S39 1 47 5 57 7 59 4" pathLength="1"/></svg></span> 放宽到 <span class="pb-n">90 秒<svg class="pb-wave" viewBox="0 0 60 8" preserveAspectRatio="none" aria-hidden="true"><path d="M1 5C9 1 15 8 23 4S39 1 47 5 57 7 59 4" pathLength="1"/></svg></span>，兜住 <code class="pb-code">/api/report</code> 的长尾请求。可以吗？</p>
+
+        <div>
+          <p class="pb-attach-title">附：细节都在这儿，想看再点开</p>
+
+          <details class="pb-d">
+            <summary><span class="pb-d-k">命令</span><span class="pb-d-v">sed -i 's/proxy_read_timeout 60s;/proxy_read_timeout 90s;/' …</span></summary>
+            <pre class="pb-pre">sed -i 's/proxy_read_timeout 60s;/proxy_read_timeout 90s;/' /etc/nginx/conf.d/app.conf &amp;&amp; nginx -t &amp;&amp; systemctl reload nginx</pre>
+          </details>
+
+          <details class="pb-d">
+            <summary><span class="pb-d-k">改动</span><span class="pb-d-v">proxy_read_timeout 60s → 90s</span></summary>
+            <div class="pb-diff">
+              <del>proxy_read_timeout 60s;</del>
+              <ins>proxy_read_timeout 90s;</ins>
+            </div>
+          </details>
+
+          <details class="pb-d">
+            <summary><span class="pb-d-k">影响</span><span class="pb-d-v">/etc/nginx/conf.d/app.conf · nginx reload</span></summary>
+            <p class="pb-p">会改写 /etc/nginx/conf.d/app.conf，校验通过后 reload nginx 服务。</p>
+          </details>
+        </div>
+
+        <div class="pb-act">
+          <button class="pb-allow" type="button">允许一次</button>
+          <button class="pb-deny" type="button">拒绝</button>
+        </div>
+        <p class="pb-safe">你点头之前，我什么都不动。</p>
+      </article>
+
+      <button class="pg-pick" type="button" data-pick="B" aria-pressed="false">选 B</button>
+    </section>
+
+    <!-- ============================ C -->
+    <section class="pg-col" data-col="C">
+      <div class="pg-cap">
+        <span class="pg-letter">C</span>
+        <div>
+          <h2 class="pg-cap-title">后果优先 · 看得见，才敢点</h2>
+          <p class="pg-cap-idea">把「变更前 → 变更后」和它到底换来什么摆到最大，宠物站在现在这条线上等你。</p>
+        </div>
+      </div>
+
+      <article class="pc" aria-label="C 后果优先">
+        <p class="pc-meta"><b>等待审批</b> · prod-web-01 · root@81.70.233.174:22</p>
+
+        <div>
+          <p class="pc-change-k">proxy_read_timeout</p>
+          <p class="pc-change-v">
+            <span class="pc-from">60s</span>
+            <svg class="pc-arrow" viewBox="0 0 54 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 6h50"/><path d="M46 2l5 4-5 4"/></svg>
+            <span class="pc-to">90s</span>
+          </p>
+        </div>
+
+        <div class="pc-ruler">
+          <div class="pc-now">
+            <div class="pc-pet" id="petC"></div>
+            <span class="pc-line" aria-hidden="true"></span>
+          </div>
+          <div class="pc-band">
+            <span class="pc-bar"></span>
+            <span class="pc-bar-rescued"></span>
+          </div>
+          <div class="pc-axis">
+            <span class="pc-tick pc-tick--first" style="left:0">0</span>
+            <span class="pc-tick" style="left:33.333%">30</span>
+            <span class="pc-tick" style="left:66.667%">60</span>
+            <span class="pc-tick pc-tick--last" style="left:100%">90 秒</span>
+          </div>
+        </div>
+
+        <ul class="pc-legend">
+          <li><i class="pc-chip pc-chip--bar"></i>最慢的那条请求，跑了 62.4 秒</li>
+          <li><i class="pc-chip pc-chip--amber"></i>其中这 2.4 秒，现在会被掐掉</li>
+        </ul>
+
+        <dl class="pc-facts">
+          <div><dt>为什么</dt><dd>把 upstream 读超时从 60s 放宽到 90s，兜住 /api/report 的长尾请求</dd></div>
+          <div><dt>会动到</dt><dd>/etc/nginx/conf.d/app.conf · nginx 服务（reload）</dd></div>
+          <div><dt>风险</dt><dd>中 · 可回滚</dd></div>
+          <div><dt>兜底</dt><dd>app.conf.bak 已经备好，随时可以还原</dd></div>
+        </dl>
+
+        <p class="pc-cmd">sed -i 's/proxy_read_timeout <mark>60s;</mark>/proxy_read_timeout <mark>90s;</mark>/' /etc/nginx/conf.d/app.conf &amp;&amp; nginx -t &amp;&amp; systemctl reload nginx</p>
+
+        <div class="pc-act">
+          <button class="pc-allow" type="button">允许一次</button>
+          <button class="pc-deny" type="button">拒绝</button>
+        </div>
+      </article>
+
+      <button class="pg-pick" type="button" data-pick="C" aria-pressed="false">选 C</button>
+    </section>
+
+  </main>
+
+  <footer class="pg-foot">
+    <p><span class="pg-choice" id="pgChoice">还没选。</span> 三张卡都只是静态原型，没有接后端；按钮能按，但不会真的执行任何命令。</p>
+  </footer>
+
+</div>
+
+<script src="mascot.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* 三只宠物：同一个角色，三种角色分量 */
+  var pets = [
+    { id: 'petA', state: 'waiting', shape: 'circle', size: 132 },
+    { id: 'petB', state: 'waiting', shape: 'mochi',  size: 72 },
+    { id: 'petC', state: 'idle',    shape: 'circle', size: 48 }
+  ];
+  pets.forEach(function (p) {
+    var el = document.getElementById(p.id);
+    if (!el) return;
+    if (window.AyeMascot && typeof window.AyeMascot.mount === 'function') {
+      window.AyeMascot.mount(el, { state: p.state, shape: p.shape, size: p.size });
+    } else {
+      el.style.width = el.style.height = p.size + 'px';
+      el.classList.add('is-fallback');
+    }
+  });
+
+  /* 选方向：只是帮你记住你看中了哪个 */
+  var cols = document.querySelectorAll('.pg-col');
+  var picks = document.querySelectorAll('.pg-pick');
+  var out = document.getElementById('pgChoice');
+  Array.prototype.forEach.call(picks, function (btn) {
+    btn.addEventListener('click', function () {
+      var id = btn.getAttribute('data-pick');
+      Array.prototype.forEach.call(cols, function (c) {
+        c.classList.toggle('is-picked', c.getAttribute('data-col') === id);
+      });
+      Array.prototype.forEach.call(picks, function (b) {
+        var on = b === btn;
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        b.textContent = on ? '就按 ' + b.getAttribute('data-pick') + ' 来' : '选 ' + b.getAttribute('data-pick');
+      });
+      if (out) out.textContent = '你选了 ' + id + '。';
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -36,19 +36,24 @@ public final class AgentEventJson {
             return Json.object().put("type", "text").put("content", t.content());
         }
         if (event instanceof AgentEvent.ToolCallEvent tc) {
-            return Json.object()
+            com.fasterxml.jackson.databind.node.ObjectNode node = Json.object()
                     .put("type", "tool_call")
                     .put("id", tc.id())
-                    .put("toolName", tc.toolName())
-                    .set("input", tc.input() == null ? Json.object() : tc.input());
+                    .put("toolName", tc.toolName());
+            // write 缺省（未知）时不写该字段，前端退回按工具名推断
+            if (tc.write() != null) node.put("write", tc.write());
+            node.set("input", tc.input() == null ? Json.object() : tc.input());
+            return node;
         }
         if (event instanceof AgentEvent.ToolResultEvent tr) {
-            return Json.object()
+            com.fasterxml.jackson.databind.node.ObjectNode node = Json.object()
                     .put("type", "tool_result")
                     .put("id", tr.id())
                     .put("toolName", tr.toolName())
-                    .put("isError", tr.isError())
-                    .set("output", tr.output() == null ? Json.object() : tr.output());
+                    .put("isError", tr.isError());
+            if (tr.write() != null) node.put("write", tr.write());
+            node.set("output", tr.output() == null ? Json.object() : tr.output());
+            return node;
         }
         if (event instanceof AgentEvent.ErrorEvent e) {
             return Json.object().put("type", "error").put("message", e.message());
@@ -64,6 +69,7 @@ public final class AgentEventJson {
             node.put("message", cr.message());
             node.set("tags", Json.toNode(cr.tags() == null ? java.util.List.of() : cr.tags()));
             node.set("input", (cr.input() == null ? Json.object() : cr.input()));
+            if (cr.brief() != null) node.set("brief", cr.brief().toNode());
             return node;
         }
         if (event instanceof AgentEvent.AskUserEvent au) {

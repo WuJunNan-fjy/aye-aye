@@ -1,90 +1,54 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { message as antdMessage, Tooltip } from 'antd'
-import {
-  SquareTerminal,
-  Folder,
-  Power,
-  FileText,
-  Home,
-  ArrowUp,
-  RotateCw,
-  Upload,
-  FolderUp,
-  FolderPlus,
-  FileArchive,
-  ShieldCheck,
-  ScrollText,
-  HardDrive,
-  Rocket,
-  FolderOpen,
-  ChevronDown,
-  X,
-  type LucideIcon,
-} from 'lucide-react'
-import SshTerminalPanel, { type SshTerminalPanelRef } from '@/components/terminal/SshTerminalPanel'
-import ServerFileTree, { type ServerFileTreeRef } from '@/components/files/ServerFileTree'
-import UploadManager from '@/components/files/UploadManager'
-import PanelResizer from '@/components/layout/PanelResizer'
-import FxNavIcon from '@/components/fx/FxNavIcon'
+import { message as antdMessage } from 'antd'
+import { Folder, FolderOpen, Rocket, Server, X } from 'lucide-react'
+import type { CharacterState } from '@/components/ai-character/characterState'
+import { getCharacterState } from '@/components/ai-character/characterState'
 import ModelSelect, { type ModelSelection, type ModelSelectGroup } from '@/components/chat/ModelSelect'
 import PermissionModeSelect from '@/components/chat/PermissionModeSelect'
-import InputBar, { type ComposerSubmitPayload, type FileTag } from '@/components/chat/InputBar'
-import { UserMessage, AssistantMessage, type ChatMessage, type AssistantBlock } from '@/components/chat/MessageItem'
-import type { ToolCallRecord } from '@/components/chat/ToolCard'
-import { HostConnectBar } from '@/components/chat/HostConnectBar'
+import InputBar, { type ComposerSubmitPayload, type InputBarHandle } from '@/components/chat/InputBar'
+import type { ChatMessage, AssistantBlock } from '@/components/chat/MessageItem'
+import { OrbitWelcome, OrbitTaskStarters } from '@/components/chat/OrbitWelcome'
+import { ChatView } from '@/components/chat/ChatView'
+import type { RightTab } from '@/components/chat/ChatRightPanel'
+import type { ToolCallRecord } from '@/lib/toolTypes'
 import {
   ComposerApprovalCard, ComposerQuestionCard,
   type ConfirmationCardData, type AskCardData,
 } from '@/components/chat/InteractionCards'
 import { errorMessage, listConfiguredProviders, type ProviderProfile } from '@/api/modelApi'
 import { getSettings } from '@/api/settingsApi'
-import {
-  startTurn, cancelTurn,
-  type ExecutionMode,
-} from '@/api/agentV2Api'
-import {
-  ET,
-  type SessionEvent,
-} from '@/api/sessionEventsApi'
+import { startTurn, cancelTurn, type ExecutionMode } from '@/api/agentV2Api'
 import sessionsApi, { type SessionMessage } from '@/api/sessionsApi'
-import { useHostStore, selectCurrentHost, selectCurrentState, selectSessionId } from '@/store/useHostStore'
+import { useHostStore, selectCurrentHost } from '@/store/useHostStore'
 import { useSessionsStore } from '@/store/useSessionsStore'
-import { useUploadStore } from '@/store/useUploadStore'
 import {
   useLiveTurn,
+  useRuntimeConnState,
   attachSessionRuntime,
   detachSessionRuntime,
-  addRuntimeEventListener,
 } from '@/store/useSessionRuntime'
 import type { LiveTurnView } from '@/lib/liveTurnProjector'
 import { getStoredModelSelection, setStoredModelSelection } from '@/lib/modelSelection'
 import { getLastSessionId, setLastSessionId } from '@/lib/prefs'
-import {
-  hostKeyOf, isMutationTool, parseSshResult, resultOutputText, clampForTerminal,
-} from '@/lib/remoteTools'
+import { openHostConnections } from '@/lib/hostConnections'
+import { buildTurns, findRow, ledgerOf, type HostResolver } from '@/lib/turnModel'
 import WorkspacePicker from '@/components/deploy/WorkspacePicker'
 import { DeployDock, standingDeployFromMessages, deployIsFinished } from '@/components/deploy/DeployDock'
 import { DeployRocketIcon } from '@/components/deploy/DeployRocketIcon'
 import { TodoDock, standingTodoFromMessages } from '@/components/chat/TodoDock'
-import {
-  getBoundWorkspace,
-  unbindWorkspace,
-  type Workspace,
-} from '@/api/deployApi'
+import { getBoundWorkspace, type Workspace } from '@/api/deployApi'
 
 /**
- * 对话页 —— 1:1 复刻 dsh ConversationRoot 的组合：
- *   - 中部：消息流（MessageItem 气泡 + 思考折叠 + markdown + 统计行），空态显示 hero
- *   - 底部：InputBar（ui-conversation skeleton），模型座挂在右下工具槽
+ * 对话页 —— 布局见 ChatView（顶栏 / 消息回合 / 输入座 / 右栏 变更·详情）。
+ * 本文件只管数据与动作：会话基线、live 投影、发送/停止、权限模式、模型、项目与部署。
  *
  * 后端接线（模型目录）：
  *   - 组件挂载时调 GET /api/models/providers?configuredOnly=true（listConfiguredProviders）
  *     拉取「已配置 API Key」的厂商列表；后端不可达时目录留空并弹 antd.warning 提示。
  *   - 默认选中项（current）必须在 groups 的 options 集合中，不匹配时按 §经验 1807893
  *     自动回退到 groups[0].models[0] 并 antd.warn 提示原因。
- *   - 发送走真实 SSE（POST /api/agent/chat/stream），消费 start/thinking/text/tool_call/
- *     tool_result/error/done；Stop 通过 AbortController 中止。
+ *   - 发送走 POST /api/v2/agent/turns（startTurn），运行态由 runtime 事件投影驱动。
  */
 
 /** 支持思考模式的模型附带的推理档位（Aye 侧 mock）。 */
@@ -97,20 +61,27 @@ const REASONING = {
   ],
 }
 
+const MODE_LABELS: Record<ExecutionMode, string> = {
+  readonly: '只读',
+  write_confirm: '写操作确认',
+  all_confirm: '全部确认',
+}
+
+const STATE_WORDS: Record<CharacterState, string> = {
+  idle: '空闲',
+  thinking: '思考中',
+  working: '执行中',
+  waiting: '等你确认',
+  success: '已完成',
+  error: '执行异常',
+  paused: '已停止',
+  disconnected: '连接中断',
+}
+
 const nextId = (prefix: string): string => `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
 
 /** 乐观用户行：__optSid 为发送时所属会话（新会话首条消息在 startTurn 返回前为 null）。 */
 type OptimisticMessage = ChatMessage & { __optSid: string | null }
-
-/**
- * 当前右侧面板所连主机的 host_key（非响应式读取）。
- * AI 的 run_ssh/sftp 工具可操作任意已配置主机；只有 host_key 与面板当前主机一致时，
- * 才允许把命令镜像进终端、触发文件树刷新，避免写错面板。
- */
-function getCurrentHostKey(): string | null {
-  const s = useHostStore.getState()
-  return s.hosts.find((h) => h.id === s.currentHostId)?.hostKey ?? null
-}
 
 /**
  * 把后端历史消息（{role, parts:[...]}）转换为前端 ChatMessage 格式。
@@ -118,11 +89,10 @@ function getCurrentHostKey(): string | null {
  * parts wire 类型（见后端 MessageCodec）：text / reasoning / tool_call / tool_result /
  * context / interaction_confirm / interaction_ask。
  *
- * 还原规则（与实时 SSE 路径同一套 block 结构，保证历史与执行时看到的一致）：
- * - assistant parts 严格按落库顺序映射为时间线 blocks：思考、正文、工具行、交互卡；
- * - tool_result 存在独立的 tool 角色消息里，不单独成块，按 id 回填对应工具记录，
- *   isError=true 时工具行渲染失败红点；
- * - interaction_* 还原为「已决议、默认折叠」的确认/提问卡，可展开回看但不可再操作。
+ * 还原规则（与实时投影路径同一套 block 结构，保证历史与执行时看到的一致）：
+ * - assistant parts 严格按落库顺序映射为时间线 blocks：思考、正文、工具行、交互；
+ * - tool_result 存在独立的 tool 角色消息里，不单独成块，按 id 回填对应工具记录；
+ * - interaction_* 还原为已决议的交互，审批挂回它自己的工具行。
  */
 function convertSessionMessages(msgs: SessionMessage[]): ChatMessage[] {
   const out: ChatMessage[] = []
@@ -158,14 +128,15 @@ function convertSessionMessages(msgs: SessionMessage[]): ChatMessage[] {
             blocks.push({ kind: 'context', name: p.name, summary: p.summary })
             break
           case 'tool_call': {
-            // 结果（含成败状态）由随后的 tool 角色消息回填；回填前按完成态占位。
+            // 历史中缺少结果时，只显示已有调用记录。
             const rec: ToolCallRecord = {
               id: p.id,
               toolName: p.toolName,
               input: p.input,
               output: undefined,
               isError: false,
-              status: 'done',
+              status: 'unknown',
+              write: typeof p.write === 'boolean' ? p.write : undefined,
             }
             tools.push(rec)
             recById.set(p.id, rec)
@@ -182,6 +153,7 @@ function convertSessionMessages(msgs: SessionMessage[]): ChatMessage[] {
                 tags: p.tags,
                 input: p.input,
                 resolved: p.approved,
+                brief: p.brief,
               },
             })
             break
@@ -254,52 +226,12 @@ function buildGroups(providers: readonly ProviderProfile[]): ModelSelectGroup[] 
 }
 
 /**
- * 整轮 Working 总指示（dsh TurnStatus 1:1 复刻）：
- * - 渲染在对话流最后一行（所有消息之后、输入框之前），左对齐、跟随整个 running turn；
- * - 黑白流光文字（gradient + background-clip:text，墨色→灰→墨色，无 dot / 无插入符）；
- * - 运行 ≥15s 后追加耗时时钟（如 "Working… 2分05秒"）。
- */
-function DeepDivingRow({ startTime }: { startTime: number | null }) {
-  const [mountedAt] = useState(() => Date.now())
-  // 锚定到 turn 开始时间：跨轮/中途刷新仍能保持真实已运行耗时。
-  const anchor = startTime ?? mountedAt
-  const [elapsedMs, setElapsedMs] = useState(() => Math.max(0, Date.now() - anchor))
-  useEffect(() => {
-    const tick = (): void => setElapsedMs(Math.max(0, Date.now() - anchor))
-    tick()
-    const id = setInterval(tick, 1000)
-    return () => clearInterval(id)
-  }, [anchor])
-  const showClock = elapsedMs >= 15_000
-  return (
-    <div className="dd-root" role="status" aria-live="polite">
-      Working…
-      {showClock && (
-        <span className="dd-clock" aria-hidden>{formatRunDuration(elapsedMs)}</span>
-      )}
-    </div>
-  )
-}
-
-/** 本地化耗时（dsh formatRunDuration）：≥1 分钟 → "2分05秒"，否则 "45秒"。 */
-function formatRunDuration(ms: number): string {
-  const total = Math.max(0, Math.floor(ms / 1000))
-  const minutes = Math.floor(total / 60)
-  const seconds = total % 60
-  return minutes > 0
-    ? `${minutes}分${String(seconds).padStart(2, '0')}秒`
-    : `${seconds}秒`
-}
-
-/**
- * turn 非 completed 闭合时的收尾提示气泡（停止/中断/出错）。
+ * turn 非 completed 闭合时的收尾提示（停止/中断/出错）。
  * 投影器已按「空回复才提示 stopped」等规则给出 endNote；这里转成可渲染的 assistant 消息。
  */
 function endNoteMessage(view: LiveTurnView): ChatMessage | null {
   const note = view.endNote
   if (!note) return null
-  // error：走 AssistantMessage 的 TurnErrorRow（避免正文与错误行重复展示同一句）；
-  // stopped / interrupted：作为普通收尾正文行渲染。
   if (note.tone === 'error') {
     return {
       id: `live-${view.turnNo}-end-note`,
@@ -319,55 +251,6 @@ function endNoteMessage(view: LiveTurnView): ChatMessage | null {
   }
 }
 
-/** 空态场景入口（点击即作为首轮指令发送）。 */
-const HERO_SCENES: Array<{ label: string; icon: LucideIcon }> = [
-  { label: '巡检这台主机', icon: ShieldCheck },
-  { label: '查最近报错日志', icon: ScrollText },
-  { label: '清理磁盘空间', icon: HardDrive },
-  { label: '部署应用', icon: Rocket },
-]
-
-/**
- * 空态品牌标：终端提示符「>_」变体——青蓝渐变圆角方块，
- * 与侧栏 22px T 标同色同源，但更立体（48px + 品牌色柔光投影）。
- */
-function HeroBrand() {
-  return (
-    <span className="conv-heroBrand" aria-hidden="true">
-      <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
-        <defs>
-          <linearGradient id="tmHeroBrand" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
-            <stop offset="0" style={{ stopColor: 'var(--tm-brand-primary)' }} />
-            <stop offset="1" style={{ stopColor: 'var(--tm-brand-strong)' }} />
-          </linearGradient>
-        </defs>
-        <rect width="48" height="48" rx="13" fill="url(#tmHeroBrand)" />
-        <circle
-          cx="24"
-          cy="24.4"
-          r="7.2"
-          fill="none"
-          stroke="var(--tm-brand-on)"
-          strokeWidth="3.2"
-        />
-        <path
-          d="M31.2 15.6 V33.2"
-          stroke="var(--tm-brand-on)"
-          strokeWidth="3.2"
-          strokeLinecap="round"
-        />
-        <circle
-          className="aye-brand-pupil"
-          cx="24"
-          cy="24.4"
-          r="2.4"
-          fill="var(--tm-brand-on)"
-        />
-      </svg>
-    </span>
-  )
-}
-
 export default function ConversationPage() {
   const navigate = useNavigate()
   const { sessionId } = useParams<{ sessionId?: string }>()
@@ -378,9 +261,14 @@ export default function ConversationPage() {
   const [searchParams, setSearchParams] = useSearchParams()
 
   const [draft, setDraft] = useState('')
+  const composerRef = useRef<InputBarHandle>(null)
+  const draftTask = useCallback((prompt: string) => {
+    setDraft(value => value.trim() ? `${value.trimEnd()}\n${prompt}` : prompt)
+    composerRef.current?.focusComposer()
+  }, [])
   /** 历史基线消息（GET messages，仅挂载/sessionId 变化时拉取；turn 结束后不重拉）。 */
   const [messages, setMessages] = useState<ChatMessage[]>([])
-  /** 历史会话消息加载中：composer 先隐藏（dsh settling），避免空 hero 闪一下再跳底部。 */
+  /** 历史会话消息加载中：输入座先隐藏，避免空态闪一下再跳底部。 */
   const [restoring, setRestoring] = useState(false)
 
   /**
@@ -391,12 +279,20 @@ export default function ConversationPage() {
 
   /** live turn 单一真值：running 态、草稿、交互卡、终态提示全部来自 runtime 事件投影。 */
   const liveTurn = useLiveTurn(sessionId)
+  const connection = useRuntimeConnState(sessionId)
   const running = !!sessionId && liveTurn?.phase === 'running'
   /**
    * startTurn 请求在途（202 已返回到 turn/start 事件到达前有一个短窗口 running 仍为 false），
    * 本地再挡一道重复发送；服务端 409 SESSION_BUSY 是最终防线。
    */
   const [startingTurn, setStartingTurn] = useState(false)
+  const [failedStart, setFailedStart] = useState<{ sessionId?: string; at: number } | null>(null)
+  useEffect(() => { setFailedStart(null) }, [sessionId])
+  const characterState = getCharacterState(liveTurn, connection, startingTurn,
+    failedStart !== null && failedStart.sessionId === sessionId)
+  const stateWord = characterState === 'waiting' && liveTurn?.activeInteraction?.kind === 'ask'
+    ? '等你回答'
+    : STATE_WORDS[characterState]
 
   /** 当前选中的项目（工作区）：一键部署流程的前提。 */
   const [workspace, setWorkspace] = useState<Workspace | null>(null)
@@ -465,188 +361,14 @@ export default function ConversationPage() {
     }
   }, [])
 
-  /** 历史会话列表（全局 store，侧栏会话树与本页共用）。 */
+  /** 历史会话列表（全局 store，侧栏会话列表与本页共用）。 */
   const sessions = useSessionsStore((s) => s.sessions)
   const sessionsLoading = useSessionsStore((s) => s.loading)
   const loadSessions = useSessionsStore((s) => s.load)
 
-  /** 当前选中的服务器（用于让 AI 通过 SFTP 工具读写远程文件）。 */
+  /** 当前选中的服务器：每轮请求带它的 id，AI 据此通过 SFTP/SSH 工具操作远程。 */
   const currentHost = useHostStore(selectCurrentHost)
-  const currentState = useHostStore(selectCurrentState)
-  const currentStatus = currentState?.status || 'disconnected'
-  const disconnectHost = useHostStore((s) => s.disconnect)
-  const reconnectHost = useHostStore((s) => s.reconnect)
-
-  /** 右侧工作台面板（对齐 v1）：终端/文件 Tab + 可见性 + 宽度（默认 34%，可拖拽）。
-   *  未连接时默认收起，连接成功后自动展开（见下方状态边沿 effect）。 */
-  const [wbTab, setWbTab] = useState<'terminal' | 'files'>('terminal')
-  const [rightVisible, setRightVisible] = useState(false)
-  const [rightWidth, setRightWidth] = useState(0)
-  const [isMobile, setIsMobile] = useState(false)
-  const layoutRef = useRef<HTMLDivElement | null>(null)
-  const terminalPanelRef = useRef<SshTerminalPanelRef | null>(null)
-  const fileTreeRef = useRef<ServerFileTreeRef | null>(null)
-  /** sftp 连续多次变更合并为一次去抖刷新（force 拉取，绕过目录列表缓存）。 */
-  const treeRefreshTimerRef = useRef<number | null>(null)
-  /** 面板从隐藏展开后待执行的文件树定位（等 ServerFileTree 挂载）。 */
-  const pendingRevealRef = useRef<string | null>(null)
-
-  const scheduleTreeRefresh = useCallback(() => {
-    if (treeRefreshTimerRef.current !== null) window.clearTimeout(treeRefreshTimerRef.current)
-    treeRefreshTimerRef.current = window.setTimeout(() => {
-      treeRefreshTimerRef.current = null
-      fileTreeRef.current?.refresh()
-    }, 400)
-  }, [])
-
-  /**
-   * runtime live 事件 → 右侧面板联动（仅收到订阅之后的新事件；历史快照不投递）。
-   * tool/call 已自带 name/input/hostKey，tool/result 自带 hostKey，无需本地缓存。
-   * 只镜像与右侧当前主机 hostKey 一致的操作，避免写错面板。
-   */
-  const mirrorRuntimeEvent = useCallback((ev: SessionEvent): void => {
-    const d = ev.data ?? {}
-    const eventHost = typeof d.hostKey === 'string' && d.hostKey.length > 0
-      ? d.hostKey
-      : hostKeyOf(d.arguments)
-    const sameHost = eventHost != null && eventHost === getCurrentHostKey()
-
-    if (ev.type === ET.TOOL_CALL) {
-      const name = String(d.name ?? '')
-      if ((name === 'run_ssh' || name === 'run_ssh_async') && sameHost) {
-        const command = typeof d.arguments?.command === 'string' ? d.arguments.command : ''
-        const panel = terminalPanelRef.current
-        panel?.writeAiCommand(command.slice(0, 2000))
-        if (name === 'run_ssh_async') {
-          panel?.writeAiOutput('异步任务已启动（后台执行），进度与结果见对话中的轮询卡片')
-        }
-      }
-      return
-    }
-
-    if (ev.type === ET.TOOL_RESULT) {
-      const name = String(d.name ?? '')
-      if (name === 'run_ssh' && sameHost) {
-        const panel = terminalPanelRef.current
-        if (panel) {
-          const { exit, body } = parseSshResult(resultOutputText(d.output))
-          if (body.trim().length > 0) panel.writeAiOutput(clampForTerminal(body))
-          panel.writeAiResult(exit ?? (d.isError === true ? 1 : 0))
-        }
-      } else if (isMutationTool(name) && d.isError !== true && sameHost) {
-        // 写/改/删/传/移动/建目录成功 → 去抖强制刷新当前文件树
-        scheduleTreeRefresh()
-      }
-    }
-  }, [scheduleTreeRefresh])
-
-  // 上传任务结束（成功/失败/取消）边沿：刷新文件树 + 终端回显流水
-  const prevDoneRef = useRef<Set<string>>(new Set())
-  useEffect(() => {
-    const unsub = useUploadStore.subscribe((state) => {
-      const sid = selectSessionId(useHostStore.getState())
-      // 只处理当前 SSH 会话的任务：多主机并行上传时不刷错文件树、不写错终端
-      const settled = state.tasks.filter(
-        (t) => ['done', 'error', 'canceled'].includes(t.status) && t.sessionId === sid,
-      )
-      const nowAll = new Set(state.tasks
-        .filter((t) => ['done', 'error', 'canceled'].includes(t.status))
-        .map((t) => t.id))
-      let fresh = 0
-      for (const t of settled) if (!prevDoneRef.current.has(t.id)) fresh += 1
-      if (fresh > 0) {
-        scheduleTreeRefresh()
-        for (const t of settled) {
-          if (!prevDoneRef.current.has(t.id)) {
-            terminalPanelRef.current?.writeUploadNote(
-              t.status === 'done'
-                ? `[上传] ${t.name} → ${t.remoteDir}`
-                : `[上传未完成] ${t.name}：${t.status}`,
-            )
-          }
-        }
-      }
-      prevDoneRef.current = nowAll
-    })
-    return unsub
-  }, [scheduleTreeRefresh])
-
-  // 右侧面板由隐藏切到展开：补做挂起的「在文件树定位」。
-  useEffect(() => {
-    if (!rightVisible || !pendingRevealRef.current) return
-    const path = pendingRevealRef.current
-    pendingRevealRef.current = null
-    const t = window.setTimeout(() => {
-      const ok = fileTreeRef.current?.revealFile(path)
-      if (!ok) antdMessage.warning('请先在右侧连接对应主机，再定位远程文件')
-    }, 200)
-    return () => window.clearTimeout(t)
-  }, [rightVisible])
-
-  // 响应式：初始化右侧宽度，窗口变窄/移动端自动收起右侧面板。
-  // 桌面端不再强制展开——可见性交给连接状态（未连接收起 / 连上自动展开）与用户手动开关。
-  useEffect(() => {
-    const updateLayout = () => {
-      const width = window.innerWidth
-      const mobile = width < 768
-      setIsMobile(mobile)
-      if (mobile) {
-        setRightVisible(false)
-      } else if (rightWidth === 0) {
-        const initial = Math.max(320, Math.floor(width * 0.34))
-        setRightWidth(initial)
-      }
-    }
-    updateLayout()
-    window.addEventListener('resize', updateLayout)
-    return () => window.removeEventListener('resize', updateLayout)
-  }, [rightWidth])
-
-  /**
-   * 连接成功边沿：disconnected/error/connecting → connected 时桌面端自动展开工作台。
-   * 只在状态跳变沿触发一次；用户随后手动收起不会被弹回（同一 connected 状态内无效果）。
-   * ref 初值按未连接处理：挂载时主机已连接（切页回来/自动重连完成）也会展开。
-   */
-  const prevStatusRef = useRef<string>('disconnected')
-  useEffect(() => {
-    const prev = prevStatusRef.current
-    prevStatusRef.current = currentStatus
-    if (prev !== 'connected' && currentStatus === 'connected' && !isMobile) {
-      setRightVisible(true)
-    }
-  }, [currentStatus, isMobile])
-
-  const handleResize = useCallback((delta: number) => {
-    setRightWidth((prev) => {
-      const containerWidth = layoutRef.current?.clientWidth || window.innerWidth
-      const minW = 320
-      const maxW = Math.floor(containerWidth * 0.6)
-      return Math.max(minW, Math.min(maxW, prev - delta))
-    })
-  }, [])
-
-  const toggleRightPanel = useCallback(() => {
-    setRightVisible((v) => {
-      const next = !v
-      if (next && rightWidth === 0) {
-        const containerWidth = layoutRef.current?.clientWidth || window.innerWidth
-        setRightWidth(Math.max(320, Math.floor(containerWidth * 0.34)))
-      }
-      return next
-    })
-  }, [rightWidth])
-
-  /** 右侧工作台连接/断开按钮。 */
-  const handleConnectAction = useCallback(async () => {
-    if (!currentHost?.id) return
-    const id = currentHost.id
-    if (currentStatus === 'connected') {
-      await disconnectHost(id)
-    } else {
-      // 未连接/异常：有缓存凭据自动重连，否则置异常态由终端区连接卡片引导输密码。
-      await reconnectHost(id)
-    }
-  }, [currentHost, currentStatus, disconnectHost, reconnectHost])
+  const hosts = useHostStore((s) => s.hosts)
 
   // 厂商目录数据 + 加载态
   const [providers, setProviders] = useState<ProviderProfile[]>([])
@@ -662,7 +384,7 @@ export default function ConversationPage() {
     },
   )
 
-  const flowRef = useRef<HTMLDivElement | null>(null)
+  const flowRef = useRef<HTMLDivElement>(null)
   /**
    * 贴底跟随标记：只有用户（或新发送）本来就停在底部附近时，新内容才自动滚到底。
    * 用户上翻看历史时绝不抢滚动；同时避免流式期间每 token 无意义的强制回流。
@@ -674,9 +396,9 @@ export default function ConversationPage() {
     const dist = el.scrollHeight - el.scrollTop - el.clientHeight
     stickToBottomRef.current = dist < 48
   }, [])
-  /** 「选择项目」入口 chip，WorkspacePicker 弹层锚定它向上展开。 */
+  /** 项目入口按钮，WorkspacePicker 弹层锚定它向上展开。 */
   const wsTriggerRef = useRef<HTMLButtonElement | null>(null)
-  /** 标记本次 URL 变更是由 startTurn 返回后回填 sessionId 触发的，跳过一次基线加载（避免空 hero settling 闪烁）。 */
+  /** 标记本次 URL 变更是由 startTurn 返回后回填 sessionId 触发的，跳过一次基线加载（避免空态闪烁）。 */
   const selfNavigatedRef = useRef(false)
   /**
    * 用户显式点了「新会话」：停留在空白态。参数 ?new=1 抹除后本 effect 会再跑一次，
@@ -755,6 +477,29 @@ export default function ConversationPage() {
       : [...messages, ...opts, ...liveMsgs]
   }, [messages, optimistic, sessionId, liveTurn])
 
+  /** 工具行里的 host_key → 主机名（查不到就退回 key 本身）。 */
+  const hostNameOf = useMemo<HostResolver>(() => (hostKey) => {
+    if (!hostKey) return null
+    const host = hosts.find(h => h.hostKey === hostKey)
+    return host ? { id: host.id ?? null, name: host.name } : { id: null, name: hostKey }
+  }, [hosts])
+
+  /** 回合模型：工具行、回执、变更账本都从这一份派生。 */
+  const turns = useMemo(
+    () => buildTurns(displayMessages, liveTurn, hostNameOf),
+    [displayMessages, liveTurn, hostNameOf],
+  )
+  const ledger = useMemo(() => ledgerOf(turns), [turns])
+
+  /** 右栏：页签 + Inspect 选中的那一行。 */
+  const [rightTab, setRightTab] = useState<RightTab>('ledger')
+  const [inspectedKey, setInspectedKey] = useState<string | null>(null)
+  const inspectedRow = useMemo(() => findRow(turns, inspectedKey), [turns, inspectedKey])
+  const handleInspect = useCallback((key: string): void => {
+    setInspectedKey(key)
+    setRightTab('detail')
+  }, [])
+
   /**
    * 待办码头数据：跨全会话可见消息回放 todo_write，取最后一次 replace 快照。
    * 历史基线 + 乐观行 + live 草稿都在 displayMessages 内，live 期间随 rAF 合流刷新。
@@ -784,7 +529,7 @@ export default function ConversationPage() {
     if (el !== null && stickToBottomRef.current) el.scrollTop = el.scrollHeight
   }, [displayMessages])
 
-  // 历史会话列表由全局 store 提供（侧栏会话树也会触发加载，store 内短路去重）。
+  // 历史会话列表由全局 store 提供（侧栏也会触发加载，store 内短路去重）。
   useEffect(() => {
     void loadSessions()
   }, [loadSessions])
@@ -796,7 +541,7 @@ export default function ConversationPage() {
    *    发出的轮有映射），刷新恢复的轮其用户行已在服务端基线则只固化助手；
    *    本挂载不重拉 GET messages（避免与 live 视图竞态/重复），真正的重挂载/刷新
    *    仍以服务端基线为准（assistant 投影仅在 turn 闭合后落旧表）。
-   * 2) running→ended 边沿刷新会话树（标题/更新时间可能已变）。
+   * 2) running→ended 边沿刷新会话列表（标题/更新时间可能已变）。
    */
   const sealedTurnsRef = useRef<Set<number>>(new Set())
   const prevLiveViewRef = useRef<LiveTurnView | null>(null)
@@ -854,10 +599,16 @@ export default function ConversationPage() {
         turnUserMapRef.current.delete(prev.turnNo)
       }
 
-      sealed.push(...prev.stepMessages.map(m => ({
+      const steps = prev.stepMessages.map(m => ({
         ...m,
         id: `sealed-${prev.turnNo}-s${m.stepNo}`,
-      })))
+      }))
+      // 回执的「用时」只在本挂载固化时记一次：基线消息没有时间戳。
+      const lastStep = steps[steps.length - 1]
+      if (lastStep !== undefined && prev.endedAt !== undefined) {
+        lastStep.turnMs = Math.max(0, prev.endedAt - prev.startedAt)
+      }
+      sealed.push(...steps)
       const note = endNoteMessage(prev)
       if (note) sealed.push(note)
       setMessages(prevMsgs => [...prevMsgs, ...sealed])
@@ -867,36 +618,16 @@ export default function ConversationPage() {
 
   /**
    * 订阅当前会话的运行时（Agent 生命周期与 HTTP 连接解耦的核心）：
-   * - 挂载/切换会话即 attach，卸载只 detach；turn 在后台继续运行，不会被中止；
-   * - 订阅挂载之后的 live 事件做终端/文件树联动（历史快照不镜像）。
+   * 挂载/切换会话即 attach，卸载只 detach；turn 在后台继续运行，不会被中止。
    */
   useEffect(() => {
     if (!sessionId) return
     attachSessionRuntime(sessionId)
-    const off = addRuntimeEventListener(sessionId, mirrorRuntimeEvent)
-    return () => {
-      off()
-      detachSessionRuntime(sessionId)
-    }
-  }, [sessionId, mirrorRuntimeEvent])
-
-  /**
-   * 挂载补刷（D7）：重新进入一个已在运行的会话时，首帧快照里若已含变更类工具结果
-   * （切走期间 AI 改了文件），补刷一次文件树。live 期间的变更由事件联动去抖处理。
-   */
-  const bootTreeRefreshedRef = useRef(false)
-  useEffect(() => {
-    bootTreeRefreshedRef.current = false
+    return () => { detachSessionRuntime(sessionId) }
   }, [sessionId])
-  useEffect(() => {
-    if (!sessionId || bootTreeRefreshedRef.current) return
-    if (!liveTurn) return
-    bootTreeRefreshedRef.current = true
-    if (liveTurn.lastMutationAt !== undefined) scheduleTreeRefresh()
-  }, [sessionId, liveTurn, scheduleTreeRefresh])
 
   // URL sessionId 变化时加载该会话的历史消息（基线）；无 sessionId 则清空（新会话）。
-  // 自导航（startTurn 返回回填 ID）时跳过：新会话基线必为空，避免 composer settling 闪烁；
+  // 自导航（startTurn 返回回填 ID）时跳过：新会话基线必为空，避免空态闪烁；
   // live 草稿与乐观用户行不受基线影响，无需「防止覆盖流式内容」。
   useEffect(() => {
     if (selfNavigatedRef.current) {
@@ -1029,6 +760,7 @@ export default function ConversationPage() {
     setDraft('')
     // 主动发送强制贴底：即使用户之前上翻看过历史，新轮也要跟到最新内容。
     stickToBottomRef.current = true
+    setFailedStart(null)
     setStartingTurn(true)
 
     void (async () => {
@@ -1054,6 +786,7 @@ export default function ConversationPage() {
       } catch (e: any) {
         // 启动失败：回滚乐观行，展示后端错误（409 会话忙/422 模型未配置/503 执行池满等）。
         antdMessage.error(e?.message ? String(e.message) : '启动失败，请重试')
+        setFailedStart({ sessionId, at: Date.now() })
         setOptimistic(prev => prev.filter(o => o.id !== userMsg.id))
       } finally {
         setStartingTurn(false)
@@ -1074,6 +807,10 @@ export default function ConversationPage() {
   }, [])
   const handleResumeTurn = useCallback((): void => {
     sendRef.current({ text: '已连接，请继续刚才的任务', attachments: [], fileTags: [] })
+  }, [])
+  /** 变更账本的「还原」：把还原指令作为一条新请求发给 AI（同样要走审批）。 */
+  const handleUndo = useCallback((text: string): void => {
+    sendRef.current({ text, attachments: [], fileTags: [] })
   }, [])
 
   /**
@@ -1117,29 +854,24 @@ export default function ConversationPage() {
     })
   }, [sessionId])
 
-  /**
-   * 工具卡/产物卡里的远程路径点击：切到文件 Tab，在右侧文件树中定位
-   * （跳父目录 + 高亮该行；文件双击即可进编辑器）。面板隐藏时先展开再补定位。
-   */
-  const openPath = useCallback((path: string): void => {
-    setWbTab('files')
-    if (!rightVisible) {
-      pendingRevealRef.current = path
-      setRightVisible(true)
-      return
-    }
-    const ok = fileTreeRef.current?.revealFile(path)
-    if (!ok) antdMessage.warning('请先在右侧连接对应主机，再定位远程文件')
-  }, [rightVisible])
+  /** 顶栏主机名 → 这台主机的详情；没有任务主机时打开主机选择。 */
+  const openHost = useCallback((): void => {
+    if (currentHost) navigate(`/hosts/${currentHost.id}`)
+    else openHostConnections()
+  }, [currentHost, navigate])
 
-  // 空态 = 无历史基线、无乐观用户行、无 live 草稿（发送瞬间即离开 hero）。
+  // 空态 = 无历史基线、无乐观用户行、无 live 草稿（发送瞬间即离开空态）。
   const empty = displayMessages.length === 0
+  const conversationTitle = sessionId
+    ? sessions.find(session => session.id === sessionId)?.title?.trim() || displayMessages.find(message => message.role === 'user')?.text.trim()
+    : undefined
+  const modelLabel = groups.find(g => g.id === current.provider)?.models.find(m => m.id === current.model)?.name
+    ?? current.model
 
   /**
-   * 当前等待用户处理的交互（dsh composer 接管链 conversation.composer）：单一真值来自 live 投影。
-   * 存在期间底部 composer 座由审批/提问浮卡整体接管；卡片组件自行调用 resolve API，
-   * interaction/resolved 事件清掉 active，InputBar 回来；本轮异常闭合时未处理的交互
-   * 在时间线置灰保留（投影器已把 resolved/resolvedAnswer 写进内联卡 data）。
+   * 当前等待用户处理的交互：单一真值来自 live 投影。
+   * 存在期间输入座由审批/提问卡整体接管；卡片组件自行调用 resolve API，
+   * interaction/resolved 事件清掉 active，输入框回来。
    */
   const activeInteraction = useMemo<
     | { id: string; kind: 'confirm'; data: ConfirmationCardData }
@@ -1154,29 +886,39 @@ export default function ConversationPage() {
       : { id: a.interactionId, kind: 'ask', data: a.data as AskCardData }
   }, [liveTurn])
 
-  // 模型座在 providers 仍在拉取时灰化不可点，避免用户点空导致 undefined 选择。
+  // 模型列表加载期间暂不可选。
   const modelSelectDimmed = providersLoading
 
   /**
    * 输入框插槽用 useMemo 钉住引用：InputBar 是 memo 组件，
    * 内联新建的元素对象每帧引用都不同，会击穿 memo 让整条输入栏随流式重渲染。
-   * 执行模式：dsh 风格盾牌下拉（只读 / 写操作确认 / 全部确认）+ 模型座，挂在右下工具槽。
+   * 右下工具槽：任务主机（点击切换）+ 权限模式 + 模型。
    */
   const composerTrailing = useMemo(
     () => (
       <div className="conv-trailing" style={{ opacity: modelSelectDimmed ? 0.6 : 1, pointerEvents: modelSelectDimmed ? 'none' : 'auto' }}>
+        <button
+          type="button"
+          className="ag-chip"
+          title="切换任务主机"
+          onMouseDown={(e) => { e.preventDefault() }}
+          onClick={() => openHostConnections(currentHost?.id)}
+        >
+          <Server size={13} strokeWidth={1.6} aria-hidden="true" />
+          <span>{currentHost?.name ?? '未指定主机'}</span>
+        </button>
         <PermissionModeSelect value={activeMode} onChange={setMode}
           disabled={modelSelectDimmed || modeLoading || running || startingTurn}
           disabledReason={running || startingTurn ? '任务运行期间不能切换权限模式；请先停止任务' : undefined} />
         <ModelSelect groups={groups} current={current} select={selectModel} />
       </div>
     ),
-    [modelSelectDimmed, modeLoading, running, startingTurn, activeMode, groups, current, selectModel],
+    [modelSelectDimmed, modeLoading, running, startingTurn, activeMode, groups, current, selectModel, currentHost],
   )
 
   /**
-   * 左下工具槽：部署模式火箭钮 + 绑定项目后的迷你入口（大胶囊此时坍缩为这个 28px 图标，
-   * 点击仍可打开选择器切换/解绑）。useMemo 钉引用，避免击穿 InputBar memo。
+   * 左下工具槽：部署模式火箭钮 + 项目入口（选择 / 切换 / 解绑）。useMemo 钉引用，
+   * 避免击穿 InputBar memo。
    */
   const composerTools = useMemo(
     () => (
@@ -1192,324 +934,142 @@ export default function ConversationPage() {
         >
           <DeployRocketIcon size={14} />
         </button>
-        {workspace && (
-          <button
-            ref={wsTriggerRef}
-            type="button"
-            className={`wp-mini${pickerOpen ? ' is-open' : ''}`}
-            aria-haspopup="menu"
-            aria-expanded={pickerOpen}
-            title={`项目：${workspace.canonical_path}（点击切换或解绑）`}
-            onMouseDown={(e) => { e.preventDefault() }}
-            onClick={() => setPickerOpen(true)}
-          >
-            <FolderOpen size={15} strokeWidth={1.8} />
-          </button>
-        )}
+        <button
+          ref={wsTriggerRef}
+          type="button"
+          className={`wp-mini${pickerOpen ? ' is-open' : ''}`}
+          aria-haspopup="menu"
+          aria-expanded={pickerOpen}
+          title={workspace ? `项目：${workspace.canonical_path}（点击切换或解绑）` : '选择项目（一键部署）'}
+          onMouseDown={(e) => { e.preventDefault() }}
+          onClick={() => setPickerOpen(true)}
+        >
+          {workspace
+            ? <FolderOpen size={15} strokeWidth={1.8} />
+            : <Folder size={15} strokeWidth={1.8} />}
+        </button>
       </>
     ),
     [deployMode, deployRunning, workspace, pickerOpen, toggleDeployMode],
   )
 
-  return (
-    <div className="conv-root">
-      <div className="conv-main">
-        {/* 顶部条：终端/文件面板开关。
-            主机/会话身份与会话操作（删除等）全部收敛到左侧会话树。 */}
-        <div className="conv-topbar">
-          {!rightVisible && !isMobile && (
+  /** 输入座上方的随动条：部署模式条 / 一键部署建议 / 部署阶段卡 / 待办码头 / 空态任务起点。 */
+  const aboveSeat = activeInteraction !== null || (restoring && empty) ? null : (
+    <>
+      {deployMode && workspace ? (
+        <div className="dmb-row">
+          <div className="dmb-bar">
+            <span className="dmb-icon" aria-hidden><Rocket size={13} /></span>
+            <span className="dmb-name">部署模式</span>
+            <span className="dmb-project" title={workspace.canonical_path}>· {workspace.title}</span>
             <button
               type="button"
-              className="dsh-icon-btn"
-              title="打开终端/文件面板"
-              onClick={toggleRightPanel}
+              className="dmb-exit"
+              aria-label="退出部署模式"
+              title="退出部署模式"
+              onClick={() => setDeployMode(false)}
             >
-              <FxNavIcon cls="pn-ico pn-open-r">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                  <rect width="18" height="18" x="3" y="3" rx="2" />
-                  <path className="pn-rail" d="M15 3v18" />
-                  <path className="pn-chv" d="m10 15-3-3 3-3" />
-                </svg>
-              </FxNavIcon>
+              <X size={12} strokeWidth={2.2} />
             </button>
-          )}
-        </div>
-
-        {/* 左右分栏工作台（对齐 v1）：左 AI 对话 + 右 终端/文件 Tab */}
-        <div ref={layoutRef} className={`wb-layout ${rightVisible ? '' : 'wb-layout-right-hidden'}`}>
-          {/* 左：AI 对话。dsh 机制：输入框单实例常驻滚动容器——
-              hero（空会话）时与标题同栈整体垂直居中；首条消息后 sticky 落底。 */}
-          <div className="wb-ai-area" data-phase={restoring ? 'settling' : empty ? 'hero' : 'active'}>
-            <div className="conv-flow" ref={flowRef} onScroll={handleFlowScroll}>
-              {!empty && (
-                <div className="msg-flow">
-                  {displayMessages.map(m => (
-                    m.role === 'user'
-                      ? <UserMessage key={m.id} text={m.text} time={m.time} attachments={m.attachments} fileTags={m.fileTags} />
-                      : <AssistantMessage
-                        key={m.id}
-                        {...m}
-                        openPath={openPath}
-                        canResumeTurn={!running}
-                        onResumeTurn={handleResumeTurn}
-                      />
-                  ))}
-                  {/* 对话流最后一行：整轮 Working 总指示（dsh TurnStatus，所有消息之后、输入框之前）。
-                      startTime 锚定 turn/start 时间戳；冷恢复一个运行中的 turn 同样能正确计时。 */}
-                  {running && <DeepDivingRow startTime={liveTurn?.startedAt ?? null} />}
-                </div>
-              )}
-
-              <div className="conv-composer-seat">
-                {/* 空态 hero：品牌标 + 价值主张 + 场景入口，与输入卡同栈居中 */}
-                {empty && (
-                  <>
-                    <div className="conv-heroGlow" aria-hidden="true" />
-                    <div className="conv-hero-head">
-                      <HeroBrand />
-                      <h2 className="conv-heroTitle">Aye</h2>
-                      <p className="conv-heroSub">连接主机，用一句话完成巡检、排障与部署</p>
-                      <div className="conv-heroChips">
-                        {HERO_SCENES.map(({ label, icon: Icon }) => (
-                          <button
-                            key={label}
-                            type="button"
-                            className="conv-heroChip"
-                            onClick={() => send({ text: label, attachments: [], fileTags: [] })}
-                          >
-                            <Icon className="conv-heroChipIcon" style={{ fontSize: 13 }} aria-hidden />
-                            {label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </>
-                )}
-
-                {/* composer 接管（dsh conversation.composer 链）：等待审批/提问期间
-                    浮卡整体替换 HostConnectBar + InputBar，决议后输入框回来。 */}
-                {activeInteraction === null ? (
-                  <>
-                    {/* 项目入口三态：
-                        ① 部署模式中 → 模式条（火箭 · 项目名 · 退出）；
-                        ② 已绑定项目 → 大胶囊消失，坍缩为输入框左下的迷你文件夹图标；
-                           刚选中项目时额外给一条一次性「一键部署」建议（B 方案）；
-                        ③ 未绑定项目 → 保留浅灰大胶囊引导选择。
-                        行座与 HostConnectBar / 输入卡共用 736 居中列。 */}
-                    {deployMode && workspace ? (
-                      <div className="dmb-row">
-                        <div className="dmb-bar">
-                          <span className="dmb-icon" aria-hidden><Rocket size={13} /></span>
-                          <span className="dmb-name">部署模式</span>
-                          <span className="dmb-project" title={workspace.canonical_path}>· {workspace.title}</span>
-                          <button
-                            type="button"
-                            className="dmb-exit"
-                            aria-label="退出部署模式"
-                            title="退出部署模式"
-                            onClick={() => setDeployMode(false)}
-                          >
-                            <X size={12} strokeWidth={2.2} />
-                          </button>
-                        </div>
-                      </div>
-                    ) : !deployMode && workspace && deployHint ? (
-                      <div className="dph-row">
-                        <div className="dph-bar">
-                          <button
-                            type="button"
-                            className="dph-go"
-                            onClick={startQuickDeploy}
-                            title={`按标准 7 阶段流水线部署 ${workspace.title}`}
-                          >
-                            <Rocket size={12} />
-                            一键部署 {workspace.title} →
-                          </button>
-                          <button
-                            type="button"
-                            className="dph-close"
-                            aria-label="关闭建议"
-                            title="关闭（之后可用火箭钮或输入 /部署 进入部署模式）"
-                            onClick={() => setDeployHint(false)}
-                          >
-                            <X size={12} strokeWidth={2.2} />
-                          </button>
-                        </div>
-                      </div>
-                    ) : !workspace && (
-                      <div className="wp-triggerRow">
-                        <button
-                          ref={wsTriggerRef}
-                          type="button"
-                          className={`wp-trigger${pickerOpen ? ' is-open' : ''}`}
-                          onClick={() => setPickerOpen(true)}
-                          aria-haspopup="menu"
-                          aria-expanded={pickerOpen}
-                          title="选择项目（一键部署）"
-                        >
-                          <Folder size={16} strokeWidth={1.8} className="wp-triggerFolder" />
-                          <span className="wp-triggerLabel">选择项目</span>
-                          <ChevronDown size={12} strokeWidth={1.8} className={`wp-triggerChevron${pickerOpen ? ' is-open' : ''}`} />
-                        </button>
-                      </div>
-                    )}
-
-                    {/* 部署阶段卡：回放 deploy_stage 事件的固定 7 阶段，全会话唯一实例。 */}
-                    <DeployDock key={`deploy-${sessionId ?? 'new'}`} stages={standingDeploy} />
-
-                    {/* 待办码头：位于项目/部署入口下方、输入卡上方，全会话唯一实例；
-                        全部完成后自动收口为可点开的极简摘要。key 绑会话：切会话折叠态重建。 */}
-                    <TodoDock key={sessionId ?? 'new'} items={standingTodo} />
-
-                    {/* 主机未连接/未配置预警条：发送前先引导，避免 AI 跑进 Think 才发现不可执行（C 方案）。 */}
-                    <HostConnectBar />
-
-                    {/* 底部：输入条，左下为部署/项目工具槽，右下执行模式切换器 + 模型座 */}
-                    <InputBar
-                      variant={empty ? 'hero' : 'composer'}
-                      placeholder={empty ? '描述你想执行的运维任务…（输入 /部署 可进入一键部署模式）' : undefined}
-                      value={draft}
-                      onChange={setDraft}
-                      onSubmit={handleSubmit}
-                      onStop={stop}
-                      running={running}
-                      disabled={startingTurn || modeLoading}
-                      tools={composerTools}
-                      trailing={composerTrailing}
-                    />
-                  </>
-                ) : activeInteraction.kind === 'confirm' ? (
-                  <ComposerApprovalCard
-                    key={activeInteraction.id}
-                    data={activeInteraction.data}
-                    allowRemember={activeMode === 'write_confirm'}
-                    onSettled={() => { /* API 已由卡片调用；接管解除以 interaction/resolved 事件为准 */ }}
-                  />
-                ) : (
-                  <ComposerQuestionCard
-                    key={activeInteraction.id}
-                    data={activeInteraction.data}
-                    onSettled={() => { /* 同上：作答 API 已由卡片调用 */ }}
-                  />
-                )}
-              </div>
-            </div>
           </div>
-
-          {/* 右：终端/文件面板 */}
-          {rightVisible && (
-            <>
-              <PanelResizer direction="vertical" onResize={handleResize} />
-              <div className="wb-right-area" style={{ flex: `0 0 ${rightWidth}px` }}>
-                <div className="wb-toolbar">
-                  <div className="wb-toolbar-left">
-                    <button
-                      type="button"
-                      className={`wb-tab-btn ${wbTab === 'terminal' ? 'active' : ''}`}
-                      onClick={() => setWbTab('terminal')}
-                    >
-                      <SquareTerminal /> 终端
-                    </button>
-                    <button
-                      type="button"
-                      className={`wb-tab-btn ${wbTab === 'files' ? 'active' : ''}`}
-                      onClick={() => setWbTab('files')}
-                    >
-                      <Folder /> 文件
-                    </button>
-                  </div>
-
-                  <div className="wb-toolbar-center">
-                    {wbTab === 'terminal' && (
-                      <>
-                        <Tooltip title="减小字号">
-                          <button className="wb-font-btn" onClick={() => terminalPanelRef.current?.decreaseFontSize()}>
-                            <span className="wb-font-a wb-font-a-sm">A</span>
-                          </button>
-                        </Tooltip>
-                        <Tooltip title="增大字号">
-                          <button className="wb-font-btn" onClick={() => terminalPanelRef.current?.increaseFontSize()}>
-                            <span className="wb-font-a wb-font-a-lg">A</span>
-                          </button>
-                        </Tooltip>
-                      </>
-                    )}
-                    {wbTab === 'files' && (
-                      <>
-                        <Tooltip title="返回根目录">
-                          <button className="wb-icon-btn" onClick={() => fileTreeRef.current?.goHome()}><Home /></button>
-                        </Tooltip>
-                        <Tooltip title="上级目录">
-                          <button className="wb-icon-btn" onClick={() => fileTreeRef.current?.goUp()}><ArrowUp /></button>
-                        </Tooltip>
-                        <Tooltip title="刷新">
-                          <button className="wb-icon-btn" onClick={() => fileTreeRef.current?.refresh()}><RotateCw /></button>
-                        </Tooltip>
-                        <Tooltip title="上传文件">
-                          <button className="wb-icon-btn" onClick={() => fileTreeRef.current?.upload()}><Upload /></button>
-                        </Tooltip>
-                        <Tooltip title="上传文件夹（保留目录结构）">
-                          <button className="wb-icon-btn" onClick={() => fileTreeRef.current?.uploadFolder()}>
-                            <FolderUp />
-                          </button>
-                        </Tooltip>
-                        <Tooltip title="选择本地工作区打包上传">
-                          <button className="wb-icon-btn" onClick={() => fileTreeRef.current?.archiveUpload()}>
-                            <FileArchive />
-                          </button>
-                        </Tooltip>
-                        <Tooltip title="新建文件夹">
-                          <button className="wb-icon-btn" onClick={() => fileTreeRef.current?.mkdirHere()}>
-                            <FolderPlus />
-                          </button>
-                        </Tooltip>
-                      </>
-                    )}
-                  </div>
-
-                  <div className="wb-toolbar-right">
-                    <Tooltip title="隐藏终端/文件面板">
-                      <button type="button" className="wb-icon-btn" onClick={toggleRightPanel}>
-                        <FxNavIcon cls="pn-ico pn-close-r">
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                            <rect width="18" height="18" x="3" y="3" rx="2" />
-                            <path className="pn-rail" d="M15 3v18" />
-                            <path className="pn-chv" d="m8 9 3 3-3 3" />
-                          </svg>
-                        </FxNavIcon>
-                      </button>
-                    </Tooltip>
-                    <Tooltip title="操作日志">
-                      <button type="button" className="wb-icon-btn" onClick={() => navigate('/observability/logs')}>
-                        <FileText />
-                      </button>
-                    </Tooltip>
-                    <Tooltip title={currentStatus === 'connected' ? '断开连接' : currentStatus === 'error' ? '重新连接' : '连接服务器'}>
-                      <button
-                        type="button"
-                        className={`wb-icon-btn wb-conn-btn ${currentStatus === 'connected' ? 'connected' : ''}`}
-                        onClick={handleConnectAction}
-                      >
-                        <Power />
-                      </button>
-                    </Tooltip>
-                  </div>
-                </div>
-
-                <div className="wb-tab-content">
-                  <div className={`wb-tab-pane ${wbTab === 'terminal' ? 'active' : ''}`}>
-                    <SshTerminalPanel ref={terminalPanelRef} hideHeader />
-                  </div>
-                  <div className={`wb-tab-pane ${wbTab === 'files' ? 'active' : ''}`}>
-                    <ServerFileTree ref={fileTreeRef} hideHeader />
-                  </div>
-                </div>
-                <UploadManager />
-              </div>
-            </>
-          )}
         </div>
-      </div>
+      ) : !deployMode && workspace && deployHint ? (
+        <div className="dph-row">
+          <div className="dph-bar">
+            <button
+              type="button"
+              className="dph-go"
+              onClick={startQuickDeploy}
+              title={`按标准 7 阶段流水线部署 ${workspace.title}`}
+            >
+              <Rocket size={12} />
+              一键部署 {workspace.title} →
+            </button>
+            <button
+              type="button"
+              className="dph-close"
+              aria-label="关闭建议"
+              title="关闭（之后可用火箭钮或输入 /部署 进入部署模式）"
+              onClick={() => setDeployHint(false)}
+            >
+              <X size={12} strokeWidth={2.2} />
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {/* 部署阶段卡：回放 deploy_stage 事件的固定 7 阶段，全会话唯一实例。 */}
+      <DeployDock key={`deploy-${sessionId ?? 'new'}`} stages={standingDeploy} />
+
+      {/* 待办码头：全会话唯一实例；全部完成后自动收口为可点开的极简摘要。key 绑会话：切会话折叠态重建。 */}
+      <TodoDock key={sessionId ?? 'new'} items={standingTodo} />
+
+      {empty && <OrbitTaskStarters onChoose={draftTask} />}
+    </>
+  )
+
+  /** 输入座：等待审批/提问期间由卡片整体接管，否则是常驻的胶囊输入框。 */
+  const seat = restoring && empty ? null : activeInteraction === null ? (
+    <InputBar
+      ref={composerRef}
+      placeholder={running ? '它在执行，可以补充要求…' : empty ? '描述你要完成的任务…' : '给它一个任务…'}
+      value={draft}
+      onChange={setDraft}
+      onSubmit={handleSubmit}
+      onStop={stop}
+      running={running}
+      disabled={startingTurn || modeLoading}
+      tools={composerTools}
+      trailing={composerTrailing}
+    />
+  ) : activeInteraction.kind === 'confirm' ? (
+    <ComposerApprovalCard
+      key={activeInteraction.id}
+      data={activeInteraction.data}
+      allowRemember={activeMode === 'write_confirm'}
+      modeLabel={MODE_LABELS[activeMode]}
+      targetHostKey={liveTurn?.activeInteraction?.callKey
+        ? liveTurn.toolsByKey[liveTurn.activeInteraction.callKey]?.hostKey : undefined}
+      onSettled={() => { /* API 已由卡片调用；接管解除以 interaction/resolved 事件为准 */ }}
+    />
+  ) : (
+    <ComposerQuestionCard
+      key={activeInteraction.id}
+      data={activeInteraction.data}
+      onSettled={() => { /* 同上：作答 API 已由卡片调用 */ }}
+    />
+  )
+
+  return (
+    <>
+      <ChatView
+        title={conversationTitle || (empty ? '新会话' : '当前会话')}
+        hostName={currentHost?.name ?? null}
+        onOpenHost={openHost}
+        modeLabel={MODE_LABELS[activeMode]}
+        modelLabel={modelLabel}
+        changes={ledger.length}
+        character={characterState}
+        stateWord={stateWord}
+        turns={turns}
+        inspectedKey={inspectedKey}
+        inspectedRow={inspectedRow}
+        onInspect={handleInspect}
+        rightTab={rightTab}
+        onRightTab={setRightTab}
+        ledger={ledger}
+        onUndo={handleUndo}
+        canUndo={!running && !startingTurn}
+        canResume={!running}
+        onResume={handleResumeTurn}
+        flowRef={flowRef}
+        onFlowScroll={handleFlowScroll}
+        restoring={restoring}
+        empty={empty}
+        welcome={<OrbitWelcome />}
+        aboveSeat={aboveSeat}
+        seat={seat}
+      />
 
       <WorkspacePicker
         open={pickerOpen}
@@ -1524,6 +1084,6 @@ export default function ConversationPage() {
           setDeployHint(ws !== null)
         }}
       />
-    </div>
+    </>
   )
 }

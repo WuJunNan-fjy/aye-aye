@@ -52,8 +52,11 @@ function resolveServerJar(): string {
   if (existsSync(prodJar)) return prodJar
 
   // 开发模式：Maven 产物 apps/aye-server/target/aye-server-*.jar（排除 repackage 的 .original）
+  // __dirname = <repo>/apps/aye-desktop/out/main，回到仓库根需 4 个 ..
   const candidateDirs = [
-    join(__dirname, '..', '..', '..', 'apps', 'aye-server', 'target'),
+    join(__dirname, '..', '..', '..', '..', 'apps', 'aye-server', 'target'),
+    join(app.getAppPath(), '..', '..', 'apps', 'aye-server', 'target'),
+    join(process.cwd(), '..', '..', 'apps', 'aye-server', 'target'),
     join(process.cwd(), 'apps', 'aye-server', 'target'),
   ]
   for (const dir of candidateDirs) {

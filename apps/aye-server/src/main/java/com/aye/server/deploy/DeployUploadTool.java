@@ -81,6 +81,17 @@ public final class DeployUploadTool implements Tool {
     }
 
     @Override
+    public String resolveImpactText(JsonNode input) {
+        String localPath = input.path("localPath").asText("");
+        String remoteDir = input.path("remoteDir").asText("").replace('\\', '/');
+        if (localPath.isBlank() || remoteDir.isBlank()) return null;
+        String filename = input.path("filename").asText("");
+        if (filename.isBlank()) filename = localPath.replaceAll("^.*[\\\\/]", "");
+        return "把本机文件 " + localPath + " 上传到 " + remoteDir.replaceAll("/+$", "") + "/" + filename
+                + "，同名文件会被覆盖";
+    }
+
+    @Override
     public Object execute(JsonNode input, ToolContext ctx) throws Exception {
         String rawLocal = input.path("localPath").asText("");
         String hostKey = input.path("host_key").asText("");

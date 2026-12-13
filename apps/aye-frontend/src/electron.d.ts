@@ -35,6 +35,10 @@ export interface ElectronUpdateState {
 }
 
 interface ElectronAPI {
+  minimizeWindow: () => void
+  maximizeWindow: () => void
+  closeWindow: () => void
+  isWindowMaximized: () => Promise<boolean>
   getBackendInfo: () => Promise<{ port: number; token: string }>
   getBackendState?: () => Promise<ElectronBackendState>
   onBackendState?: (cb: (s: ElectronBackendState) => void) => () => void

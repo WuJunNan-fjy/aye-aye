@@ -41,6 +41,16 @@ SOFTWARE.
 
 维护者已确认 DeepWork 为其自有项目。aye-ai-core 中与 DeepWork 对应的注释用于说明自有实现的演进关系。
 
+## Aora Bot
+
+- Circle（球球）、Mochi（糯糯）及其矢量渲染、表情和动画代码源自 [Aora Bot](https://github.com/sam70361/aora-bot)，Copyright (c) 2026 sam70361。
+- 适用 Aora Bot License 1.1。完整文本在源码的 `apps/aye-frontend/src/components/ai-character/LICENSE.aora-bot`，安装包内为 `resources/LICENSE.aora-bot`。
+- 提交、文件及变更记录见 `docs/ui-redesign/THIRD_PARTY_SOURCES.md`。
+
+## Motion Icons V7
+
+导航和工作区中的部分动态 SVG 来自用户提供的 Motion Icons V7 HTML。用户确认了图形和动画可随本项目使用及发行。具体映射和改动见 `docs/ui-redesign/THIRD_PARTY_SOURCES.md`。
+
 ## 依赖及分发资源
 
 Maven、npm 与 pnpm 依赖保留各自许可。上述声明不是完整的传递依赖清单，也不能替代安装包中的第三方许可文件。

@@ -20,8 +20,10 @@ import {
   MessageSquare,
   Radio,
   Pause,
+  ChevronRight,
 } from 'lucide-react'
-import { Drawer, Popover } from 'antd'
+import { Popover } from 'antd'
+import { ObservInspector } from '@/components/layout/ObservInspector'
 import obsApi, {
   type ActivityRow,
   type ActivityStats,
@@ -30,7 +32,9 @@ import obsApi, {
 } from '@/api/observabilityApi'
 import { getToolLabel, getToolColor } from '@/api/auditApi'
 import hostApi from '@/api/hostApi'
+import { PaneState } from '@/components/layout/PaneState'
 import '@/styles/observability.css'
+import '@/styles/observability-workspace.css'
 
 const PAGE_SIZE = 50
 /** 操作流自动刷新间隔（ms）。运行中的任务可看到状态实时闭合。 */
@@ -140,11 +144,15 @@ export default function LogsPage() {
   const [rows, setRows] = useState<ActivityRow[]>([])
   const [total, setTotal] = useState(0)
   const [stats, setStats] = useState<ActivityStats | null>(null)
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
+  const loadSequence = useRef(0)
+  const listTrigger = useRef<HTMLButtonElement | null>(null)
   const [selected, setSelected] = useState<ActivityRow | null>(null)
 
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
+  const [searchDraft, setSearchDraft] = useState('')
   const [status, setStatus] = useState('')
   const [toolName, setToolName] = useState('')
   const [approval, setApproval] = useState('')
@@ -156,7 +164,11 @@ export default function LogsPage() {
 
   const [toolOptions, setToolOptions] = useState<string[]>([])
   const [hosts, setHosts] = useState<{ id: number; name: string }[]>([])
-  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => {
+    if (searchDraft === search) return
+    const timer = setTimeout(() => { setSearch(searchDraft); setPage(1) }, 250)
+    return () => clearTimeout(timer)
+  }, [searchDraft, search])
 
   useEffect(() => {
     obsApi.activity({ limit: 1 }).then((r) => setToolOptions(r.tools ?? [])).catch(() => {})
@@ -164,6 +176,7 @@ export default function LogsPage() {
   }, [])
 
   const load = useCallback(async (p: number) => {
+    const sequence = ++loadSequence.current
     setLoading(true)
     try {
       const params: Record<string, any> = {
@@ -179,16 +192,18 @@ export default function LogsPage() {
       if (endDate) params.endMs = dayEndMs(endDate)
 
       const result = await obsApi.activity(params)
+      if (sequence !== loadSequence.current) return
+      setLoadError('')
       setRows(result.rows)
       setTotal(result.total)
       setStats(result.stats)
       setToolOptions(result.tools ?? [])
-      // 详情抽屉开着时，用最新数据同步同一 callId（状态可能刚刚闭合）
-      setSelected((prev) => prev ? (result.rows.find((l) => l.callId === prev.callId) ?? prev) : null)
+      // 详情打开时，用最新数据同步同一 callId（状态可能刚刚闭合）
+      setSelected((prev) => prev ? (result.rows.find((l) => l.callId === prev.callId && l.sessionId === prev.sessionId) ?? prev) : null)
     } catch (e) {
-      console.error('Failed to load activity:', e)
+      if (sequence === loadSequence.current) setLoadError(e instanceof Error ? e.message : '请稍后重试')
     } finally {
-      setLoading(false)
+      if (sequence === loadSequence.current) setLoading(false)
     }
   }, [search, toolName, status, approval, hostId, startDate, endDate])
 
@@ -203,17 +218,16 @@ export default function LogsPage() {
     return () => clearInterval(timer)
   }, [autoRefresh, load, page])
 
-  const onSearchChange = (v: string) => {
-    setSearch(v)
-    if (searchTimer.current) clearTimeout(searchTimer.current)
-    searchTimer.current = setTimeout(() => setPage(1), 400)
-  }
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+  const closeInspector = () => {
+    setSelected(null)
+    requestAnimationFrame(() => listTrigger.current?.focus())
+  }
   const successRate = useMemo(
     () => (stats && stats.total > 0
       ? ((stats.success / stats.total) * 100).toFixed(1)
-      : '0.0'),
+      : null),
     [stats],
   )
 
@@ -270,8 +284,8 @@ export default function LogsPage() {
       {/* 指标带 */}
       <div className="logs-metrics">
         <span className="logs-metric"><b>{stats?.total.toLocaleString() ?? '-'}</b> 总操作</span>
-        <span className="logs-metric ok"><b>{successRate}%</b> 成功率</span>
-        <span className="logs-metric danger"><b>{((stats?.failed ?? 0) + (stats?.interrupted ?? 0)).toLocaleString()}</b> 失败/中断</span>
+        <span className="logs-metric ok"><b>{successRate === null ? "—" : successRate + "%"}</b> 成功率</span>
+        <span className="logs-metric danger"><b>{stats ? (stats.failed + stats.interrupted).toLocaleString() : "—"}</b> 未成功</span>
         <span className="logs-metric"><b className={stats && stats.running > 0 ? 'obs-live-num' : ''}>{stats?.running.toLocaleString() ?? '-'}</b> 运行中</span>
         <span className="logs-metric"><b>{stats?.today.toLocaleString() ?? '-'}</b> 今日</span>
         <button
@@ -291,11 +305,12 @@ export default function LogsPage() {
           <input
             className="dsh-input"
             placeholder="搜索命令 / 参数 / 输出 / 会话标题"
-            value={search}
-            onChange={(e) => onSearchChange(e.target.value)}
+            aria-label="搜索操作日志"
+            value={searchDraft}
+            onChange={(e) => setSearchDraft(e.target.value)}
           />
         </div>
-        <select className="logs-select" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }}>
+        <select className="logs-select" aria-label="操作状态" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }}>
           <option value="">全部状态</option>
           {Object.entries(STATUS_META).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
         </select>
@@ -319,172 +334,137 @@ export default function LogsPage() {
       {/* 生效中的高级筛选 chip */}
       {advCount > 0 && (
         <div className="logs-chips">
-          {toolName && <span className="logs-chip">{getToolLabel(toolName)} <X onClick={() => { setToolName(''); setPage(1) }} /></span>}
-          {approval && <span className="logs-chip">{APPROVAL_META[approval as ActivityApproval]?.label ?? approval} <X onClick={() => { setApproval(''); setPage(1) }} /></span>}
-          {hostId !== undefined && <span className="logs-chip">{hosts.find((h) => h.id === hostId)?.name ?? `主机#${hostId}`} <X onClick={() => { setHostId(undefined); setPage(1) }} /></span>}
-          {startDate && <span className="logs-chip">起 {startDate} <X onClick={() => { setStartDate(''); setPage(1) }} /></span>}
-          {endDate && <span className="logs-chip">止 {endDate} <X onClick={() => { setEndDate(''); setPage(1) }} /></span>}
+          {toolName && <button type="button" className="logs-chip" onClick={() => { setToolName(''); setPage(1) }} title="移除此筛选">{getToolLabel(toolName)} <X size={12} /></button>}
+          {approval && <button type="button" className="logs-chip" onClick={() => { setApproval(''); setPage(1) }} title="移除此筛选">{APPROVAL_META[approval as ActivityApproval]?.label ?? approval} <X size={12} /></button>}
+          {hostId !== undefined && <button type="button" className="logs-chip" onClick={() => { setHostId(undefined); setPage(1) }} title="移除此筛选">{hosts.find((h) => h.id === hostId)?.name ?? `主机#${hostId}`} <X size={12} /></button>}
+          {startDate && <button type="button" className="logs-chip" onClick={() => { setStartDate(''); setPage(1) }} title="移除此筛选">起 {startDate} <X size={12} /></button>}
+          {endDate && <button type="button" className="logs-chip" onClick={() => { setEndDate(''); setPage(1) }} title="移除此筛选">止 {endDate} <X size={12} /></button>}
         </div>
       )}
 
       {/* 列表 */}
-      <div className="logs-body-v2">
-        <div className="logs-list-head">
-          <span>共 {total.toLocaleString()} 条操作 · 事件流水（最近 6000 个工具事件窗口）</span>
-          {loading && <span className="logs-loading-hint">加载中…</span>}
-        </div>
-        <div className="logs-list">
-          {loading && rows.length === 0 && <div className="logs-empty">加载中…</div>}
-          {!loading && rows.length === 0 && (
-            <div className="logs-empty">
-              <div className="logs-empty-icon"><FileSearch /></div>
-              <div>暂无操作记录</div>
-              <div className="logs-empty-hint">AI 执行的服务器操作会实时留痕在这里</div>
-            </div>
-          )}
-          {rows.map((log) => {
-            const st = STATUS_META[log.status] ?? { label: log.status, tone: 'neutral' as Tone }
-            const ap = APPROVAL_META[log.approval] ?? { label: log.approval, tone: 'neutral' as Tone }
-            const live = log.status === 'running'
-            return (
-              <div
-                key={log.callId}
-                className={`logs-row obs-row ${selected?.callId === log.callId ? 'selected' : ''} ${live ? 'is-live' : ''}`}
-                onClick={() => setSelected(log)}
-              >
-                <span className="logs-row-icon" style={{ color: getToolColor(log.toolName) }}>
-                  {toolIcon(log.toolName)}
-                </span>
-                <div className="logs-row-main">
-                  <div className="logs-row-top">
-                    <span className="logs-time">{formatClock(log.tsMs)}</span>
-                    <span className="logs-tool">{getToolLabel(log.toolName)}</span>
-                    {log.hostName
-                      ? <span className="logs-host">{log.hostName}</span>
-                      : log.hostId != null && <span className="logs-host">主机#{log.hostId}</span>}
-                    {log.mode && <span className="logs-mode">{modeLabel(log.mode)}</span>}
-                    <span
-                      className="obs-session-chip"
-                      title={`打开对话 · 第 ${log.turnNo} 轮 #${log.seq}`}
-                      onClick={(e) => { e.stopPropagation(); openChat(log) }}
-                    >
-                      <MessageSquare size={11} />
-                      {log.sessionTitle?.trim() || shortSession(log.sessionId)} · T{log.turnNo}
-                    </span>
-                    <span className="obs-rel-time">{formatRelative(log.tsMs)}</span>
-                  </div>
-                  <div className="logs-command" title={log.command ?? ''}>
-                    <code>{log.command || log.toolName}</code>
-                  </div>
-                  <div className="logs-row-bottom">
-                    {live && <span className="obs-live-pulse" />}
-                    <span className={`logs-badge tone-${st.tone}`}>{st.label}</span>
-                    <span className={`logs-badge tone-${ap.tone}`}>{ap.label}</span>
-                    <span className="logs-duration">
-                      {live ? formatDuration(log.elapsedMs) : formatDuration(log.durationMs)}
-                    </span>
-                    {log.exitCode !== undefined && log.exitCode !== null && (
-                      <span className={`logs-exit tone-${log.exitCode === 0 ? 'ok' : 'danger'}`}>
-                        exit: {log.exitCode}
-                      </span>
-                    )}
-                    {log.interrupted && <span className="logs-interrupted-tag">冷恢复闭合</span>}
-                  </div>
-                </div>
-              </div>
-            )
-          })}
-        </div>
-        {totalPages > 1 && (
-          <div className="logs-pagination">
-            <button className="dsh-btn dsh-btn-sm dsh-btn-outline" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-              上一页
-            </button>
-            <span className="logs-page-info">{page} / {totalPages}</span>
-            <button className="dsh-btn dsh-btn-sm dsh-btn-outline" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
-              下一页
-            </button>
+      <div className={"obs-split obs-audit" + (selected ? " has-inspector" : "")}>
+        <div className="logs-body-v2">
+          <div className="logs-list-head">
+            <span>{total.toLocaleString()} 条操作</span>
+            {loading && rows.length > 0 && <span className="logs-loading-hint" role="status">正在刷新</span>}
+            {loadError && rows.length > 0 && <span className="logs-load-error" role="status">刷新失败，保留上次结果</span>}
           </div>
-        )}
-      </div>
-
-      <Drawer
-        title={selected ? (
-          <div className="logs-detail-title">
-            <span className="logs-detail-icon" style={{ color: getToolColor(selected.toolName) }}>
-              {toolIcon(selected.toolName)}
-            </span>
-            <span>{getToolLabel(selected.toolName)}</span>
-            <span className="logs-detail-id">T{selected.turnNo} · #{selected.seq}</span>
+          {rows.length > 0 && <div className="obs-audit-columns" aria-hidden="true"><span>操作</span><span>主机</span><span>结果</span><span>耗时</span><span>时间</span><span /></div>}
+          <div className="logs-list obs-audit-list">
+            {rows.length === 0 && (loading ? <PaneState tone="loading" title="正在加载操作日志" />
+              : loadError ? <PaneState tone="error" title="操作日志加载失败" detail={loadError}>
+                <button type="button" className="dsh-btn dsh-btn-sm dsh-btn-outline" onClick={() => void load(page)}>重试</button>
+              </PaneState>
+                : <PaneState icon={<FileSearch />} title={search || status || advCount ? '没有匹配的操作' : '暂无操作记录'} />)}
+            {rows.map((log) => {
+              const st = STATUS_META[log.status] ?? { label: log.status, tone: 'neutral' as Tone }
+              const ap = APPROVAL_META[log.approval] ?? { label: log.approval, tone: 'neutral' as Tone }
+              const outcome = log.approval === "rejected" ? { tone: "warn", label: "未执行" } : st
+              const live = log.status === 'running'
+              return (
+                <button type="button" key={log.sessionId + ":" + log.callId}
+                  className={"obs-audit-row" + (selected?.callId === log.callId && selected?.sessionId === log.sessionId ? " selected" : "")}
+                  aria-pressed={selected?.callId === log.callId && selected?.sessionId === log.sessionId}
+                  onClick={(event) => { listTrigger.current = event.currentTarget; setSelected(log) }}>
+                  <span className="obs-audit-action">
+                    <span className="logs-row-icon" aria-hidden="true">{toolIcon(log.toolName)}</span>
+                    <span>
+                      <strong>{getToolLabel(log.toolName)}</strong>
+                      <code title={log.command ?? undefined}>{log.command || log.toolName}</code>
+                    </span>
+                  </span>
+                  <span className="obs-audit-host" title={log.hostName ?? undefined}>{log.hostName || (log.hostId == null ? "—" : "主机 #" + log.hostId)}</span>
+                  <span className="obs-audit-outcome">
+                    <span className={"logs-badge tone-" + outcome.tone}>{outcome.label}</span>
+                    <small>{ap.label}</small>
+                  </span>
+                  <span className="obs-audit-duration">{live ? formatDuration(log.elapsedMs) : formatDuration(log.durationMs)}</span>
+                  <span className="obs-audit-time" title={formatMs(log.tsMs)}>{formatClock(log.tsMs)}<small>{formatRelative(log.tsMs)}</small></span>
+                  <ChevronRight size={14} aria-hidden="true" />
+                </button>
+              )
+            })}
           </div>
-        ) : undefined}
-        placement="right"
-        width={560}
-        open={selected !== null}
-        onClose={() => setSelected(null)}
-        destroyOnClose
-      >
-        {selected && (
-          <div className="logs-detail-body">
-            <div className="logs-section">
-              <div className="logs-section-title">基本信息</div>
-              <div className="logs-grid">
-                <div className="logs-item"><span className="logs-k">时间</span><span className="logs-v mono">{formatMs(selected.tsMs)}</span></div>
-                <div className="logs-item"><span className="logs-k">主机</span><span className="logs-v">{selected.hostName || (selected.hostId != null ? `主机#${selected.hostId}` : '-')}</span></div>
-                <div className="logs-item"><span className="logs-k">执行模式</span><span className="logs-v">{modeLabel(selected.mode) || '-'}</span></div>
-                <div className="logs-item">
-                  <span className="logs-k">状态</span>
-                  <span className={`logs-v tone-${STATUS_META[selected.status]?.tone ?? 'neutral'}`}>
-                    {STATUS_META[selected.status]?.label ?? selected.status}
-                  </span>
-                </div>
-                <div className="logs-item">
-                  <span className="logs-k">审批</span>
-                  <span className={`logs-v tone-${APPROVAL_META[selected.approval]?.tone ?? 'neutral'}`}>
-                    {APPROVAL_META[selected.approval]?.label ?? selected.approval}
-                  </span>
-                </div>
-                <div className="logs-item">
-                  <span className="logs-k">耗时</span>
-                  <span className="logs-v">
-                    {selected.status === 'running' ? formatDuration(selected.elapsedMs) : formatDuration(selected.durationMs)}
-                  </span>
-                </div>
-                <div className="logs-item">
-                  <span className="logs-k">退出码</span>
-                  <span className={`logs-v ${selected.exitCode === 0 ? 'tone-ok' : selected.exitCode == null ? '' : 'tone-danger'}`}>{selected.exitCode ?? '-'}</span>
-                </div>
-                <div className="logs-item">
-                  <span className="logs-k">轮次</span>
-                  <span className="logs-v mono">turn {selected.turnNo} · step {selected.stepNo}</span>
-                </div>
-              </div>
-              <button
-                type="button"
-                className="dsh-btn dsh-btn-sm dsh-btn-outline obs-open-chat-btn"
-                onClick={() => openChat(selected)}
-              >
-                <MessageSquare size={13} /> 打开所属对话
-                <span className="obs-open-chat-title">{selected.sessionTitle?.trim() || shortSession(selected.sessionId)}</span>
+          {totalPages > 1 && (
+            <div className="logs-pagination">
+              <button className="dsh-btn dsh-btn-sm dsh-btn-outline" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+                上一页
+              </button>
+              <span className="logs-page-info">{page} / {totalPages}</span>
+              <button className="dsh-btn dsh-btn-sm dsh-btn-outline" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
+                下一页
               </button>
             </div>
-            <div className="logs-section">
-              <div className="logs-section-title">命令 / 操作</div>
-              <pre className="logs-code">{selected.command || selected.toolName}</pre>
-            </div>
-            {Boolean(selected.arguments) && Object.keys(selected.arguments as object).length > 0 && (
+          )}
+        </div>
+
+        {selected && (
+          <ObservInspector eyebrow={"操作详情 · T" + selected.turnNo + " / #" + selected.seq}
+            title={getToolLabel(selected.toolName)}
+            icon={<span className="logs-detail-icon" style={{ color: getToolColor(selected.toolName) }}>{toolIcon(selected.toolName)}</span>}
+            onClose={closeInspector}>
+            <div className="logs-detail-body">
               <div className="logs-section">
-                <div className="logs-section-title">参数</div>
-                <pre className="logs-code">{JSON.stringify(selected.arguments, null, 2)}</pre>
+                <div className="logs-section-title">基本信息</div>
+                <div className="logs-grid">
+                  <div className="logs-item"><span className="logs-k">时间</span><span className="logs-v mono">{formatMs(selected.tsMs)}</span></div>
+                  <div className="logs-item"><span className="logs-k">主机</span><span className="logs-v">{selected.hostName || (selected.hostId != null ? `主机#${selected.hostId}` : '-')}</span></div>
+                  <div className="logs-item"><span className="logs-k">执行模式</span><span className="logs-v">{modeLabel(selected.mode) || '-'}</span></div>
+                  <div className="logs-item">
+                    <span className="logs-k">状态</span>
+                    <span className={`logs-v tone-${selected.approval === "rejected" ? "warn" : (STATUS_META[selected.status]?.tone ?? "neutral")}`}>
+                      {selected.approval === "rejected" ? "未执行" : (STATUS_META[selected.status]?.label ?? selected.status)}
+                    </span>
+                  </div>
+                  <div className="logs-item">
+                    <span className="logs-k">审批</span>
+                    <span className={`logs-v tone-${APPROVAL_META[selected.approval]?.tone ?? 'neutral'}`}>
+                      {APPROVAL_META[selected.approval]?.label ?? selected.approval}
+                    </span>
+                  </div>
+                  <div className="logs-item">
+                    <span className="logs-k">耗时</span>
+                    <span className="logs-v">
+                      {selected.status === 'running' ? formatDuration(selected.elapsedMs) : formatDuration(selected.durationMs)}
+                    </span>
+                  </div>
+                  <div className="logs-item">
+                    <span className="logs-k">退出码</span>
+                    <span className={`logs-v ${selected.exitCode === 0 ? 'tone-ok' : selected.exitCode == null ? '' : 'tone-danger'}`}>{selected.exitCode ?? '-'}</span>
+                  </div>
+                  <div className="logs-item">
+                    <span className="logs-k">轮次</span>
+                    <span className="logs-v mono">turn {selected.turnNo} · step {selected.stepNo}</span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="dsh-btn dsh-btn-sm dsh-btn-outline obs-open-chat-btn"
+                  onClick={() => openChat(selected)}
+                >
+                  <MessageSquare size={13} /> 打开所属对话
+                  <span className="obs-open-chat-title">{selected.sessionTitle?.trim() || shortSession(selected.sessionId)}</span>
+                </button>
               </div>
-            )}
-            <div className="logs-section">
-              <div className="logs-section-title">输出</div>
-              <pre className="logs-code output">{selected.output || (selected.status === 'running' ? '（执行中，尚无输出）' : '(无输出)')}</pre>
+              <div className="logs-section">
+                <div className="logs-section-title">命令 / 操作</div>
+                <pre className="logs-code">{selected.command || selected.toolName}</pre>
+              </div>
+              {Boolean(selected.arguments) && Object.keys(selected.arguments as object).length > 0 && (
+                <div className="logs-section">
+                  <div className="logs-section-title">参数</div>
+                  <pre className="logs-code">{JSON.stringify(selected.arguments, null, 2)}</pre>
+                </div>
+              )}
+              <div className="logs-section">
+                <div className="logs-section-title">{selected.approval === "rejected" ? "拒绝原因" : "输出"}</div>
+                <pre className="logs-code output">{selected.output || (selected.status === 'running' ? '（执行中，尚无输出）' : '(无输出)')}</pre>
+              </div>
             </div>
-          </div>
+          </ObservInspector>
         )}
-      </Drawer>
+      </div>
     </div>
   )
 }

@@ -197,6 +197,12 @@
 /* 命令：终端小卡（code-block 柔和面），单行省略，title 带全文 */
 .logs-command {
   min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
   font-size: 12.5px;
 }
 

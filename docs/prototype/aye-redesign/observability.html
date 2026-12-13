@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>观测 · aye-aye 重设计原型</title>
+<script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('aye.theme')||'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body data-page="observability">
+<div class="app">
+  <aside class="rail" aria-label="主导航">
+    <div class="rail-head">
+      <span class="brand">ORBIT</span>
+      <button class="icon-btn" data-act="collapse-rail" aria-label="收起侧栏" title="收起侧栏"><i data-ic="chevrons-left"></i></button>
+    </div>
+    <button class="new-session" data-act="new-session"><i data-ic="new-session"></i><span class="lbl">新会话</span></button>
+    <nav class="rail-nav" aria-label="页面">
+      <a class="nav-item" data-nav="workspace" href="index.html"><i data-ic="chat"></i><span class="lbl">工作台</span></a>
+      <a class="nav-item" data-nav="observability" href="observability.html"><i data-ic="observe"></i><span class="lbl">观测</span></a>
+      <a class="nav-item" data-nav="deploy" href="deploy.html"><i data-ic="activity"></i><span class="lbl">部署</span></a>
+      <a class="nav-item" data-nav="hosts" href="hosts.html"><i data-ic="server"></i><span class="lbl">主机</span><span class="nav-badge" data-slot="host-count"></span></a>
+      <a class="nav-item" data-nav="settings" href="settings.html"><i data-ic="settings"></i><span class="lbl">设置</span></a>
+    </nav>
+    <div class="rail-sessions" aria-label="会话" data-slot="sessions"></div>
+    <div class="rail-foot">
+      <button class="icon-btn" data-act="toggle-theme" aria-label="切换主题" title="切换主题"><i data-ic="moon"></i></button>
+      <span class="spacer"></span>
+      <a class="rail-link" href="design-system.html"><i data-ic="sparkles"></i><span class="lbl">设计系统</span></a>
+      <a class="rail-link" href="mobile.html"><i data-ic="smartphone"></i><span class="lbl">手机形态</span></a>
+    </div>
+  </aside>
+  <div class="stage">
+    <header class="hostbar" data-slot="hostbar"></header>
+    <main class="main">
+      <div class="page">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title">观测</h1>
+            <p class="page-sub">跨会话的操作日志与 Agent 追踪。</p>
+          </div>
+          <span class="spacer"></span>
+          <span class="state is-wait"><i class="dot is-wait"></i>阶段 2 · 待评审</span>
+        </div>
+
+        <div class="card card-pad">
+          <div class="empty">
+            <i data-ic="observe"></i>
+            <div class="t">这一页在阶段 2 实现</div>
+            <div class="d">视觉语言评审通过后才会动手，避免一次铺太多导致返工。</div>
+            <div class="ds-row" style="justify-content:center">
+              <a class="btn btn-primary" href="index.html"><i data-ic="chat"></i>回到工作台</a>
+              <a class="btn btn-ghost" href="design-system.html"><i data-ic="sparkles"></i>看设计系统</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-2" style="margin-top:var(--sp-4)">
+          <div class="card card-pad">
+            <div class="card-title"><i data-ic="logs"></i>操作日志</div>
+            <ul class="md" style="margin-top:var(--sp-2)">
+              <li>跨主机、跨会话的全量操作列表（工具 / 目标 / 结果 / 退出码 / 审批结论）</li>
+              <li>多维筛选：主机、结果（成功 / 失败 / 已拒绝 / 待审批）、时间范围、工具</li>
+              <li>展开查看完整输出与审计字段，可跳回对应会话回合</li>
+            </ul>
+          </div>
+          <div class="card card-pad">
+            <div class="card-title"><i data-ic="trace"></i>Agent 追踪</div>
+            <ul class="md" style="margin-top:var(--sp-2)">
+              <li>按会话聚合的追踪列表：模型、执行模式、回合数、步骤数、耗时、token</li>
+              <li>追踪详情：每一步的工具调用、参数、输出与耗时瀑布</li>
+              <li>与工作台 bench 的「日志」页签互补：那里是当前会话，这里是全局分析</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<script src="icons.js"></script><script src="mock.js"></script><script src="api.js"></script><script src="app.js"></script>
+</body>
+</html>

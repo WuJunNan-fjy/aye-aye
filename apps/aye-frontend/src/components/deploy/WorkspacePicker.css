@@ -6,7 +6,7 @@
  */
 
 /* ---------- 入口 chip 行座（与 HostConnectBar / 输入卡共用 736 居中列） ----------
- * 水平契约同 .conv-hostbar：width100 / max736 / margin 0 auto；
+ * 与任务主机上下文共用输入区上方的行；
  * chip 在行内贴左。警告条显隐、窗口宽窄变化都不改变 chip 左缘。 */
 .wp-triggerRow {
   width: 100%;
@@ -24,11 +24,11 @@
   align-items: center;
   gap: 4px;
   max-width: min(100%, 360px);
-  min-height: 28px;
-  padding: 0 8px;
-  border: none;
-  border-radius: 16px;
-  background: var(--dsw-alias-interactive-bg-hover);
+  min-height: var(--control-height);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-secondary);
   color: var(--dsw-alias-label-primary);
   font-family: inherit;
   font-size: 13px;
@@ -45,7 +45,7 @@
 
 .wp-trigger:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px var(--dsw-alias-border-l3);
+  box-shadow: var(--dsw-focus-ring);
 }
 
 .wp-triggerFolder {
@@ -103,15 +103,15 @@
   z-index: 1100;
   box-sizing: border-box;
   width: 264px;
-  max-width: 360px;
+  max-width: calc(100vw - 24px);
   max-height: calc(100vh - 24px);
   padding: 4px;
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 12px;
-  background: var(--dsw-specific-menu);
-  box-shadow: var(--dsw-shadow-lv3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--dialog-shadow);
   --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
 }

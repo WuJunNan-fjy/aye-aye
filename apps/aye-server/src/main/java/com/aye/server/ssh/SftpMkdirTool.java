@@ -48,6 +48,18 @@ public final class SftpMkdirTool implements Tool {
     }
 
     @Override
+    public String resolveImpactText(JsonNode input) {
+        String path = input.path("path").asText("");
+        return path.isBlank() ? null : "新建目录 " + path;
+    }
+
+    @Override
+    public String resolveUndoText(JsonNode input) {
+        String path = input.path("path").asText("");
+        return path.isBlank() ? null : "删除新建的目录 " + path;
+    }
+
+    @Override
     public Object execute(JsonNode input, ToolContext ctx) throws Exception {
         String hostKey = input.path("host_key").asText("");
         String path = input.path("path").asText("");

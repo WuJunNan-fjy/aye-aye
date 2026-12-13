@@ -403,12 +403,20 @@ public final class ChatService {
                 public ToolContext.UserConfirmResult awaitConfirmEx(
                         String callId, String confirmId, String toolName, String message,
                         List<DestructiveTag> tags, JsonNode input) {
+                    return awaitConfirmEx(callId, confirmId, toolName, message, tags, input, null);
+                }
+
+                @Override
+                public ToolContext.UserConfirmResult awaitConfirmEx(
+                        String callId, String confirmId, String toolName, String message,
+                        List<DestructiveTag> tags, JsonNode input,
+                        com.aye.ai.permission.ApprovalBrief brief) {
                     List<String> tagNames = tags == null ? List.of()
                             : tags.stream().map(String::valueOf).toList();
                     // 本机危险命令的硬拒绝先于记住授权；安全分级不再自动批准操作。
                     if (isLocalCommandDenied(toolName, input)) {
                         recorder.confirmResolved(confirmId, toolName,
-                                "[本机安全规则拒绝] " + message, tagNames, input, false);
+                                "[本机安全规则拒绝] " + message, tagNames, input, false, brief);
                         return ToolContext.UserConfirmResult.decided(false, false);
                     }
                     String scope = workspaceScope(sessionId);
@@ -419,13 +427,13 @@ public final class ChatService {
                     // 不再推 confirmation_request 卡片（审计决议仍由 ToolExecutor 按 USER 批准落账）。
                     if (canRemember && sessionGrants.isGranted(sessionId, req.mode(), scope, toolName, input)) {
                         recorder.confirmResolved(confirmId, toolName,
-                                "[本会话已授权，自动放行] " + message, tagNames, input, true);
+                                "[本会话已授权，自动放行] " + message, tagNames, input, true, brief);
                         return ToolContext.UserConfirmResult.decided(true, true);
                     }
                     if (live) {
                         try {
                             send(emitter, AgentEventJson.toJson(new AgentEvent.ConfirmationRequestEvent(
-                                    confirmId, toolName, message, tagNames, input)));
+                                    confirmId, toolName, message, tagNames, input, brief)));
                         } catch (Exception e) {
                             aborted.set(true); // v1：推送时连接已断 → 按既有语义中止
                         }
@@ -437,7 +445,7 @@ public final class ChatService {
                                 "交互等待超时，按拒绝闭合：session=" + sessionId
                                         + " tool=" + toolName + " confirmId=" + confirmId);
                         recorder.confirmResolved(confirmId, toolName,
-                                "[等待超时，自动拒绝] " + message, tagNames, input, false);
+                                "[等待超时，自动拒绝] " + message, tagNames, input, false, brief);
                         return ToolContext.UserConfirmResult.timedOut();
                     }
                     boolean scopeUnchanged = scope.equals(workspaceScope(sessionId));
@@ -446,10 +454,11 @@ public final class ChatService {
                     // 批准且勾选记住：登记为会话级授权，后续完全相同的命令/参数不再询问
                     boolean remembered = approved && st.remembered() && canRemember;
                     if (remembered) {
-                        sessionGrants.grant(sessionId, req.mode(), scope, toolName, input);
+                        sessionGrants.grant(sessionId, req.mode(), scope, toolName, input,
+                                grantSummary(toolName, input));
                     }
                     // 决议落进 assistant parts，历史重放时还原为静态完成行（不可再操作）
-                    recorder.confirmResolved(confirmId, toolName, message, tagNames, input, approved);
+                    recorder.confirmResolved(confirmId, toolName, message, tagNames, input, approved, brief);
                     return ToolContext.UserConfirmResult.decided(approved, remembered);
                 }
             });
@@ -772,6 +781,42 @@ public final class ChatService {
             emitter.complete();
         } catch (Exception ignored) {
         }
+    }
+
+    /**
+     * 「本会话记住」授权的可读摘要：命令类给命令，文件类给目标路径，其余给截断后的参数原文。
+     * 只取参数里已经存在的事实，不做推断。
+     */
+    private String grantSummary(String toolName, JsonNode input) {
+        if (input == null || !input.isObject()) return "";
+        String command = textField(input, "command");
+        if (command != null) return oneLine(command);
+        for (String field : new String[]{"path", "new_path", "dir", "target", "stage", "name"}) {
+            String value = textField(input, field);
+            if (value != null) return oneLine(value);
+        }
+        var def = toolRegistry.find(toolName);
+        if (def != null) {
+            try {
+                String resolved = def.resolveCommandText(input);
+                if (resolved != null && !resolved.isBlank()) return oneLine(resolved);
+            } catch (Exception ignored) {
+                // 摘要取不到就退回参数原文
+            }
+        }
+        return oneLine(input.toString());
+    }
+
+    private static String textField(JsonNode input, String field) {
+        JsonNode v = input.get(field);
+        if (v == null || !v.isTextual()) return null;
+        String text = v.asText().trim();
+        return text.isEmpty() ? null : text;
+    }
+
+    private static String oneLine(String text) {
+        String flat = text.replaceAll("\\s+", " ").trim();
+        return flat.length() > 200 ? flat.substring(0, 200) + "…" : flat;
     }
 
     /**

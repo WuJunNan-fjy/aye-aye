@@ -149,6 +149,7 @@
 }
 
 .tj-ledger {
+  --ledger-min-width: 680px;
   flex: 1;
   min-height: 0;
   display: flex;
@@ -165,9 +166,17 @@
   align-items: center;
   gap: 10px;
   padding: 0 14px;
-  /* 含外层 8px*2 留白后触发横滚的临界点为 716px；取 700 留余量，避免仅差几像素出横滚条 */
-  min-width: 700px;
+  min-width: var(--ledger-min-width);
 }
+.tj-ledger-row {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+.tj-ledger-row:focus-visible { outline-offset: -2px; }
 
 .tj-ledger {
   overflow-x: auto;
@@ -187,12 +196,13 @@
 /* 提升特异性，覆盖复用类 .logs-list 的 4px 6px 内边距；
    横向留白统一由外层 .tj-ledger 承担，保证表头/行栅格严格对齐。 */
 .tj-ledger .tj-ledger-body {
+  min-width: var(--ledger-min-width);
   padding: 4px 0 8px;
 }
 
 /* 服务器分组：组间一条弱分隔，组头不参与栅格、不抢行高 */
 .tj-host-block {
-  min-width: 700px;
+  min-width: var(--ledger-min-width);
 }
 .tj-host-block + .tj-host-block {
   border-top: 1px solid var(--dsw-alias-border-l2);

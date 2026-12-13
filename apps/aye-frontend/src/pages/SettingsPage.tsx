@@ -1,4 +1,4 @@
-import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import SettingsModal, { isSettingsSection, type SettingsSection } from '@/components/settings/SettingsModal'
 
 /**
@@ -9,6 +9,9 @@ export default function SettingsPage() {
   const { section } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
+
+  // 主机已是一级视图：旧的设置入口直接落到主机页。
+  if (section === 'hosts') return <Navigate to="/hosts" replace />
 
   const active: SettingsSection = isSettingsSection(section) ? section : 'general'
   const from = (location.state as { from?: string } | null)?.from

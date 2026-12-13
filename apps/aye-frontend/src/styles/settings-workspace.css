@@ -1,0 +1,65 @@
+.orbit-settings-modal .ant-modal-content { padding: 0; overflow: hidden; background: var(--surface); color: var(--text-primary); }
+.orbit-settings-modal .ant-modal-header { margin: 0; padding: 15px 21px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.orbit-settings-modal .ant-modal-close { top: 11px; right: 14px; }
+.orbit-settings-modal .sg-panel {
+  width: 100%; height: min(610px, calc(100dvh - 112px)); max-height: none;
+  display: grid; grid-template-columns: 156px minmax(0, 1fr);
+  border: 0; border-radius: 0; box-shadow: none; background: var(--surface);
+}
+.orbit-settings-modal .sg-nav { width: auto; min-width: 0; padding: 16px 10px; background: var(--surface-secondary); }
+.orbit-settings-modal .sg-nav-title { padding: 3px 9px 9px; font-size: 11px; color: var(--text-secondary); }
+.orbit-settings-modal .sg-nav-cell { height: 36px; }
+.orbit-settings-modal .sg-content { min-height: 0; }
+.orbit-settings-modal .sg-options { padding: 23px clamp(14px, 3.2vw, 30px); overscroll-behavior: contain; }
+.orbit-settings-modal :is(.gs-title,.settings-pane-title,.section > .title) { font-size: 21px; line-height: 1.3; }
+.orbit-settings-modal :is(.gs-intro,.settings-pane-desc,.section > .intro) { margin-bottom: 8px; }
+.gs-group-title { margin: 18px 0 8px; font-size: 12px; font-weight: 650; color: var(--text-primary); }
+.orbit-settings-modal .gs-appearance { padding: 0; border: 0; }
+.orbit-settings-modal .gs-appearance > .gs-group-title { margin-bottom: 0; }
+.orbit-settings-modal .gs-cubeRow { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
+.orbit-settings-modal .gs-cube {
+  min-width: 0; display: grid; justify-content: stretch; gap: 8px; position: relative;
+  padding: 8px; border-radius: 9px; text-align: start; font-size: 12px;
+}
+.orbit-settings-modal .gs-cubeSelected { background: var(--selected); color: var(--accent); border-color: var(--accent); }
+.gs-theme-label { display: flex; align-items: center; gap: 5px; }
+.gs-theme-label .gs-cubeIcon { width: 14px; height: 14px; }
+.gs-theme-check { position: absolute; inset: auto 8px 10px auto; }
+.gs-theme-preview {
+  --sample-bg: #fdfcf9; --sample-rail: #edece5; --sample-line: #d9ded9;
+  display: block; width: 100%; height: 48px; border-radius: 5px; padding: 8px 7px 6px 34%;
+  border: 1px solid var(--border);
+  background: linear-gradient(to right,var(--sample-rail) 27%, var(--sample-bg) 27%);
+}
+.gs-theme-preview.theme-dark { --sample-bg: #292e2f; --sample-rail: #222627; --sample-line: #515958; }
+.gs-theme-preview.theme-system { --sample-rail: #2c3131; }
+.gs-theme-preview i { display: block; height: 3px; width: 84%; background: var(--sample-line); margin-block-end: 5px; border-radius: 2px; }
+.gs-theme-preview i:first-child { width: 55%; background: #9298c8; }
+.gs-theme-preview i:last-child { width: 68%; }
+.gs-card { border: 1px solid var(--border); border-radius: 9px; }
+.orbit-settings-modal .gs-card .gs-row { padding: 10px 12px; gap: 12px; min-width: 0; }
+.orbit-settings-modal .gs-card .gs-row:last-child { border-bottom: 0; }
+.gs-web-row { align-items: flex-start; }
+.gs-web-controls { display: grid; justify-items: end; gap: 8px; min-width: 0; }
+.host-form-modal .host-form-field .dsh-input { border: 1px solid var(--border); border-radius: 7px; background: var(--surface-secondary); }
+.host-form-modal .host-form-field .dsh-input:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+.orbit-settings-modal .host-col-actions .dsh-btn { white-space: nowrap; padding-inline: 5px; }
+.host-form-error { color: var(--error); font-size: 12px; }
+.host-form-modal .host-form-field .dsh-input[aria-invalid="true"] { border-color: var(--error); }
+@media (max-width: 650px) {
+  .orbit-settings-modal .sg-panel { grid-template-columns: 1fr; grid-template-rows: auto minmax(0,1fr); }
+  .orbit-settings-modal .sg-nav { padding: 6px 8px; border: 0; border-bottom: 1px solid var(--border); }
+  .orbit-settings-modal .sg-nav-title { display: none; }
+  .orbit-settings-modal .sg-nav-list { flex-direction: row; gap: 4px; }
+  .orbit-settings-modal .sg-nav-cell { flex: 1; justify-content: center; padding-inline: 5px; }
+  .orbit-settings-modal .sg-options { padding-block: 15px; }
+}
+@media (max-width: 425px) {
+  .orbit-settings-modal .gs-web-row { flex-direction: column; }
+  .gs-web-controls { width: 100%; justify-items: start; }
+  .gs-theme-check { right: 4px; bottom: 5px; width: 12px; }
+}
+
+.settings-about-identity { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; padding: 16px; border: 1px solid var(--border); border-radius: 9px; }
+.settings-about-mark { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 10px; color: var(--accent); background: var(--selected); }
+.settings-about-identity h2 small { font-size: 11px; color: var(--text-secondary); font-weight: 500; margin-inline-start: 5px; }

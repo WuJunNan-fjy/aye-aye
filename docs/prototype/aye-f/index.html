@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>aye-aye · 我的主机</title>
+<style>
+/* ==========================================================================
+   我的主机 —— 对话是主入口，主机另有一套管理面（参照 Trae 部署模式的结构）：
+   列表（卡片 + 搜索 + 状态筛选）→ 主机详情（主机管理 / 操作历史 / 终端）→「回到对话」回来。
+   详情固定四块：状态与可见性、护栏、观测数据、敏感操作。
+
+   自己加的三点：
+   1. 卡片上的「状态屏」：系统、运行时长、负载和一条 CPU 走势，一眼看出这台机器现在的样子。
+   2. 敏感操作带「可恢复 / 不可恢复」标签，后果句只写会发生什么。
+   3. 操作历史每条都能回到产生它的那次会话。
+   ========================================================================== */
+
+:root{
+  --bg: rgb(21,21,23);
+  --panel: rgb(30,30,32);
+  --fg: rgb(249,250,251);
+  --fg2: rgb(207,211,214);
+  --fg3: rgb(140,145,152);
+  --line: rgba(255,255,255,.12);
+  --line2: rgba(255,255,255,.08);
+  --hover: rgba(255,255,255,.06);
+  --accent: rgb(103,158,254);
+  --ok: rgb(52,199,89);
+  --bad: rgb(242,90,90);
+  --warn: rgb(245,158,11);
+  --on-accent: #0b1220;
+  --screen-bg: rgb(12,12,13);
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  --mono: "SF Mono", "JetBrains Mono", Consolas, "Cascadia Mono", Menlo, monospace;
+}
+[data-theme="light"]{
+  --bg: #ffffff;
+  --panel: #ffffff;
+  --fg: rgb(15,17,21);
+  --fg2: rgb(97,102,107);
+  --fg3: rgb(129,133,140);
+  --line: rgba(0,0,0,.1);
+  --line2: rgba(0,0,0,.06);
+  --hover: rgba(0,0,0,.04);
+  --accent: rgb(65,118,230);
+  --ok: rgb(26,122,76);
+  --bad: rgb(236,19,19);
+  --warn: rgb(180,105,0);
+  --on-accent: #ffffff;
+}
+*{ box-sizing: border-box; }
+html, body{ margin: 0; }
+body{ min-height: 100vh; background: var(--bg); color: var(--fg); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+button, input, select{ font-family: inherit; color: inherit; }
+pre, code{ font-family: var(--mono); }
+svg{ display: block; }
+
+/* ---------------------------------------------------------------- 演示条（不属于页面） */
+.demo{ display: flex; align-items: center; gap: 8px; padding: 8px 16px; background: #0f1115; color: #c9ced8; font-size: 12px; }
+.demo-label{ font-weight: 600; color: #fff; }
+.demo button{ padding: 3px 10px; border: 1px solid #3a4150; border-radius: 999px; background: none; color: #c9ced8; font-size: 12px; cursor: pointer; }
+.demo button.is-on{ background: #fff; border-color: #fff; color: #0f1115; }
+.demo-note{ margin-left: auto; color: #7b8494; }
+
+/* ---------------------------------------------------------------- 页面骨架 */
+.page{ width: 1120px; max-width: 100%; margin: 0 auto; padding: 28px 32px 64px; }
+.phead{ display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+.phead h1{ margin: 0; font-size: 24px; font-weight: 600; }
+.sub{ margin: 6px 0 0; font-size: 13px; color: var(--fg3); }
+.phead-tools{ display: flex; align-items: center; gap: 10px; }
+.seg{ display: inline-flex; padding: 2px; border: 1px solid var(--line); border-radius: 8px; }
+.seg button{ display: grid; place-items: center; width: 30px; height: 26px; border: 0; border-radius: 6px; background: none; color: var(--fg3); cursor: pointer; }
+.seg button.is-on{ background: var(--hover); color: var(--fg); }
+.seg svg{ width: 14px; height: 14px; }
+.search{ display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--fg3); }
+.search svg{ width: 14px; height: 14px; }
+.search input{ width: 190px; border: 0; outline: 0; background: none; font-size: 13px; }
+.search input::placeholder{ color: var(--fg3); }
+.select{ height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: none; font-size: 13px; color: var(--fg2); cursor: pointer; }
+.select option{ color: #111; }
+.btn-primary{ height: 32px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--fg); color: var(--bg); font-size: 13px; font-weight: 600; cursor: pointer; }
+.btn-ghost{ display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--fg); font-size: 13px; cursor: pointer; }
+.btn-ghost:hover{ background: var(--hover); }
+.btn-ghost svg{ width: 14px; height: 14px; }
+.btn-bad{ height: 32px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--bad); color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
+.icon-btn{ display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; color: var(--fg2); cursor: pointer; }
+.icon-btn:hover{ background: var(--hover); }
+.icon-btn svg{ width: 16px; height: 16px; }
+.link{ border: 0; background: none; color: var(--accent); font-size: 13px; cursor: pointer; }
+.empty{ padding: 48px 0; text-align: center; font-size: 13px; color: var(--fg3); }
+
+/* ---------------------------------------------------------------- 列表 */
+.hosts{ display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-top: 24px; }
+.hcard{ overflow: hidden; border: 1px solid var(--line2); border-radius: 14px; background: var(--panel); cursor: pointer; transition: border-color .15s; }
+.hcard:hover{ border-color: var(--line); }
+.screen{ padding: 10px 12px 12px; background: var(--screen-bg); color: #d7dbe0; }
+.screen-top{ display: flex; align-items: center; gap: 8px; font: 11px/16px var(--mono); color: #8a9099; }
+.dots{ display: inline-flex; gap: 4px; }
+.dots i{ width: 7px; height: 7px; border-radius: 50%; background: #3a3d42; }
+.screen-body{ display: grid; grid-template-columns: minmax(0,1fr) 96px; gap: 12px; align-items: end; margin-top: 10px; }
+.screen-rows{ display: grid; gap: 3px; font: 12px/18px var(--mono); }
+.screen-rows b{ margin-left: 8px; font-weight: 400; color: #e6e9ed; }
+.screen-rows span{ color: #8a9099; }
+.spark{ width: 96px; height: 36px; }
+.spark polyline{ fill: none; stroke: #34c759; stroke-width: 1.5; stroke-linejoin: round; }
+.spark.is-off polyline{ stroke: #5a5f66; }
+.hcard-foot{ padding: 12px 14px; }
+.hcard-title{ display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.badge{ display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 6px; background: var(--hover); color: var(--fg3); font-size: 11px; font-weight: 500; }
+.badge.is-ok{ background: rgba(52,199,89,.14); color: var(--ok); }
+.hcard-meta{ display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; color: var(--fg3); }
+.hcard-meta svg{ width: 12px; height: 12px; }
+.more{ margin-left: auto; border: 0; background: none; color: var(--fg3); cursor: pointer; letter-spacing: 1px; }
+.hcard .lx{ display: none; }
+
+.hosts.is-list{ grid-template-columns: 1fr; gap: 0; overflow: hidden; border: 1px solid var(--line2); border-radius: 14px; }
+.hosts.is-list .hcard{ display: grid; grid-template-columns: minmax(0,1.4fr) minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr); align-items: center; border: 0; border-bottom: 1px solid var(--line2); border-radius: 0; }
+.hosts.is-list .hcard:last-child{ border-bottom: 0; }
+.hosts.is-list .screen{ display: none; }
+.hosts.is-list .hcard-foot{ padding: 12px 16px; }
+.hosts.is-list .hcard-meta{ margin-top: 0; }
+.hosts.is-list .hcard .lx{ display: block; padding: 0 16px; font-size: 13px; color: var(--fg2); }
+.hosts.is-list .hcard .lx.is-mono{ font-family: var(--mono); font-size: 12.5px; }
+
+/* ---------------------------------------------------------------- 详情 */
+.back{ display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--fg2); font-size: 13px; cursor: pointer; }
+.back svg{ width: 14px; height: 14px; }
+.dhead{ display: flex; align-items: center; gap: 16px; margin-top: 18px; }
+.dthumb{ display: grid; flex: none; place-items: center; width: 72px; height: 56px; border-radius: 10px; background: var(--screen-bg); color: #8a9099; }
+.dthumb svg{ width: 26px; height: 26px; }
+.dtitle h1{ display: flex; align-items: center; gap: 10px; margin: 0; font-size: 20px; font-weight: 600; }
+.durl{ display: flex; align-items: center; gap: 6px; margin-top: 6px; font: 13px/18px var(--mono); color: var(--fg2); }
+.durl button{ display: grid; place-items: center; border: 0; background: none; color: var(--fg3); cursor: pointer; }
+.durl svg{ width: 13px; height: 13px; }
+.dtools{ display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.tabs{ display: flex; gap: 20px; margin-top: 22px; border-bottom: 1px solid var(--line2); }
+.tabs button{ height: 38px; padding: 0 2px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--fg2); font-size: 14px; cursor: pointer; }
+.tabs button.is-on{ border-bottom-color: var(--fg); color: var(--fg); font-weight: 600; }
+
+.sec{ margin-top: 28px; }
+.sec-h{ display: flex; align-items: center; gap: 12px; margin: 0 0 12px; font-size: 15px; font-weight: 600; }
+.sec-h .range{ display: inline-flex; align-items: center; gap: 8px; height: 30px; margin-left: auto; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 12px; font-weight: 400; color: var(--fg2); }
+.sec-h .range svg{ width: 13px; height: 13px; }
+.rows{ overflow: hidden; border: 1px solid var(--line2); border-radius: 14px; background: var(--panel); }
+.row{ display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-bottom: 1px solid var(--line2); }
+.row:last-child{ border-bottom: 0; }
+.tile{ display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--hover); color: var(--fg2); }
+.tile svg{ width: 18px; height: 18px; }
+.row-main{ flex: 1; min-width: 0; }
+.row-main b{ display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.row-main span{ display: block; margin-top: 3px; font-size: 12.5px; line-height: 18px; color: var(--fg3); }
+.row-side{ display: flex; flex: none; align-items: center; gap: 10px; font-size: 13px; color: var(--fg2); }
+.chips{ display: flex; flex-wrap: wrap; gap: 6px; }
+.chip{ height: 22px; padding: 0 8px; border-radius: 6px; background: rgba(242,90,90,.12); color: var(--bad); font-size: 12px; line-height: 22px; }
+.tagline{ display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 6px; font-size: 11px; font-weight: 500; }
+.tagline.is-rev{ background: rgba(52,199,89,.14); color: var(--ok); }
+.tagline.is-irr{ background: rgba(242,90,90,.12); color: var(--bad); }
+
+/* 观测数据 */
+.charts{ display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.chart-card{ padding: 14px 16px 10px; border: 1px solid var(--line2); border-radius: 14px; background: var(--panel); }
+.chart-card.is-wide{ grid-column: 1 / -1; }
+.chart-top{ display: flex; align-items: baseline; gap: 10px; font-size: 13px; color: var(--fg2); }
+.chart-top b{ margin-left: auto; font-size: 18px; font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums; }
+.chart{ display: block; width: 100%; height: auto; margin-top: 8px; }
+.chart .gline{ stroke: var(--line2); stroke-width: 1; }
+.chart .axis{ fill: var(--fg3); font-size: 10px; }
+.chart .ln{ fill: none; stroke-width: 1.6; stroke-linejoin: round; }
+.ln.c1, .legend .c1{ stroke: var(--ok); }
+.ln.c2, .legend .c2{ stroke: var(--accent); }
+.ln.c3, .legend .c3{ stroke: var(--warn); }
+.legend{ display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 6px; font-size: 12px; color: var(--fg2); }
+.legend i{ display: inline-block; width: 10px; height: 2px; margin-right: 6px; vertical-align: middle; }
+.legend .c1{ background: var(--ok); }
+.legend .c2{ background: var(--accent); }
+.legend .c3{ background: var(--warn); }
+
+/* 操作历史 */
+.hist-head{ display: flex; align-items: center; justify-content: space-between; margin: 24px 0 14px; }
+.hist-head h2{ margin: 0; font-size: 15px; font-weight: 600; }
+.tl{ position: relative; margin: 0; padding: 0; list-style: none; }
+.tl::before{ content: ""; position: absolute; left: 9.5px; top: 22px; bottom: 22px; width: 1px; background: var(--line); }
+.tl li{ position: relative; display: flex; gap: 14px; padding-bottom: 14px; }
+.tl-dot{ position: relative; z-index: 1; display: grid; flex: none; place-items: center; width: 20px; height: 20px; margin-top: 14px; border-radius: 50%; background: var(--bg); color: var(--ok); }
+.tl-dot svg{ width: 12px; height: 12px; }
+.tl li.is-bad .tl-dot{ color: var(--bad); }
+.tl li.is-warn .tl-dot{ color: var(--warn); }
+.tl-body{ display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; margin-top: 4px; padding: 12px 16px; border: 1px solid var(--line2); border-radius: 14px; background: var(--panel); }
+.tl-body b{ display: block; font-size: 14px; font-weight: 600; }
+.tl-body span{ display: block; margin-top: 4px; font-size: 12.5px; color: var(--fg3); }
+.tl-body .link{ flex: none; margin-left: auto; }
+
+/* 终端 */
+.term{ margin-top: 24px; overflow: hidden; border: 1px solid var(--line2); border-radius: 14px; background: var(--screen-bg); color: #d7dbe0; }
+.term-bar{ display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,.08); font: 12px/18px var(--mono); color: #8a9099; }
+.term-body{ height: 400px; padding: 12px; overflow: auto; font: 13px/20px var(--mono); }
+.term-line{ white-space: pre-wrap; word-break: break-all; }
+.term-line.is-dim{ color: #8a9099; }
+.prompt{ margin-right: 8px; color: #34c759; }
+.term-in{ width: 70%; border: 0; outline: 0; background: none; color: #e6e9ed; font: inherit; }
+
+.toast{ position: fixed; left: 50%; bottom: 28px; z-index: 50; padding: 10px 16px; border-radius: 10px; background: var(--fg); color: var(--bg); font-size: 13px; transform: translateX(-50%); }
+
+@media (max-width: 860px){
+  .page{ padding: 20px 16px 48px; }
+  .phead{ flex-direction: column; align-items: flex-start; }
+  .phead-tools{ flex-wrap: wrap; }
+  .charts{ grid-template-columns: 1fr; }
+  .dhead{ flex-wrap: wrap; }
+  .dtools{ margin-left: 0; }
+  .hosts.is-list .hcard{ grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  .hosts.is-list .hcard .lx-os, .hosts.is-list .hcard .lx-last{ display: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="demo" role="group" aria-label="演示">
+  <span class="demo-label">外观</span>
+  <button type="button" data-theme="dark" class="is-on">深色</button>
+  <button type="button" data-theme="light">浅色</button>
+  <span class="demo-note">只用来预览，不是页面的一部分</span>
+</div>
+
+<div class="page" id="root"></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var root = document.getElementById('root');
+  var toastEl = document.getElementById('toast');
+  var view = 'list';
+  var hostId = 'prod-web-01';
+  var tab = 'manage';
+  var mode = 'grid';
+  var query = '';
+  var statusFilter = 'all';
+  var toastTimer = null;
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  var svg = function (body) {
+    return '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + '</svg>';
+  };
+  var ICON = {
+    grid: svg('<rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/>'),
+    list: svg('<path d="M2.5 4h11M2.5 8h11M2.5 12h11"/>'),
+    search: svg('<circle cx="7" cy="7" r="4.2"/><path d="M10.2 10.2L14 14"/>'),
+    lock: svg('<rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5 7V5a3 3 0 016 0v2"/>'),
+    refresh: svg('<path d="M13.5 8a5.5 5.5 0 11-1.6-3.9"/><path d="M13.5 2.5v3h-3"/>'),
+    copy: svg('<rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-2a1 1 0 00-1-1h-6a1 1 0 00-1 1v6a1 1 0 001 1h2"/>'),
+    server: svg('<rect x="2" y="2.5" width="12" height="4.5" rx="1"/><rect x="2" y="9" width="12" height="4.5" rx="1"/><path d="M4.5 4.75h.01M4.5 11.25h.01"/>'),
+    shield: svg('<path d="M8 1.8l5 1.8v4.2c0 3-2.1 5.1-5 6.4-2.9-1.3-5-3.4-5-6.4V3.6z"/>'),
+    tag: svg('<path d="M2.5 8.6V2.5h6.1L13.5 7.4 8.4 12.5z"/><path d="M5.2 5.2h.01"/>'),
+    bookmark: svg('<path d="M4 2.5h8v11l-4-3-4 3z"/>'),
+    power: svg('<path d="M8 2v6"/><path d="M4.5 4.5a5.5 5.5 0 107 0"/>'),
+    trash: svg('<path d="M3 4.5h10M6 4.5v-2h4v2M4.5 4.5l.6 9h5.8l.6-9"/>'),
+    check: svg('<path d="M3.5 8.5l3 3 6-7"/>'),
+    x: svg('<path d="M4 4l8 8M12 4l-8 8"/>'),
+    minus: svg('<path d="M4 8h8"/>'),
+    calendar: svg('<rect x="2.5" y="3.5" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"/>'),
+    chevL: svg('<path d="M10 3.5L5.5 8l4.5 4.5"/>'),
+    chat: svg('<path d="M2.5 3.5h11v8h-6l-3.5 2.5v-2.5h-1.5z"/>'),
+    plus: svg('<path d="M8 3.5v9M3.5 8h9"/>'),
+  };
+
+  /* ------------------------------------------------------------------ 数据 */
+
+  var HOSTS = [
+    { id: 'prod-web-01', addr: 'root@10.0.3.21:22', os: 'Ubuntu 22.04', status: 'online', uptime: '37 天', load: [0.42, 0.38, 0.31], cpu: 23, mem: 61, last: '12月13日 18:09', vis: '仅自己可见', remembered: 2, spark: [12, 18, 15, 22, 30, 26, 19, 24, 23, 21, 27, 23] },
+    { id: 'prod-db-01', addr: 'root@10.0.3.22:22', os: 'Debian 12', status: 'online', uptime: '112 天', load: [1.84, 1.62, 1.55], cpu: 58, mem: 82, last: '12月12日 21:40', vis: '仅自己可见', remembered: 0, spark: [40, 52, 61, 55, 48, 66, 70, 58, 62, 57, 60, 58] },
+    { id: 'staging-01', addr: 'root@10.0.8.5:22', os: 'Ubuntu 24.04', status: 'offline', uptime: '—', load: [0, 0, 0], cpu: 0, mem: 0, last: '12月10日 11:02', vis: '团队可见', remembered: 1, spark: [8, 9, 7, 10, 12, 9, 8, 7, 9, 10, 8, 9] },
+    { id: 'build-runner', addr: 'root@192.168.1.40:22', os: 'Rocky 9', status: 'online', uptime: '6 天', load: [0.08, 0.12, 0.10], cpu: 9, mem: 34, last: '12月13日 09:30', vis: '团队可见', remembered: 0, spark: [4, 6, 9, 14, 22, 11, 7, 5, 8, 12, 9, 9] },
+  ];
+
+  var HISTORY = {
+    'prod-web-01': [
+      { state: 'ok', title: '修改 nginx 读超时 60s → 90s 并重载', meta: '成功 · 12月13日 18:10', session: 'nginx 超时排查与调整' },
+      { state: 'ok', title: '统计 access.log 最慢的 5 条请求', meta: '成功 · 12月13日 09:13', session: 'nginx 超时排查与调整' },
+      { state: 'warn', title: '清理 /tmp/report-cache', meta: '已拒绝 · 12月12日 21:40', session: '巡检 prod-web-01 并清理 /tmp' },
+      { state: 'bad', title: '重启 php-fpm', meta: '失败 · 12月11日 15:22', session: '巡检 prod-web-01 并清理 /tmp' },
+    ],
+    'prod-db-01': [
+      { state: 'ok', title: '备份 mysql 并校验', meta: '成功 · 12月12日 21:40', session: '数据库备份' },
+    ],
+    'staging-01': [
+      { state: 'ok', title: '部署 staging 版本', meta: '成功 · 12月10日 11:02', session: 'staging 发布' },
+    ],
+    'build-runner': [
+      { state: 'ok', title: '清理构建缓存', meta: '成功 · 12月13日 09:30', session: '构建机维护' },
+    ],
+  };
+
+  function host() {
+    return HOSTS.filter(function (h) { return h.id === hostId; })[0];
+  }
+
+  /* ------------------------------------------------------------------ 图表 */
+
+  function wave(seed, base, amp) {
+    var out = [];
+    for (var i = 0; i < 24; i++) {
+      out.push(Math.max(0, base + amp * Math.sin((i + seed) / 3.1) + amp * 0.5 * Math.sin((i * 1.7 + seed) / 1.3)));
+    }
+    return out;
+  }
+
+  function chart(w, h, series, yMax, ticks) {
+    var padL = 34, padR = 10, padT = 8, padB = 20;
+    var iw = w - padL - padR, ih = h - padT - padB;
+    var n = series[0].data.length;
+    var x = function (i) { return padL + (iw * i) / (n - 1); };
+    var y = function (v) { return padT + ih - (ih * Math.min(v, yMax)) / yMax; };
+    var out = '<svg class="chart" viewBox="0 0 ' + w + ' ' + h + '" role="img">';
+    ticks.forEach(function (t) {
+      out += '<line class="gline" x1="' + padL + '" x2="' + (w - padR) + '" y1="' + y(t) + '" y2="' + y(t) + '"/>';
+      out += '<text class="axis" x="' + (padL - 6) + '" y="' + (y(t) + 3) + '" text-anchor="end">' + t + '</text>';
+    });
+    series.forEach(function (s) {
+      out += '<polyline class="ln ' + s.cls + '" points="' + s.data.map(function (v, i) {
+        return x(i).toFixed(1) + ',' + y(v).toFixed(1);
+      }).join(' ') + '"/>';
+    });
+    for (var i = 0; i < n; i += 4) {
+      out += '<text class="axis" x="' + x(i).toFixed(1) + '" y="' + (h - 5) + '" text-anchor="middle">' + i + '时</text>';
+    }
+    return out + '</svg>';
+  }
+
+  function spark(h) {
+    var n = h.spark.length, max = Math.max.apply(null, h.spark.concat([1]));
+    var pts = h.spark.map(function (v, i) {
+      return (2 + (92 * i) / (n - 1)).toFixed(1) + ',' + (33 - (29 * v) / max).toFixed(1);
+    }).join(' ');
+    return '<svg class="spark' + (h.status === 'offline' ? ' is-off' : '') + '" viewBox="0 0 96 36" aria-hidden="true"><polyline points="' + pts + '"/></svg>';
+  }
+
+  /* ------------------------------------------------------------------ 列表 */
+
+  function cardHtml(h) {
+    var on = h.status === 'online';
+    return '<article class="hcard" data-open="' + esc(h.id) + '">' +
+      '<div class="screen"><div class="screen-top"><span class="dots"><i></i><i></i><i></i></span><span>' + esc(h.id) + '</span></div>' +
+      '<div class="screen-body"><div class="screen-rows">' +
+      '<div><span>系统</span><b>' + esc(h.os) + '</b></div>' +
+      '<div><span>运行</span><b>' + esc(h.uptime) + '</b></div>' +
+      '<div><span>负载</span><b>' + (on ? h.load.join(' · ') : '—') + '</b></div>' +
+      '</div>' + spark(h) + '</div></div>' +
+      '<div class="hcard-foot">' +
+      '<div class="hcard-title">' + esc(h.id) + '<span class="badge' + (on ? ' is-ok' : '') + '">' + (on ? '在线' : '离线') + '</span></div>' +
+      '<div class="hcard-meta">' + ICON.lock + '<span>' + esc(h.vis) + ' · ' + esc(h.last) + '</span><button type="button" class="more" data-act="more" aria-label="更多">···</button></div>' +
+      '</div>' +
+      '<div class="lx is-mono">' + esc(h.addr) + '</div>' +
+      '<div class="lx lx-os">' + esc(h.os) + '</div>' +
+      '<div class="lx lx-last">' + esc(h.last) + '</div>' +
+      '</article>';
+  }
+
+  function hostsHtml() {
+    var q = query.trim().toLowerCase();
+    var items = HOSTS.filter(function (h) {
+      if (statusFilter !== 'all' && h.status !== statusFilter) return false;
+      return !q || h.id.toLowerCase().indexOf(q) >= 0 || h.addr.toLowerCase().indexOf(q) >= 0;
+    });
+    if (!items.length) return '<div class="empty">没有匹配的主机。</div>';
+    return items.map(cardHtml).join('');
+  }
+
+  function listHtml() {
+    return '<header class="phead"><div><h1>我的主机</h1><p class="sub">它能操作的主机都在这里</p></div>' +
+      '<div class="phead-tools">' +
+      '<div class="seg" role="group" aria-label="视图"><button type="button" data-mode="grid" class="' + (mode === 'grid' ? 'is-on' : '') + '" aria-label="卡片">' + ICON.grid + '</button>' +
+      '<button type="button" data-mode="list" class="' + (mode === 'list' ? 'is-on' : '') + '" aria-label="列表">' + ICON.list + '</button></div>' +
+      '<label class="search">' + ICON.search + '<input type="search" id="q" placeholder="搜索主机名称或地址" value="' + esc(query) + '"></label>' +
+      '<select class="select" id="status" aria-label="状态">' +
+      '<option value="all"' + (statusFilter === 'all' ? ' selected' : '') + '>全部状态</option>' +
+      '<option value="online"' + (statusFilter === 'online' ? ' selected' : '') + '>在线</option>' +
+      '<option value="offline"' + (statusFilter === 'offline' ? ' selected' : '') + '>离线</option>' +
+      '</select>' +
+      '<button type="button" class="btn-primary" data-act="add">' + '添加主机</button>' +
+      '</div></header>' +
+      '<div class="hosts' + (mode === 'list' ? ' is-list' : '') + '" id="hosts">' + hostsHtml() + '</div>';
+  }
+
+  /* ------------------------------------------------------------------ 详情 */
+
+  function manageHtml(h) {
+    var cpu = wave(1, h.cpu, 9), mem = wave(4, h.mem, 4);
+    var l1 = wave(2, h.load[0], h.load[0] * 0.35), l5 = wave(5, h.load[1], h.load[1] * 0.3), l15 = wave(8, h.load[2], h.load[2] * 0.25);
+    var loadMax = Math.max(0.5, Math.ceil(Math.max.apply(null, l1.concat(l5, l15)) * 2) / 2);
+    var loadTicks = [0, loadMax / 2, loadMax].map(function (v) { return Math.round(v * 100) / 100; });
+    return '<section class="sec"><h2 class="sec-h">护栏</h2><div class="rows">' +
+      '<div class="row"><span class="tile">' + ICON.shield + '</span><div class="row-main"><b>权限模式</b><span>读操作直接执行；写操作先停下来等你确认。</span></div>' +
+      '<div class="row-side">写操作确认<button type="button" class="link" data-act="mode">更改</button></div></div>' +
+      '<div class="row"><span class="tile">' + ICON.tag + '</span><div class="row-main"><b>风险标签</b><span>带这些标签的命令，审批卡会标红，按钮变成「仍然执行」。</span></div>' +
+      '<div class="row-side"><span class="chips"><span class="chip">递归删除文件</span><span class="chip">删除文件</span><span class="chip">重启服务</span></span></div></div>' +
+      '<div class="row"><span class="tile">' + ICON.bookmark + '</span><div class="row-main"><b>已记住的命令</b><span>你点过「本会话记住」的命令，它不再逐条问你。</span></div>' +
+      '<div class="row-side">' + h.remembered + ' 条' + (h.remembered ? '<button type="button" class="link" data-act="forget">全部清除</button>' : '') + '</div></div>' +
+      '</div></section>' +
+
+      '<section class="sec"><h2 class="sec-h">观测数据<span class="range">' + ICON.calendar + '2026/12/12 – 2026/12/13</span></h2>' +
+      '<div class="charts">' +
+      '<div class="chart-card"><div class="chart-top">CPU 使用率<b>' + h.cpu + '%</b></div>' + chart(360, 150, [{ cls: 'c1', data: cpu }], 100, [0, 25, 50, 75, 100]) + '</div>' +
+      '<div class="chart-card"><div class="chart-top">内存使用率<b>' + h.mem + '%</b></div>' + chart(360, 150, [{ cls: 'c2', data: mem }], 100, [0, 25, 50, 75, 100]) + '</div>' +
+      '<div class="chart-card is-wide"><div class="chart-top">负载</div>' + chart(760, 190, [
+        { cls: 'c1', data: l1 }, { cls: 'c2', data: l5 }, { cls: 'c3', data: l15 },
+      ], loadMax, loadTicks) +
+      '<div class="legend"><span><i class="c1"></i>1 分钟</span><span><i class="c2"></i>5 分钟</span><span><i class="c3"></i>15 分钟</span></div></div>' +
+      '</div></section>' +
+
+      '<section class="sec"><h2 class="sec-h">敏感操作</h2><div class="rows">' +
+      '<div class="row"><span class="tile">' + ICON.power + '</span><div class="row-main"><b>断开连接<span class="tagline is-rev">可恢复</span></b><span>断开后它将无法再操作这台主机；已做的改动不受影响，重新连接后可继续。</span></div>' +
+      '<div class="row-side"><button type="button" class="btn-ghost" data-act="disconnect">断开连接</button></div></div>' +
+      '<div class="row"><span class="tile">' + ICON.trash + '</span><div class="row-main"><b>移除主机<span class="tagline is-irr">不可恢复</span></b><span>移除后将立即中断与这台主机的连接，且无法恢复；历史会话仍保留。</span></div>' +
+      '<div class="row-side"><button type="button" class="btn-bad" data-act="remove">移除主机</button></div></div>' +
+      '</div></section>';
+  }
+
+  function historyHtml(h) {
+    var items = HISTORY[h.id] || [];
+    var glyph = { ok: ICON.check, warn: ICON.minus, bad: ICON.x };
+    return '<div class="hist-head"><h2>操作历史</h2><button type="button" class="btn-ghost" data-act="task">' + ICON.plus + '发起新任务</button></div>' +
+      '<ol class="tl">' + items.map(function (it) {
+        return '<li class="is-' + it.state + '"><span class="tl-dot">' + glyph[it.state] + '</span>' +
+          '<div class="tl-body"><div><b>' + esc(it.title) + '</b><span>' + esc(it.meta) + ' · 会话「' + esc(it.session) + '」</span></div>' +
+          '<button type="button" class="link" data-act="session">回到会话</button></div></li>';
+      }).join('') + '</ol>';
+  }
+
+  function termHtml(h) {
+    return '<div class="term"><div class="term-bar">' + ICON.server + '<span>' + esc(h.addr) + ' — bash</span></div>' +
+      '<div class="term-body" id="termBody">' +
+      '<div class="term-line is-dim">已连接 · ' + esc(h.os) + '</div>' +
+      '<div class="term-line"><span class="prompt">' + esc(h.id) + ':~#</span>uptime</div>' +
+      '<div class="term-line"> 18:09:41 up ' + esc(h.uptime) + ',  1 user,  load average: ' + h.load.join(', ') + '</div>' +
+      '<div class="term-line"><span class="prompt">' + esc(h.id) + ':~#</span><input class="term-in" id="termIn" autocomplete="off" spellcheck="false" aria-label="终端输入"></div>' +
+      '</div></div>';
+  }
+
+  function detailHtml() {
+    var h = host();
+    var on = h.status === 'online';
+    var tabs = [['manage', '主机管理'], ['history', '操作历史'], ['term', '终端']];
+    return '<button type="button" class="back" data-back>' + ICON.chevL + '返回我的主机</button>' +
+      '<header class="dhead"><span class="dthumb">' + ICON.server + '</span>' +
+      '<div class="dtitle"><h1>' + esc(h.id) + '<span class="badge' + (on ? ' is-ok' : '') + '">' + (on ? '在线' : '离线') + '</span></h1>' +
+      '<div class="durl">' + esc(h.addr) + '<button type="button" data-act="copy" aria-label="复制地址">' + ICON.copy + '</button></div></div>' +
+      '<div class="dtools"><button type="button" class="icon-btn" data-act="refresh" aria-label="刷新">' + ICON.refresh + '</button>' +
+      '<select class="select" id="vis" aria-label="可见性"><option>仅自己可见</option><option>团队可见</option></select>' +
+      '<button type="button" class="btn-ghost" data-act="chat">' + ICON.chat + '回到对话</button></div></header>' +
+      '<nav class="tabs">' + tabs.map(function (t) {
+        return '<button type="button" data-tab="' + t[0] + '" class="' + (tab === t[0] ? 'is-on' : '') + '">' + t[1] + '</button>';
+      }).join('') + '</nav>' +
+      (tab === 'manage' ? manageHtml(h) : tab === 'history' ? historyHtml(h) : termHtml(h));
+  }
+
+  /* ------------------------------------------------------------------ 渲染与交互 */
+
+  function render() {
+    root.innerHTML = view === 'list' ? listHtml() : detailHtml();
+    if (view === 'detail' && tab === 'term') {
+      var body = document.getElementById('termBody');
+      body.scrollTop = body.scrollHeight;
+      document.getElementById('termIn').focus();
+    }
+  }
+
+  function toast(text) {
+    toastEl.textContent = text;
+    toastEl.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.hidden = true; }, 2200);
+  }
+
+  var ACT_TEXT = {
+    add: '演示原型：这里打开添加主机表单',
+    more: '演示原型：这里展开主机菜单',
+    mode: '演示原型：这里切换权限模式',
+    forget: '演示原型：清除后这些命令会重新逐条问你',
+    disconnect: '演示原型：不会真的断开',
+    remove: '演示原型：不会真的移除',
+    copy: '已复制地址',
+    refresh: '已刷新',
+    chat: '演示原型：这里回到当前会话',
+    task: '演示原型：这里用这台主机发起新会话',
+    session: '演示原型：这里回到产生这条操作的那次会话',
+  };
+
+  root.addEventListener('click', function (e) {
+    var modeBtn = e.target.closest('[data-mode]');
+    if (modeBtn) { mode = modeBtn.getAttribute('data-mode'); render(); return; }
+    var tabBtn = e.target.closest('[data-tab]');
+    if (tabBtn) { tab = tabBtn.getAttribute('data-tab'); render(); return; }
+    if (e.target.closest('[data-back]')) { view = 'list'; render(); return; }
+    var act = e.target.closest('[data-act]');
+    if (act) { toast(ACT_TEXT[act.getAttribute('data-act')] || '演示原型'); return; }
+    var open = e.target.closest('[data-open]');
+    if (open) { hostId = open.getAttribute('data-open'); view = 'detail'; tab = 'manage'; render(); window.scrollTo(0, 0); }
+  });
+
+  root.addEventListener('input', function (e) {
+    if (e.target.id === 'q') { query = e.target.value; document.getElementById('hosts').innerHTML = hostsHtml(); }
+  });
+  root.addEventListener('change', function (e) {
+    if (e.target.id === 'status') { statusFilter = e.target.value; document.getElementById('hosts').innerHTML = hostsHtml(); }
+    if (e.target.id === 'vis') toast('可见性已改为「' + e.target.value + '」');
+  });
+
+  var Canned = {
+    uptime: function (h) { return ' 18:09:41 up ' + h.uptime + ',  1 user,  load average: ' + h.load.join(', '); },
+    whoami: function () { return 'root'; },
+    'df -h /': function () { return 'Filesystem      Size  Used Avail Use% Mounted on\n/dev/vda1        40G   28G   12G  71% /'; },
+    'free -m': function () { return '              total        used        free      shared  buff/cache   available\nMem:           7963        3120        1204         112        3639        4410'; },
+    ls: function () { return 'app  conf.d  logs  nginx.conf  sites-enabled'; },
+    help: function () { return '演示原型只认这几条：uptime、df -h /、free -m、ls、whoami、clear'; },
+  };
+
+  root.addEventListener('keydown', function (e) {
+    if (e.target.id !== 'termIn' || e.key !== 'Enter') return;
+    var h = host();
+    var body = document.getElementById('termBody');
+    var line = e.target.parentNode;
+    var cmd = e.target.value.trim();
+    if (!cmd) return;
+    line.innerHTML = '<span class="prompt">' + esc(h.id) + ':~#</span>' + esc(cmd);
+    if (cmd === 'clear') { body.innerHTML = ''; }
+    else {
+      var out = Canned[cmd] ? Canned[cmd](h) : 'bash: ' + cmd + ': 演示原型不执行这条命令';
+      var div = document.createElement('div');
+      div.className = 'term-line';
+      div.textContent = out;
+      body.insertBefore(div, line);
+    }
+    var next = document.createElement('div');
+    next.className = 'term-line';
+    next.innerHTML = '<span class="prompt">' + esc(h.id) + ':~#</span><input class="term-in" id="termIn" autocomplete="off" spellcheck="false" aria-label="终端输入">';
+    body.appendChild(next);
+    body.scrollTop = body.scrollHeight;
+    document.getElementById('termIn').focus();
+  });
+
+  document.querySelector('.demo').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-theme]');
+    if (!b) return;
+    document.documentElement.setAttribute('data-theme', b.getAttribute('data-theme'));
+    document.querySelectorAll('[data-theme]').forEach(function (x) { x.classList.toggle('is-on', x === b); });
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

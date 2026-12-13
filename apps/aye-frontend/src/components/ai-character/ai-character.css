@@ -1,0 +1,37 @@
+.ai-character {
+  --character-ink: light-dark(#efeadc, #ded9cb);
+  --character-rim: light-dark(#c9c4b8, #a7a89d);
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+  isolation: isolate;
+}
+
+.ai-character-control {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.ai-character-control::before { content: ''; position: absolute; inset: -10px; border-radius: 50%; }
+.ai-character-control[aria-disabled='true'] { cursor: default; }
+.ai-character-control:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.character-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-weight: 550;
+  white-space: nowrap;
+}
+.character-status[data-state='waiting'] { color: var(--warning); }
+.character-status[data-state='error'] { color: var(--error); }
+.character-status[data-state='success'] { color: var(--success); }
+.character-status:is([data-state='paused'], [data-state='disconnected']) { color: var(--text-muted); }

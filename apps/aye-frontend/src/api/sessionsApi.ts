@@ -11,11 +11,18 @@ export interface SessionInfo {
   runningTurn?: number | null
 }
 
+/** 审批简报（后端从工具与参数推出的事实；旧后端没有）。 */
+export interface SessionApprovalBrief {
+  impact: string
+  scope: string
+  undo: string | null
+}
+
 /** 单条消息 part 的 wire 格式（与后端 MessageCodec 对齐）。 */
 export type SessionMessagePart =
   | { type: 'text'; text: string }
   | { type: 'reasoning'; text: string }
-  | { type: 'tool_call'; id: string; toolName: string; input?: Record<string, any> }
+  | { type: 'tool_call'; id: string; toolName: string; input?: Record<string, any>; write?: boolean }
   | { type: 'tool_result'; id: string; output?: unknown; isError?: boolean }
   | { type: 'context'; name: string; summary: string }
   | {
@@ -26,6 +33,7 @@ export type SessionMessagePart =
       tags?: string[]
       input?: Record<string, any>
       approved: boolean
+      brief?: SessionApprovalBrief
     }
   | {
       type: 'interaction_ask'

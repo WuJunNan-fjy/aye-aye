@@ -1,6 +1,6 @@
 import { memo, useEffect, useState } from 'react'
 import { Check, ChevronDown, ChevronUp, CircleDashed, Loader2, Minus, X } from 'lucide-react'
-import type { ToolCallRecord } from '@/components/chat/ToolCard'
+import type { ToolCallRecord } from '@/lib/toolTypes'
 import { DeployRocketIcon } from './DeployRocketIcon'
 import './DeployDock.css'
 

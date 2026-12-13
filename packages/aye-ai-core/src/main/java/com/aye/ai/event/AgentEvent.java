@@ -37,11 +37,27 @@ public sealed interface AgentEvent
     /** 正文增量（流式逐 token） */
     record TextDeltaEvent(String content) implements AgentEvent {}
 
-    /** 模型发起一次工具调用（参数可能为流式碎片阶段的不完整 JSON，用 JsonNode 承接） */
-    record ToolCallEvent(String id, String toolName, JsonNode input) implements AgentEvent {}
+    /**
+     * 模型发起一次工具调用（参数可能为流式碎片阶段的不完整 JSON，用 JsonNode 承接）。
+     *
+     * @param write 本次调用是否会改动系统状态；null = 未知（旧数据 / 流式阶段只有类别粗判），
+     *              前端退回按工具名推断
+     */
+    record ToolCallEvent(String id, String toolName, JsonNode input, Boolean write) implements AgentEvent {
 
-    /** 工具执行结果 */
-    record ToolResultEvent(String id, String toolName, JsonNode output, boolean isError) implements AgentEvent {}
+        public ToolCallEvent(String id, String toolName, JsonNode input) {
+            this(id, toolName, input, null);
+        }
+    }
+
+    /** 工具执行结果（{@code write} 语义同 {@link ToolCallEvent}） */
+    record ToolResultEvent(String id, String toolName, JsonNode output, boolean isError,
+                           Boolean write) implements AgentEvent {
+
+        public ToolResultEvent(String id, String toolName, JsonNode output, boolean isError) {
+            this(id, toolName, output, isError, null);
+        }
+    }
 
     /** 错误事件（用户取消、LLM 异常、工具异常等） */
     record ErrorEvent(String message) implements AgentEvent {}
@@ -59,10 +75,18 @@ public sealed interface AgentEvent
      * @param message   面向用户的确认说明（理由 + 影响）
      * @param tags      命中的破坏性标签名称（前端按类型显示不同颜色/图标）
      * @param input     工具参数（展示给用户判断用）
+     * @param brief     审批简报（影响 / 范围 / 撤销）；推不出来时为 null，前端不显示这三行
      */
     record ConfirmationRequestEvent(String confirmId, String toolName, String message,
-                                    java.util.List<String> tags, JsonNode input)
-            implements AgentEvent {}
+                                    java.util.List<String> tags, JsonNode input,
+                                    com.aye.ai.permission.ApprovalBrief brief)
+            implements AgentEvent {
+
+        public ConfirmationRequestEvent(String confirmId, String toolName, String message,
+                                        java.util.List<String> tags, JsonNode input) {
+            this(confirmId, toolName, message, tags, input, null);
+        }
+    }
 
     /**
      * Agent 主动询问用户（ask_user 工具场景）：Agent 在流程中暂停并抛出一个问题，

@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>设计系统 · aye-aye 重设计原型</title>
+<script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('aye.theme')||'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body data-page="design-system">
+<div class="app">
+  <aside class="rail" aria-label="主导航">
+    <div class="rail-head">
+      <span class="brand">ORBIT</span>
+      <button class="icon-btn" data-act="collapse-rail" aria-label="收起侧栏" title="收起侧栏"><i data-ic="chevrons-left"></i></button>
+    </div>
+    <button class="new-session" data-act="new-session"><i data-ic="new-session"></i><span class="lbl">新会话</span></button>
+    <nav class="rail-nav" aria-label="页面">
+      <a class="nav-item" data-nav="workspace" href="index.html"><i data-ic="chat"></i><span class="lbl">工作台</span></a>
+      <a class="nav-item" data-nav="observability" href="observability.html"><i data-ic="observe"></i><span class="lbl">观测</span></a>
+      <a class="nav-item" data-nav="deploy" href="deploy.html"><i data-ic="activity"></i><span class="lbl">部署</span></a>
+      <a class="nav-item" data-nav="hosts" href="hosts.html"><i data-ic="server"></i><span class="lbl">主机</span><span class="nav-badge" data-slot="host-count"></span></a>
+      <a class="nav-item" data-nav="settings" href="settings.html"><i data-ic="settings"></i><span class="lbl">设置</span></a>
+    </nav>
+    <div class="rail-sessions" aria-label="会话" data-slot="sessions"></div>
+    <div class="rail-foot">
+      <button class="icon-btn" data-act="toggle-theme" aria-label="切换主题" title="切换主题"><i data-ic="moon"></i></button>
+      <span class="spacer"></span>
+      <a class="rail-link" href="design-system.html"><i data-ic="sparkles"></i><span class="lbl">设计系统</span></a>
+      <a class="rail-link" href="mobile.html"><i data-ic="smartphone"></i><span class="lbl">手机形态</span></a>
+    </div>
+  </aside>
+  <div class="stage">
+    <header class="hostbar" data-slot="hostbar"></header>
+    <main class="main">
+      <!-- ===== 页面内容（设计系统） ===== -->
+      <div class="page">
+
+        <div class="page-head">
+          <div>
+            <h1 class="page-title">设计系统</h1>
+            <p class="page-sub">仪表语言的活文档：近黑画布 + 浮在画布上的圆角面板 + 极细超大数字 + 12px 小标签 + 药丸与圆形控件；颜色只有中性墨色与一个强调色。token 与类名只在 styles.css 定义，本页只做复用与演示。</p>
+          </div>
+          <span class="spacer"></span>
+          <a class="btn btn-ghost" href="index.html"><i data-ic="chat"></i>回到工作台</a>
+        </div>
+
+        <!-- ===== 01 色彩 tokens ===== -->
+        <section class="ds-sec">
+          <div class="ds-h">
+            <span class="n">01</span>
+            <h2 class="t">色彩 tokens</h2>
+            <span class="d">全部挂在 [data-theme] 上，组件只引用 var()，不写色值</span>
+          </div>
+          <div class="grid grid-2 reveal" style="--i:1">
+            <div class="theme-panel" data-theme="dark">
+              <div class="cap">data-theme="dark" · 默认（近黑画布）</div>
+              <div class="swatches">
+                <div class="swatch"><div class="chipc" style="background:var(--bg)"></div><div class="meta"><span class="nm">--bg</span><span class="hx">#08090A</span></div></div>
+                <div class="swatch"><div class="chipc" style="background:var(--panel)"></div><div class="meta"><span class="nm">--panel</span><span class="hx">#0D0E0F</span></div></div>
+                <div class="swatch"><div class="chipc" style="background:var(--panel-2)"></div><div class="meta"><span class="nm">--panel-2</span><span class="hx">#121315</span></div></div>
+                <div class="swatch"><div class="chipc" style="background:var(--panel-3)"></div><div class="meta"><span class="nm">--panel-3</span><span class="hx">#17181A</span></div></div>
+                <div class="swatch"><div class="chipc" style="background:var(--line)"></div><div class="meta"><span class="nm">--line</span><span class="hx">rgba(255,255,255,.07)</span></div></div>
+                <div class="swatch"><div class="chipc" style="background:var(--line-2)"></div><div class="meta"><span class="nm">--line-2</span><span class="hx">rgba(255,255,255,.14)</span></div></div>
+                <div class="swatch"><div class="chipc" style="background:var(--ink)"></div><div class="meta"><span class="nm">--ink</span><span class="hx">#F2F2EE</span></div></div>
+                <div class="swatch"><div class="chipc" style="background:var(--ink-2)"></div><div class="meta"><span class="nm">--ink-2</span><span class="hx">rgba(242,242,238,.62)</span></div></div>
+                <div class="swatch"><div class="chipc" style="background:var(--ink-3)"></div><div class="meta"><span class="nm">--ink-3</span><span class="hx">rgba(242,242,238,.38)</span></div></div>
+                <div class="swatch"><div class="chipc" style="background:var(--accent)"></div><div class="meta"><span class="nm">--accent</span><span class="hx">#9DB4F0</span></div></div>
+                <div class="swatch"><div class="chipc" style="background:var(--accent-12)"></div><div class="meta"><span class="nm">--accent-12</span><span class="hx">rgba(157,180,240,.12)</span></div></div>
+                <div class="swatch"><div class="chipc" style="background:var(--accent-30)"></div><div class="meta"><span class="nm">--accent-30</span><span class="hx">rgba(157,180,240,.30)</span></div></div>
+              </div>
+            </div>
+            <div class="theme-panel" data-theme="light">
+              <div class="cap">data-theme="light" · 浅色（完整可用）</div>
+              <div class="swatches">
+                <div class="swatch"><div class="chipc" style="background:var(--bg)"></div><div class="meta"><span class="nm">--bg</span><span class="hx">#F4F4F1</span></div></div>
+                <div class="swatch"><div class="chipc" style="background:var(--panel)"></div><div class="meta"><span class="nm">--panel</span><span class="hx">#FFFFFF</span></div></div>
+                <div class="swatch"><div class="chipc" style="background:var(--panel-2)"></div><div class="meta"><span class="nm">--panel-2</span><span class="hx">#F7F7F4</span></div></div>
+                <div class="swatch"><div class="chipc" style="background:var(--panel-3)"></div><div class="meta"><span class="nm">--panel-3</span><span class="hx">#EFEFEB</span></div></div>
+                <div class="swatch"><div class="chipc" style="background:var(--line)"></div><div class="meta"><span class="nm">--line</span><span class="hx">rgba(16,18,20,.08)</span></div></div>
+                <div class="swatch"><div class="chipc" style="background:var(--line-2)"></div><div class="meta"><span class="nm">--line-2</span><span class="hx">rgba(16,18,20,.16)</span></div></div>
+                <div class="swatch"><div class="chipc" style="background:var(--ink)"></div><div class="meta"><span class="nm">--ink</span><span class="hx">#14161A</span></div></div>
+                <div class="swatch"><div class="chipc" style="background:var(--ink-2)"></div><div class="meta"><span class="nm">--ink-2</span><span class="hx">rgba(20,22,26,.62)</span></div></div>
+                <div class="swatch"><div class="chipc" style="background:var(--ink-3)"></div><div class="meta"><span class="nm">--ink-3</span><span class="hx">rgba(20,22,26,.40)</span></div></div>
+                <div class="swatch"><div class="chipc" style="background:var(--accent)"></div><div class="meta"><span class="nm">--accent</span><span class="hx">#3D5AA8</span></div></div>
+                <div class="swatch"><div class="chipc" style="background:var(--accent-12)"></div><div class="meta"><span class="nm">--accent-12</span><span class="hx">rgba(61,90,168,.10)</span></div></div>
+                <div class="swatch"><div class="chipc" style="background:var(--accent-30)"></div><div class="meta"><span class="nm">--accent-30</span><span class="hx">rgba(61,90,168,.28)</span></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="ds-row" style="margin-top:var(--sp-4)">
+            <span class="field-hint">辅助 token：</span>
+            <span class="chip">--accent-ink</span>
+            <span class="chip">--scrim</span>
+            <span class="chip">--sh-pop</span>
+          </div>
+          <ul class="md" style="margin-top:var(--sp-3)">
+            <li>颜色只有两种：中性墨色（--ink / --ink-2 / --ink-3）与一个强调色（--accent）。没有第二种色相，没有语义色板。</li>
+            <li>状态不做彩色底：成功、失败、等待一律是「点 + 文字」，靠点的形状与文字区分，不靠底色或 chip 颜色。</li>
+            <li>画布 --bg 之上浮着 --panel 面板，面板内部再用 --panel-2 / --panel-3 分层；分隔只允许 1px 发丝线 --line / --line-2，不靠阴影堆叠。</li>
+            <li>--accent 只留给「需要你」的时刻：待审批、等待确认、轨迹端点、能量线。它必须是一屏里最少的那种颜色。</li>
+            <li>透明度只有 --accent-12 / --accent-30 两个派生值，组件里不手写 rgba()；浮层阴影只用 --sh-pop。</li>
+          </ul>
+        </section>
+
+        <!-- ===== 02 状态词汇 ===== -->
+        <section class="ds-sec">
+          <div class="ds-h">
+            <span class="n">02</span>
+            <h2 class="t">状态词汇</h2>
+            <span class="d">全站只有这五种：.state + .dot，由 st(kind, text) 生成</span>
+          </div>
+          <div class="card card-pad reveal" style="--i:2">
+            <div class="seg-title">真实 markup（st(kind, text) 的产物）</div>
+            <div class="ds-row" style="margin-top:var(--sp-3)">
+              <span class="state is-ok"><i class="dot is-ok"></i>已完成</span>
+              <span class="state is-live"><i class="dot is-live"></i>进行中</span>
+              <span class="state is-wait"><i class="dot is-wait"></i>需要你</span>
+              <span class="state is-fail"><i class="dot is-fail"></i>失败</span>
+              <span class="state is-off"><i class="dot is-off"></i>未连接 · 已拒绝</span>
+            </div>
+            <p class="field-hint" style="margin-top:var(--sp-3)">写法固定为 <code>&lt;span class="state is-ok"&gt;&lt;i class="dot is-ok"&gt;&lt;/i&gt;已完成&lt;/span&gt;</code>，脚本里用 <code>st('ok', '已完成')</code>。文字一律 12px --ink-2；只有 is-live 提到 --ink、is-wait 用 --accent。</p>
+          </div>
+          <div class="card" style="margin-top:var(--sp-4)">
+            <div class="card-head">
+              <div class="card-title"><i data-ic="circle-dot"></i>语义映射表</div>
+              <span class="spacer"></span>
+              <span class="field-hint">已拒绝不是失败</span>
+            </div>
+            <table class="table">
+              <thead>
+                <tr><th>语义</th><th>状态</th><th class="mono">kind</th><th>点的画法</th><th>典型文案</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>成功</td>
+                  <td>已完成</td>
+                  <td class="mono">ok</td>
+                  <td>实心灰点 --ink-3</td>
+                  <td class="mono">已完成 / 成功 / 已允许</td>
+                </tr>
+                <tr>
+                  <td>执行中</td>
+                  <td>进行中</td>
+                  <td class="mono">live</td>
+                  <td>实心墨点 --ink，文字提到 --ink</td>
+                  <td class="mono">进行中 / 执行中 / 连接中</td>
+                </tr>
+                <tr>
+                  <td>等待审批 / 等待你确认</td>
+                  <td>需要你</td>
+                  <td class="mono">wait</td>
+                  <td>强调色点 --accent，1.6s 呼吸</td>
+                  <td class="mono">需要你 / 等待审批 / 等待你确认</td>
+                </tr>
+                <tr>
+                  <td>执行失败 / 认证异常</td>
+                  <td>失败</td>
+                  <td class="mono">fail</td>
+                  <td>空心 1.5px 墨环 --ink</td>
+                  <td class="mono">失败 / 异常 / 认证未通过</td>
+                </tr>
+                <tr>
+                  <td>已拒绝 / 未连接</td>
+                  <td>未连接 · 已拒绝</td>
+                  <td class="mono">off</td>
+                  <td>空心 1.5px 灰环 --ink-3</td>
+                  <td class="mono">已拒绝 / 未连接 / 已断开</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <ul class="md" style="margin-top:var(--sp-3)">
+            <li><strong>已拒绝不是失败</strong>：你拒绝了这条操作，命令根本没执行，这是正常结果，用 <code>off</code>（空心灰环）；只有真的执行出错、认证异常才用 <code>fail</code>（空心墨环）。</li>
+            <li>五种状态之外不再新增：需要更细的语义时改文案，不改点的画法。</li>
+            <li><code>wait</code> 是唯一带强调色的状态，所以它天然最显眼——这正是「需要你」的用意。</li>
+            <li>状态永远放在文字旁边，不做成整块彩色底，也不塞进 .chip；.chip 只放工具名与命令。</li>
+          </ul>
+        </section>
+
+        <!-- ===== 03 字体与字号 ===== -->
+        <section class="ds-sec">
+          <div class="ds-h">
+            <span class="n">03</span>
+            <h2 class="t">字体与字号</h2>
+            <span class="d">三种字体 · 六级字号，视觉重量交给大号细体数字</span>
+          </div>
+          <div class="card card-pad">
+            <div class="seg-title">字体分工</div>
+            <div class="type-row">
+              <span class="spec">--font-ui</span>
+              <span style="font-family:var(--font-ui);font-size:var(--fs-14)">界面与叙述：ORBIT 会在主机上执行命令、读写文件，并把写操作交给你审批。</span>
+            </div>
+            <div class="type-row">
+              <span class="spec">--font-display</span>
+              <span style="font-family:var(--font-display);font-size:var(--fs-20)">标题与大数字：主机巡检报告 · prod-web-01</span>
+            </div>
+            <div class="type-row">
+              <span class="spec">--font-mono</span>
+              <span class="mono" style="font-size:var(--fs-12)">路径 / 命令 / 日志：root@prod-web-01:~# systemctl --failed --no-pager</span>
+            </div>
+            <p class="field-hint" style="margin-top:var(--sp-3)">ui 负责一切叙述与控件文字；display 负责标题、主机名与所有大号数字；mono 负责路径、命令、日志、参数、耗时、退出码、权限位。不在叙述文字里混用等宽字体来「凑仪表感」。</p>
+          </div>
+          <div class="card card-pad" style="margin-top:var(--sp-4)">
+            <div class="seg-title">字号阶梯</div>
+            <div class="type-row">
+              <span class="spec">--fs-12 · 12px</span>
+              <span style="font-size:var(--fs-12)">只做标签与注释：读数标签、时间戳、权限位、chip、键帽、状态文字</span>
+            </div>
+            <div class="type-row">
+              <span class="spec">--fs-13 · 13px</span>
+              <span style="font-size:var(--fs-13)">控件文字：按钮、输入框、导航项、表格单元格</span>
+            </div>
+            <div class="type-row">
+              <span class="spec">--fs-14 · 14px</span>
+              <span style="font-size:var(--fs-14)">正文基准：对话气泡、agent 回答、模态标题</span>
+            </div>
+            <div class="type-row">
+              <span class="spec">--fs-20 · 20px</span>
+              <span style="font-size:var(--fs-20)">分区标题与 hostbar 读数：本页 .ds-h 的 .t、.read-v</span>
+            </div>
+            <div class="type-row">
+              <span class="spec">--fs-28 · 28px</span>
+              <span style="font-size:var(--fs-28)">页面标题与计划进度：.page-title、.plan-foot .big</span>
+            </div>
+            <div class="type-row">
+              <span class="spec">--fs-40 · 40px</span>
+              <span style="font-family:var(--font-display);font-size:var(--fs-40);font-weight:300;letter-spacing:-.03em;font-variant-numeric:tabular-nums">0.42</span>
+            </div>
+            <p class="field-hint" style="margin-top:var(--sp-3)">阶梯之外不出现 15px / 16px / 18px / 24px 这类字号。大号数字一律 <code>font-weight: 300</code> + <code>font-variant-numeric: tabular-nums</code>，让数字变化时不抖。</p>
+          </div>
+          <div class="grid grid-3" style="margin-top:var(--sp-4)">
+            <div class="card stat">
+              <span class="lbl">负载</span>
+              <span class="val">0.42</span>
+              <span class="sub">1 / 5 / 15 分钟</span>
+            </div>
+            <div class="card stat">
+              <span class="lbl">成功率</span>
+              <span class="val">98.6</span>
+              <span class="sub">近 24 小时</span>
+            </div>
+            <div class="card stat">
+              <span class="lbl">待你审批</span>
+              <span class="val">2</span>
+              <span class="sub">写确认模式</span>
+            </div>
+          </div>
+          <ul class="md" style="margin-top:var(--sp-3)">
+            <li>视觉重量交给大号细体数字（.stat .val、.read-v、.plan-foot .big），不给它们加粗、不加底色、不加发光。</li>
+            <li>12px 只做标签与注释，不承担正文；反过来，标签也不放大成 14px。</li>
+            <li>行高统一 1.6，大数字 1.05–1.1；字间距只在 display 上收紧（-.02em ~ -.03em）。</li>
+          </ul>
+        </section>
+
+        <!-- ===== 04 圆角 / 间距 / 控件规格 ===== -->
+        <section class="ds-sec">
+          <div class="ds-h">
+            <span class="n">04</span>
+            <h2 class="t">圆角 / 间距 / 控件规格</h2>
+            <span class="d">圆角五档 · 间距 4px 基数 · 控件三档高度</span>
+          </div>
+          <div class="grid grid-3">
+            <div class="card card-pad">
+              <div class="seg-title">圆角 · --r-*</div>
+              <div class="ds-col" style="margin-top:var(--sp-3);gap:var(--sp-2)">
+                <div class="ds-row">
+                  <span style="width:var(--sp-12);height:var(--sp-8);border:1px solid var(--line-2);border-radius:var(--r-sm)"></span>
+                  <span class="chip">--r-sm · 5px</span>
+                  <span class="field-hint">chip / 键帽 / 骨架</span>
+                </div>
+                <div class="ds-row">
+                  <span style="width:var(--sp-12);height:var(--sp-8);border:1px solid var(--line-2);border-radius:var(--r-md)"></span>
+                  <span class="chip">--r-md · 7px</span>
+                  <span class="field-hint">输入框 / 导航项 / pop-item</span>
+                </div>
+                <div class="ds-row">
+                  <span style="width:var(--sp-12);height:var(--sp-8);border:1px solid var(--line-2);border-radius:var(--r-lg)"></span>
+                  <span class="chip">--r-lg · 12px</span>
+                  <span class="field-hint">卡片 / 工具卡 / 审批卡 / pop</span>
+                </div>
+                <div class="ds-row">
+                  <span style="width:var(--sp-12);height:var(--sp-8);border:1px solid var(--line-2);border-radius:var(--r-panel)"></span>
+                  <span class="chip">--r-panel · 22px</span>
+                  <span class="field-hint">面板 / 模态 / 输入框外框</span>
+                </div>
+                <div class="ds-row">
+                  <span style="width:var(--sp-12);height:var(--sp-8);border:1px solid var(--line-2);border-radius:var(--r-pill)"></span>
+                  <span class="chip">--r-pill · 999px</span>
+                  <span class="field-hint">按钮 / 开关 / toast / 图标按钮</span>
+                </div>
+              </div>
+              <p class="field-hint" style="margin-top:var(--sp-3)">越大的容器圆角越大：面板 22px，卡片 12px，控件内部 5–7px。药丸形只给可点击的胶囊控件。</p>
+            </div>
+            <div class="card card-pad">
+              <div class="seg-title">间距 · --sp-*（4px 基数）</div>
+              <div class="ds-col" style="margin-top:var(--sp-3);gap:var(--sp-2)">
+                <div class="ds-row"><span style="width:var(--sp-1);height:var(--sp-2);background:var(--panel-3)"></span><span class="chip">--sp-1 · 4px</span></div>
+                <div class="ds-row"><span style="width:var(--sp-2);height:var(--sp-2);background:var(--panel-3)"></span><span class="chip">--sp-2 · 8px</span></div>
+                <div class="ds-row"><span style="width:var(--sp-3);height:var(--sp-2);background:var(--panel-3)"></span><span class="chip">--sp-3 · 12px</span></div>
+                <div class="ds-row"><span style="width:var(--sp-4);height:var(--sp-2);background:var(--panel-3)"></span><span class="chip">--sp-4 · 16px</span></div>
+                <div class="ds-row"><span style="width:var(--sp-5);height:var(--sp-2);background:var(--panel-3)"></span><span class="chip">--sp-5 · 20px</span></div>
+                <div class="ds-row"><span style="width:var(--sp-6);height:var(--sp-2);background:var(--panel-3)"></span><span class="chip">--sp-6 · 24px</span></div>
+                <div class="ds-row"><span style="width:var(--sp-8);height:var(--sp-2);background:var(--panel-3)"></span><span class="chip">--sp-8 · 32px</span></div>
+                <div class="ds-row"><span style="width:var(--sp-12);height:var(--sp-2);background:var(--panel-3)"></span><span class="chip">--sp-12 · 48px</span></div>
+              </div>
+              <p class="field-hint" style="margin-top:var(--sp-3)">行内 4–8px，控件内边距 12px，卡片内边距 20px，区块间距 24–32px，页面留白 32–48px。</p>
+            </div>
+            <div class="card card-pad">
+              <div class="seg-title">控件高度</div>
+              <div class="ds-col" style="margin-top:var(--sp-3);gap:var(--sp-2)">
+                <div class="ds-row">
+                  <span style="width:var(--sp-12);height:var(--ctl);border:1px solid var(--line-2);border-radius:var(--r-pill)"></span>
+                  <span class="chip">--ctl · 32px</span>
+                  <span class="field-hint">按钮 / 输入 / 主机 chip</span>
+                </div>
+                <div class="ds-row">
+                  <span style="width:var(--sp-12);height:var(--ctl-sm);border:1px solid var(--line-2);border-radius:var(--r-pill)"></span>
+                  <span class="chip">--ctl-sm · 28px</span>
+                  <span class="field-hint">图标按钮 / btn-sm / rail-link</span>
+                </div>
+                <div class="ds-row">
+                  <span style="width:var(--sp-12);height:var(--row);border:1px solid var(--line-2);border-radius:var(--r-md)"></span>
+                  <span class="chip">--row · 34px</span>
+                  <span class="field-hint">表格行 / 导航项 / 文件行</span>
+                </div>
+              </div>
+              <div class="seg-title" style="margin-top:var(--sp-4)">布局 token</div>
+              <div class="ds-row" style="margin-top:var(--sp-2)">
+                <span class="chip">--rail-w · 232px</span>
+                <span class="chip">--hostbar-h · 56px</span>
+                <span class="chip">--bench-w · 420px</span>
+                <span class="chip">--gap · 10px</span>
+              </div>
+              <p class="field-hint" style="margin-top:var(--sp-3)">画布上所有浮板之间只留 --gap 10px 的缝；侧栏收起时 --rail-w 收到 64px。</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== 05 按钮与控件 ===== -->
+        <section class="ds-sec">
+          <div class="ds-h">
+            <span class="n">05</span>
+            <h2 class="t">按钮与控件</h2>
+            <span class="d">4 变体 × 2 尺寸 × disabled · 图标按钮 · 分段 · 开关</span>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title"><i data-ic="zap"></i>变体 × 尺寸 × 禁用</div>
+              <span class="spacer"></span>
+              <span class="field-hint">.btn 默认 --ctl 32px / --fs-13 · .btn-sm --ctl-sm 28px / --fs-12</span>
+            </div>
+            <table class="table">
+              <thead>
+                <tr><th>变体</th><th>md</th><th>md · disabled</th><th>sm</th><th>sm · disabled</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="mono">.btn-primary</td>
+                  <td><button class="btn btn-primary"><i data-ic="check"></i>允许一次</button></td>
+                  <td><button class="btn btn-primary" disabled><i data-ic="check"></i>允许一次</button></td>
+                  <td><button class="btn btn-primary btn-sm"><i data-ic="send"></i>发送</button></td>
+                  <td><button class="btn btn-primary btn-sm" disabled><i data-ic="send"></i>发送</button></td>
+                </tr>
+                <tr>
+                  <td class="mono">.btn-ghost</td>
+                  <td><button class="btn btn-ghost">取消</button></td>
+                  <td><button class="btn btn-ghost" disabled>取消</button></td>
+                  <td><button class="btn btn-ghost btn-sm">本会话记住</button></td>
+                  <td><button class="btn btn-ghost btn-sm" disabled>本会话记住</button></td>
+                </tr>
+                <tr>
+                  <td class="mono">.btn-subtle</td>
+                  <td><button class="btn btn-subtle"><i data-ic="upload"></i>上传</button></td>
+                  <td><button class="btn btn-subtle" disabled><i data-ic="upload"></i>上传</button></td>
+                  <td><button class="btn btn-subtle btn-sm"><i data-ic="square"></i>停止</button></td>
+                  <td><button class="btn btn-subtle btn-sm" disabled><i data-ic="square"></i>停止</button></td>
+                </tr>
+                <tr>
+                  <td class="mono">.btn-danger</td>
+                  <td><button class="btn btn-danger"><i data-ic="trash-2"></i>删除</button></td>
+                  <td><button class="btn btn-danger" disabled><i data-ic="trash-2"></i>删除</button></td>
+                  <td><button class="btn btn-danger btn-sm"><i data-ic="ban"></i>拒绝</button></td>
+                  <td><button class="btn btn-danger btn-sm" disabled><i data-ic="ban"></i>拒绝</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="grid grid-2" style="margin-top:var(--sp-4)">
+            <div class="card card-pad">
+              <div class="seg-title">交互规则</div>
+              <ul class="md" style="margin-top:var(--sp-2)">
+                <li><strong>primary</strong>：底色 --ink、文字 --bg，hover 降到 --ink-2。一屏只允许一个 primary。</li>
+                <li><strong>ghost</strong>：透明底 + --line-2 描边，hover 底色 --panel-3、描边 --ink-3。</li>
+                <li><strong>subtle</strong>：--panel-3 底 + 透明描边，hover 底色 --panel-2、描边 --line-2。</li>
+                <li><strong>danger</strong>：静默态与 ghost 相同，hover 才反白（底色 --ink、文字 --bg）——危险操作不预先涂红。</li>
+                <li><strong>active</strong>：所有变体统一 <code>transform: translateY(1px)</code>，不做缩放。</li>
+                <li><strong>disabled</strong>：opacity .4 + pointer-events none，用原生 <code>disabled</code> 属性而不是只加类。</li>
+                <li>整行铺满用 <code>.btn-block</code>；图标在文字左侧，尺寸随按钮字号走。</li>
+              </ul>
+            </div>
+            <div class="card card-pad">
+              <div class="seg-title">图标按钮 · 分段 · 开关</div>
+              <div class="ds-row" style="margin-top:var(--sp-3)">
+                <span class="field-hint">.icon-btn</span>
+                <button class="icon-btn" aria-label="刷新" title="默认"><i data-ic="refresh-cw"></i></button>
+                <button class="icon-btn is-on" aria-label="工作台面板已开启" title=".is-on"><i data-ic="panel-right"></i></button>
+                <button class="icon-btn" aria-label="收起侧栏" title="收起侧栏"><i data-ic="chevrons-left"></i></button>
+                <button class="icon-btn" aria-label="更多操作" title="更多操作"><i data-ic="more-horizontal"></i></button>
+              </div>
+              <p class="field-hint" style="margin-top:var(--sp-2)">28×28 的圆形（--r-pill），图标 16px，文字 --ink-2；hover 底色 --panel-3、文字 --ink；<code>.is-on</code> 表示「已开启」，常驻 --panel-3 底。</p>
+              <div class="ds-row" style="margin-top:var(--sp-4)">
+                <span class="field-hint">.seg</span>
+                <div class="seg" role="group" aria-label="执行模式（示例）">
+                  <button aria-pressed="true">写确认</button>
+                  <button aria-pressed="false">全自动</button>
+                </div>
+                <span class="field-hint">.switch</span>
+                <button class="switch" role="switch" aria-checked="true" aria-label="开机自启：开"></button>
+                <button class="switch" role="switch" aria-checked="false" aria-label="自动续期：关"></button>
+              </div>
+              <p class="field-hint" style="margin-top:var(--sp-2)">选中态的唯一机制：<code>.seg button[aria-pressed="true"]</code>（底色 --ink、文字 --bg）与 <code>.switch[aria-checked="true"]</code>（轨道 --ink、滑块右移 14px）。不要发明 .active / .selected 这类自定义类。</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== 06 表单 ===== -->
+        <section class="ds-sec">
+          <div class="ds-h">
+            <span class="n">06</span>
+            <h2 class="t">表单</h2>
+            <span class="d">.input / .textarea / .select 四态 + .field 完整字段</span>
+          </div>
+          <div class="grid grid-2">
+            <div class="card card-pad">
+              <div class="seg-title">控件四态</div>
+              <div class="ds-col" style="margin-top:var(--sp-3)">
+                <input class="input" value="默认 .input" aria-label="默认输入框">
+                <input class="input mono" value="/etc/nginx/conf.d/app.conf" aria-label="等宽输入框">
+                <input class="input is-error" value="backup 2026" aria-label="错误态输入框">
+                <input class="input" value="禁用态 disabled" disabled aria-label="禁用输入框">
+                <textarea class="textarea" rows="3" aria-label="多行文本">多行文本 .textarea：写文件内容、备注、审批理由，行高 1.6，可纵向拉伸。</textarea>
+                <select class="select" aria-label="选择器">
+                  <option>DeepSeek-V3 · 64K</option>
+                  <option>DeepSeek-R1 · 64K</option>
+                  <option>Qwen-Max · 128K</option>
+                </select>
+              </div>
+              <p class="field-hint" style="margin-top:var(--sp-3)">统一 --ctl 32px 高、--panel-2 底、1px --line 描边、--r-md；focus 时去掉浏览器默认 outline，描边换成 --accent；错误态只加 <code>.is-error</code>（描边换成最重的 --ink），不用红色。路径 / 命令 / 主机名加 <code>.mono</code>（--fs-12 等宽）。</p>
+            </div>
+            <div class="card card-pad">
+              <div class="seg-title">完整字段 · .field（label / hint / err）</div>
+              <div class="field" style="margin-top:var(--sp-3)">
+                <label class="field-label" for="dsDirName">目录名</label>
+                <input class="input mono is-error" id="dsDirName" value="backup 2026/12" aria-describedby="dsDirHint dsDirErr">
+                <div class="field-hint" id="dsDirHint">将创建在 /tmp 下，只允许字母、数字与短横线</div>
+                <div class="field-err" id="dsDirErr"><i data-ic="circle-alert"></i>不能包含空格或路径分隔符</div>
+              </div>
+              <div class="field" style="margin-top:var(--sp-4)">
+                <label class="field-label" for="dsHostNote">主机备注</label>
+                <textarea class="textarea" id="dsHostNote" rows="2">演示主机 · 密码认证</textarea>
+                <div class="field-hint">正常态只有 label + 控件 + hint，不渲染 .field-err</div>
+              </div>
+              <p class="field-hint" style="margin-top:var(--sp-3)">结构固定为 <code>.field &gt; .field-label + 控件 + .field-hint + .field-err</code>；错误文案用 .field-err（--ink + 前置 circle-alert 图标），不要用 toast 代替表单错误。</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== 07 卡片 / 表格 / 键帽 / 中性 chip ===== -->
+        <section class="ds-sec">
+          <div class="ds-h">
+            <span class="n">07</span>
+            <h2 class="t">卡片 / 表格 / 键帽 / 中性 chip</h2>
+            <span class="d">容器用 .card，数据用 .table，快捷键用 .kbd，标签用 .chip</span>
+          </div>
+          <div class="grid grid-2">
+            <div class="card is-hover">
+              <div class="card-head">
+                <div class="card-title"><i data-ic="server"></i>主机卡片 · .card-head + .card-title</div>
+                <span class="spacer"></span>
+                <span class="state is-live"><i class="dot is-live"></i>已连接</span>
+              </div>
+              <div class="card-pad">
+                <dl class="kv-grid">
+                  <dt>主机</dt><dd>prod-web-01</dd>
+                  <dt>地址</dt><dd>root@81.70.233.174:22</dd>
+                  <dt>系统</dt><dd>CentOS 8.5 · 4C · 3.6G</dd>
+                  <dt>磁盘</dt><dd>/dev/vda1 40G · 已用 31%</dd>
+                </dl>
+                <div class="ds-row" style="margin-top:var(--sp-3)">
+                  <span class="kv"><span class="k">延迟</span><span class="v">38ms</span></span>
+                  <span class="kv"><span class="k">认证</span><span class="v">密码</span></span>
+                  <span class="spacer"></span>
+                  <button class="btn btn-ghost btn-sm"><i data-ic="pencil"></i>编辑</button>
+                </div>
+              </div>
+            </div>
+            <div class="card card-pad">
+              <div class="seg-title">键帽 · .kbd</div>
+              <div class="ds-row" style="margin-top:var(--sp-3)">
+                <span class="kbd">Enter</span>
+                <span class="kbd">Shift</span>
+                <span class="kbd">Esc</span>
+                <span class="kbd">Ctrl</span>
+                <span class="kbd">K</span>
+                <span class="kbd">/</span>
+              </div>
+              <p class="field-hint" style="margin-top:var(--sp-3)">20px 高、1px --line-2 描边、--r-sm、mono 12px --ink-3。组合键写成相邻键帽：<span class="kbd">Shift</span>+<span class="kbd">Enter</span> 换行。</p>
+              <div class="seg-title" style="margin-top:var(--sp-4)">中性 chip · .chip</div>
+              <div class="ds-row" style="margin-top:var(--sp-2)">
+                <span class="chip">run_command</span>
+                <span class="chip">read_file</span>
+                <span class="chip">list_dir</span>
+                <span class="chip">uptime</span>
+                <span class="chip">--bench-w</span>
+              </div>
+              <p class="field-hint" style="margin-top:var(--sp-3)">20px 高、mono 12px、1px --line 描边、--r-sm、--ink-2 文字。<strong>只放工具名 / 命令 / 字段名，不带语义色</strong>；状态一律走 .state，不做 .chip-ok / .chip-danger 这类变体。</p>
+              <div class="seg-title" style="margin-top:var(--sp-4)">键值对 · .kv</div>
+              <div class="ds-row" style="margin-top:var(--sp-2)">
+                <span class="kv"><span class="k">系统</span><span class="v">CentOS 8.5</span></span>
+                <span class="kv"><span class="k">负载</span><span class="v">0.00 / 0.01 / 0.05</span></span>
+              </div>
+              <p class="field-hint" style="margin-top:var(--sp-2)">.k 用 --ink-3，.v 用 --ink + 等宽；多行结构化数据改用 .kv-grid（96px 标签列）。</p>
+            </div>
+          </div>
+          <div class="card" style="margin-top:var(--sp-4)">
+            <div class="card-head">
+              <div class="card-title"><i data-ic="scroll-text"></i>表格 · .table</div>
+              <span class="spacer"></span>
+              <span class="field-hint">数字列加 .num（右对齐 + 等宽），标识列加 .mono</span>
+            </div>
+            <table class="table">
+              <thead>
+                <tr><th>时间</th><th>工具</th><th>目标</th><th>结果</th><th class="num">耗时</th><th class="num">exit</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="mono">10:24:12</td>
+                  <td class="mono">list_dir</td>
+                  <td class="mono">/tmp</td>
+                  <td><span class="state is-ok"><i class="dot is-ok"></i>成功</span></td>
+                  <td class="num">160ms</td>
+                  <td class="num">0</td>
+                </tr>
+                <tr>
+                  <td class="mono">10:23:41</td>
+                  <td class="mono">read_file</td>
+                  <td class="mono">/var/log/nginx/error.log</td>
+                  <td><span class="state is-ok"><i class="dot is-ok"></i>成功</span></td>
+                  <td class="num">140ms</td>
+                  <td class="num">0</td>
+                </tr>
+                <tr>
+                  <td class="mono">昨天 11:22</td>
+                  <td class="mono">run_command</td>
+                  <td class="mono">Remove-Item C:\BuildCache\*</td>
+                  <td><span class="state is-off"><i class="dot is-off"></i>已拒绝</span></td>
+                  <td class="num">—</td>
+                  <td class="num">—</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <ul class="md" style="margin-top:var(--sp-3)">
+            <li>.card：--panel-2 底 + 1px --line + --r-lg；<code>.is-hover</code> 只在 hover 时把描边提到 --line-2，不做抬升阴影。</li>
+            <li>.card-head：上下 12px / 左右 20px 内边距 + 底部发丝线；.card-title 13px / 600，图标 --ink-3；.card-pad 20px。</li>
+            <li>.table：表头 12px --ink-3，行高 --row 34px，行间 1px --line；hover 行底 --panel-3；数字右对齐并等宽，标识列等宽。</li>
+          </ul>
+        </section>
+
+        <!-- ===== 08 导航项 ===== -->
+        <section class="ds-sec">
+          <div class="ds-h">
+            <span class="n">08</span>
+            <h2 class="t">导航项</h2>
+            <span class="d">唯一 active 机制：aria-current="page"，由 app.js 按 body[data-page] 设置</span>
+          </div>
+          <div class="grid grid-2">
+            <div class="card card-pad">
+              <div class="seg-title">三态静态演示</div>
+              <div class="ds-col" style="gap:var(--sp-1);margin-top:var(--sp-3);width:var(--rail-w)">
+                <a class="nav-item" href="index.html"><i data-ic="chat" data-size="18"></i><span class="lbl">工作台 · 默认</span></a>
+                <a class="nav-item" href="observability.html" style="background:var(--panel-3);color:var(--ink)"><i data-ic="observe" data-size="18"></i><span class="lbl">观测 · hover（静态模拟）</span><span class="nav-badge">4</span></a>
+                <a class="nav-item" data-nav="design-system" aria-current="page" href="deploy.html"><i data-ic="activity" data-size="18"></i><span class="lbl">部署 · active</span></a>
+              </div>
+              <p class="field-hint" style="margin-top:var(--sp-3)">第二项用内联样式模拟 <code>.nav-item:hover</code> 的样子（底色 --panel-3 + 文字 --ink）；第三项带 <code>data-nav="design-system"</code>，所以 app.js 的 markNav() 不会抹掉它的 <code>aria-current</code>——真实导航里 active 只会出现在与 body[data-page] 匹配的那一项。</p>
+            </div>
+            <div class="card card-pad">
+              <div class="seg-title">规则</div>
+              <ul class="md" style="margin-top:var(--sp-2)">
+                <li><strong>默认</strong>：--row 34px 高、--r-md、图标 18px + 文字 --fs-13 --ink-2，无背景。</li>
+                <li><strong>hover</strong>：底色 --panel-3、文字 --ink，过渡走 --dur / --ease；不出现左侧色条。</li>
+                <li><strong>active</strong>：<code>[aria-current="page"]</code> → 底色 --panel-3 + 文字 --ink + 左侧 2px --accent 竖条（上下各留 9px）。</li>
+                <li><strong>计数</strong>：<code>.nav-badge</code> 右对齐、mono 12px、--ink-3，只放数字不放单位。</li>
+                <li><strong>图标</strong>：18px 动效图标，标记写 <code>&lt;i data-ic="chat" data-size="18"&gt;</code>；hover 与键盘聚焦时播放一次。</li>
+                <li><strong>侧栏收起</strong>：<code>html[data-rail="collapsed"]</code> 把 --rail-w 收到 64px，.lbl / .nav-badge / 会话列表 / .rail-link 隐藏，图标居中。</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== 09 浮层 ===== -->
+        <section class="ds-sec">
+          <div class="ds-h">
+            <span class="n">09</span>
+            <h2 class="t">浮层</h2>
+            <span class="d">菜单 / 模态 / toast / 进度，阴影只用 --sh-pop</span>
+          </div>
+          <div class="grid grid-2">
+            <div class="card card-pad">
+              <div class="seg-title">菜单 · .pop</div>
+              <div class="pop" style="position:relative;margin-top:var(--sp-3)">
+                <div class="pop-label">文件操作</div>
+                <button class="pop-item"><i data-ic="folder-open"></i>打开<span class="r">Enter</span></button>
+                <button class="pop-item"><i data-ic="copy"></i>复制路径<span class="r">Ctrl C</span></button>
+                <button class="pop-item"><i data-ic="download"></i>下载到本地</button>
+                <div class="pop-sep"></div>
+                <button class="pop-item is-danger"><i data-ic="trash-2"></i>删除</button>
+              </div>
+              <p class="field-hint" style="margin-top:var(--sp-3)">--panel-3 底 + 1px --line-2 + --r-lg + --sh-pop。.pop-label 分组标题、.pop-sep 分隔线、.pop-item .r 右侧快捷键或补充信息；危险项只加 <code>.is-danger</code>（文字提到 --ink），hover 底色仍是 --panel-2。实际使用时由 app.js 以 position:fixed 挂到 body 并按锚点定位。</p>
+            </div>
+            <div class="card card-pad">
+              <div class="seg-title">toast · .toast（三种状态，由 st() 渲染）</div>
+              <div class="ds-col" id="dsToastDemo" style="margin-top:var(--sp-3)"></div>
+              <div class="ds-row" style="margin-top:var(--sp-3)">
+                <button class="btn btn-subtle btn-sm" data-ds="toast-ok"><i data-ic="check-circle"></i>触发成功</button>
+                <button class="btn btn-subtle btn-sm" data-ds="toast-live"><i data-ic="info"></i>触发进行中</button>
+                <button class="btn btn-subtle btn-sm" data-ds="toast-fail"><i data-ic="circle-alert"></i>触发失败</button>
+              </div>
+              <p class="field-hint" style="margin-top:var(--sp-3)">药丸形（--r-pill）+ --panel-3 底 + --sh-pop，状态用 st() 表达，不做彩色底。统一走 <code>AYE.toast(msg, kind, ms)</code>：kind 为 ok / danger / 空，分别映射到 ok / fail / live，默认 2.6s 后淡出。</p>
+            </div>
+          </div>
+          <div class="card card-pad" style="margin-top:var(--sp-4)">
+            <div class="seg-title">模态 · .modal（静态渲染，实际由 .scrim 包裹后挂到 body）</div>
+            <div class="modal" style="margin-top:var(--sp-3)">
+              <div class="modal-head">
+                <div class="modal-title"><i data-ic="folder-plus"></i>新建目录</div>
+                <span class="spacer"></span>
+                <button class="icon-btn" aria-label="关闭" title="关闭"><i data-ic="x"></i></button>
+              </div>
+              <div class="modal-body">
+                <div class="field">
+                  <label class="field-label" for="dsMkdir">目录名</label>
+                  <input class="input mono" id="dsMkdir" placeholder="例如 backup-20261209">
+                  <div class="field-hint">将创建在 /tmp 下</div>
+                </div>
+              </div>
+              <div class="modal-foot">
+                <span class="left">Esc 关闭 · 打开时焦点落在第一个输入框</span>
+                <button class="btn btn-ghost btn-sm">取消</button>
+                <button class="btn btn-primary btn-sm">创建</button>
+              </div>
+            </div>
+            <p class="field-hint" style="margin-top:var(--sp-3)">宽度 min(720px, 100%)、最大高 86vh、--panel 底、--r-panel、--sh-pop；.modal-body 内部滚动，.modal-foot 右对齐，<code>.left</code> 把说明推到左侧。宽版加 <code>.is-wide</code>（920px）。</p>
+          </div>
+          <div class="card card-pad" style="margin-top:var(--sp-4)">
+            <div class="seg-title">进度 · .progress</div>
+            <div class="ds-col" style="gap:var(--sp-3);margin-top:var(--sp-3)">
+              <div class="ds-row" style="gap:var(--sp-3)"><span class="state is-live"><i class="dot is-live"></i>进行中</span><div class="progress" style="flex:1"><i style="width:38%"></i></div><span class="mono" style="font-size:var(--fs-12)">38%</span></div>
+              <div class="ds-row" style="gap:var(--sp-3)"><span class="state is-ok"><i class="dot is-ok"></i>已完成</span><div class="progress" style="flex:1"><i style="width:100%"></i></div><span class="mono" style="font-size:var(--fs-12)">100%</span></div>
+              <div class="ds-row" style="gap:var(--sp-3)"><span class="state is-fail"><i class="dot is-fail"></i>失败</span><div class="progress" style="flex:1"><i style="width:62%"></i></div><span class="mono" style="font-size:var(--fs-12)">62%</span></div>
+            </div>
+            <p class="field-hint" style="margin-top:var(--sp-3)">2px 高、99px 圆角轨道（--panel-3），填充色 --ink，宽度变化 200ms 过渡。进度条本身不带颜色语义，语义交给左侧的 .state；百分比数字用 mono 放在右侧，不写在条上。</p>
+          </div>
+        </section>
+
+        <!-- ===== 10 业务组件 ===== -->
+        <section class="ds-sec">
+          <div class="ds-h">
+            <span class="n">10</span>
+            <h2 class="t">业务组件</h2>
+            <span class="d">对话流里的一切：工具卡 / 审批卡 / 问询卡 / 待办引用行 / 计划轨步骤</span>
+          </div>
+
+          <div class="seg-title">工具卡 · .tool-card（默认 / .is-fail / .is-wait）</div>
+          <div class="ds-col" style="margin-top:var(--sp-2)">
+            <div class="tool-card">
+              <button class="tool-head">
+                <i data-ic="terminal-square"></i>
+                <span class="name">run_command</span>
+                <span class="target">uptime</span>
+                <span class="spacer"></span>
+                <span class="state is-ok"><i class="dot is-ok"></i>成功</span>
+                <span class="dur">180ms</span>
+                <i data-ic="chevron-down"></i>
+              </button>
+            </div>
+            <div class="tool-card is-fail">
+              <button class="tool-head">
+                <i data-ic="terminal-square"></i>
+                <span class="name">run_command</span>
+                <span class="target">mysql -e "SHOW SLAVE STATUS\G"</span>
+                <span class="spacer"></span>
+                <span class="state is-fail"><i class="dot is-fail"></i>失败</span>
+                <span class="dur">1200ms</span>
+                <i data-ic="chevron-down"></i>
+              </button>
+            </div>
+            <div class="tool-card is-wait">
+              <button class="tool-head">
+                <i data-ic="folder-open"></i>
+                <span class="name">list_dir</span>
+                <span class="target">/tmp</span>
+                <span class="spacer"></span>
+                <span class="state is-wait"><i class="dot is-wait"></i>等待</span>
+                <span class="dur">—</span>
+                <i data-ic="chevron-up"></i>
+              </button>
+              <div class="tool-body">
+                <div>
+                  <div class="seg-title">工具</div>
+                  <dl class="kv-grid"><dt>名称</dt><dd>list_dir</dd><dt>调用方式</dt><dd>SSH · 非交互</dd></dl>
+                </div>
+                <div>
+                  <div class="seg-title">目标主机</div>
+                  <dl class="kv-grid"><dt>主机</dt><dd>prod-web-01</dd><dt>地址</dt><dd>root@81.70.233.174:22</dd></dl>
+                </div>
+                <div>
+                  <div class="seg-title">参数（JSON）</div>
+                  <pre class="code-block">{
+  "path": "/tmp",
+  "depth": 1
+}</pre>
+                </div>
+                <div>
+                  <div class="seg-title">输出</div>
+                  <pre class="code-block">drwxr-xr-x  4 root root 4.0K Nov 21 10:02 backup-20261121
+drwxr-xr-x  4 root root 4.0K Nov 02 10:01 backup-20261102
+-rw-r--r--  1 root root 1.2K Dec 08 09:12 report.csv</pre>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="field-hint" style="margin-top:var(--sp-3)">收起态只有一行 .tool-head（图标 + 工具名 + 目标摘要 + 状态 + 耗时 + 箭头）；展开态 .tool-body 固定四段：工具 / 目标主机 / 参数（JSON）/ 输出，输出超过 260px 时在 .code-block 内滚动，不撑高对话流。<code>.is-wait</code> 把描边换成 --accent-30；<code>.is-fail</code> 不改边框，失败由 .tool-head 里的 <code>st('fail', …)</code> 表达。</p>
+
+          <div class="seg-title" style="margin-top:var(--sp-6)">审批卡 · .approval（待审批 + .is-resolved 已决议）</div>
+          <div class="grid grid-2" style="margin-top:var(--sp-2)">
+            <div class="approval is-pending">
+              <div class="ap-top">
+                <div class="ap-ring" data-risk="high" style="--risk:.94" aria-hidden="true">
+                  <svg viewBox="0 0 52 52">
+                    <circle class="ap-ring-track" cx="26" cy="26" r="19"/>
+                    <circle class="ap-ring-arc" cx="26" cy="26" r="19" pathLength="1"/>
+                    <circle class="ap-tick is-on" cx="26" cy="2.6" r="0.95"/><circle class="ap-tick is-on" cx="37.7" cy="5.73" r="0.95"/>
+                    <circle class="ap-tick is-on" cx="46.27" cy="14.3" r="0.95"/><circle class="ap-tick is-on" cx="49.4" cy="26" r="0.95"/>
+                    <circle class="ap-tick is-on" cx="46.27" cy="37.7" r="0.95"/><circle class="ap-tick is-on" cx="37.7" cy="46.27" r="0.95"/>
+                    <circle class="ap-tick is-on" cx="26" cy="49.4" r="0.95"/><circle class="ap-tick is-on" cx="14.3" cy="46.27" r="0.95"/>
+                    <circle class="ap-tick is-on" cx="5.73" cy="37.7" r="0.95"/><circle class="ap-tick is-on" cx="2.6" cy="26" r="0.95"/>
+                    <circle class="ap-tick is-on" cx="5.73" cy="14.3" r="0.95"/><circle class="ap-tick" cx="14.3" cy="5.73" r="0.95"/>
+                  </svg>
+                  <span class="ap-ring-num">高</span>
+                </div>
+                <div class="ap-head">
+                  <div class="ap-title">等待审批<span class="mono">run_command</span></div>
+                  <div class="ap-sub">AI 要在 prod-web-01 上执行一条命令，你确认后才会继续</div>
+                </div>
+                <span class="spacer"></span>
+                <div class="ap-mascot" data-mascot="waiting"></div>
+                <span class="state"><i class="dot is-wait"></i>等待审批</span>
+              </div>
+              <div class="ap-cmd"><span class="ps">$</span><code>rm -rf /tmp/backup-20261102 /tmp/backup-20261021</code></div>
+              <div class="ap-facts">
+                <div class="ap-fact"><span class="k">目标主机</span><span class="v">prod-web-01</span><span class="d">root@81.70.233.174:22</span></div>
+                <div class="ap-fact"><span class="k">影响路径</span><span class="v">/tmp</span><span class="d">仅此一处</span></div>
+                <div class="ap-fact"><span class="k">风险等级</span><span class="v">高 · 不可撤销</span><span class="d">执行后无法自动还原</span></div>
+              </div>
+              <div class="ap-reason"><span class="k">变更原因</span><span class="v">按「保留最近 7 天」清理 /tmp 下的旧备份目录</span></div>
+              <div class="ap-foot">
+                <button class="btn btn-danger btn-sm"><i data-ic="ban"></i>拒绝<span class="kbd">Esc</span></button>
+                <span class="ap-hint">拒绝后不会执行任何操作</span>
+                <span class="spacer"></span>
+                <button class="btn btn-ghost btn-sm">本会话记住<span class="kbd">⌘⏎</span></button>
+                <button class="btn btn-primary btn-sm"><i data-ic="check"></i>允许一次<span class="kbd">⏎</span></button>
+              </div>
+            </div>
+            <div class="approval is-resolved is-allowed">
+              <button class="ap-sum" aria-expanded="true">
+                <i data-ic="terminal-square"></i>
+                <span class="nm">write_file</span>
+                <span class="tx">write /etc/systemd/system/aye-aye.service</span>
+                <span class="spacer"></span>
+                <span class="state"><i class="dot is-ok"></i>已允许</span>
+                <i data-ic="chevron-up"></i>
+              </button>
+              <div class="ap-more">
+                <div class="ap-facts">
+                  <div class="ap-fact"><span class="k">目标主机</span><span class="v">prod-web-01</span><span class="d">root@81.70.233.174:22</span></div>
+                  <div class="ap-fact"><span class="k">影响路径</span><span class="v">/etc/systemd/system/aye-aye.service</span><span class="d">仅此一处</span></div>
+                  <div class="ap-fact"><span class="k">风险等级</span><span class="v">中 · 覆盖系统文件</span><span class="d">原配置已备份，可还原</span></div>
+                </div>
+                <div class="ap-reason"><span class="k">变更原因</span><span class="v">创建 systemd 单元文件</span></div>
+              </div>
+            </div>
+          </div>
+          <p class="field-hint" style="margin-top:var(--sp-3)">隐喻只有一条：<strong>卡片左缘那道竖线就是闸门</strong>。等待审批时它是一段段向下流动的虚线（通道没开，<code>.is-pending::before</code>）；放行后连成实线（<code>.is-allowed</code>，刚决定的那一张会播一次 <code>gate-close</code> 合拢）；拒绝后断成短点（<code>.is-rejected</code>）。风险用表盘表达：外圈 12 个刻度点 + 内圈一道弧，点亮几个 = 风险多高（<code>--risk</code> 0.3 / 0.6 / 0.94）。事实区是三栏发丝线分隔 + 一行变更原因，不做方块堆叠；已决议收成一行 <code>.ap-sum</code>，细节默认收起。</p>
+
+          <div class="seg-title" style="margin-top:var(--sp-6)">问询卡 · .ask（待回答 + 已回答）</div>
+          <div class="grid grid-2" style="margin-top:var(--sp-2)">
+            <div class="ask">
+              <div class="ask-head">
+                <i data-ic="help-circle"></i>
+                <span>需要你确认</span>
+                <span class="spacer"></span>
+                <span class="chip">回合 10:24</span>
+              </div>
+              <div class="ask-body">
+                <p>发现 3 个备份目录，其中 2 个超过 30 天。清理范围怎么定？</p>
+                <button class="ask-opt" role="radio" aria-checked="true"><i data-ic="circle-dot"></i><span>只清理 7 天前的 2 个目录</span></button>
+                <button class="ask-opt" role="radio" aria-checked="false"><i data-ic="circle"></i><span>3 个备份目录全部清理</span></button>
+                <button class="ask-opt" role="radio" aria-checked="false"><i data-ic="circle"></i><span>先给我完整清单和体积再决定</span></button>
+              </div>
+              <div class="ask-foot">
+                <span class="field-hint">选择后 agent 才会继续执行</span>
+                <span class="spacer"></span>
+                <button class="btn btn-primary btn-sm">确认选择</button>
+              </div>
+            </div>
+            <div class="ask">
+              <div class="ask-head">
+                <i data-ic="help-circle"></i>
+                <span>需要你确认</span>
+                <span class="spacer"></span>
+                <span class="chip">回合 09:41</span>
+              </div>
+              <div class="ask-body">
+                <p>proxy_read_timeout 已经是 60s，要不要一起调到 90s？</p>
+                <button class="ask-opt" role="radio" aria-checked="true" disabled><i data-ic="circle-dot"></i><span>先只改后端，超时留作兜底</span></button>
+                <button class="ask-opt" role="radio" aria-checked="false" disabled><i data-ic="circle"></i><span>两个一起改</span></button>
+              </div>
+              <div class="ask-foot">
+                <span class="state is-ok"><i class="dot is-ok"></i>已回答</span>
+                <span class="field-hint">先只改后端，超时留作兜底</span>
+              </div>
+            </div>
+          </div>
+          <p class="field-hint" style="margin-top:var(--sp-3)">选项是 <code>role="radio" + aria-checked</code> 的 .ask-opt，选中态描边 --ink + 底色 --panel-3；已回答后选项 disabled，底部换成「已回答 + 你的选择」。</p>
+
+          <div class="seg-title" style="margin-top:var(--sp-6)">待办引用行 · .ref-row</div>
+          <div class="ds-col" style="margin-top:var(--sp-2)">
+            <div class="ref-row">
+              <i data-ic="shield-alert"></i>
+              <span class="tx">1 条操作等待审批：<code>rm -rf /tmp/backup-20261102 /tmp/backup-20261021</code></span>
+              <span class="spacer"></span>
+              <button class="btn btn-ghost btn-sm">查看待办</button>
+            </div>
+          </div>
+          <p class="field-hint" style="margin-top:var(--sp-3)">回合内不重复渲染完整审批卡，只放一条引用行，详情固定在顶部待办托盘；图标用 --accent，长命令在 .tx 内单行省略。</p>
+
+          <div class="seg-title" style="margin-top:var(--sp-6)">计划轨步骤 · .plan-step（done / active / todo）</div>
+          <div class="card card-pad" style="margin-top:var(--sp-2)">
+            <div class="ds-col" style="gap:var(--sp-2)">
+              <div class="plan-step done"><span class="st"><i data-ic="check-circle"></i></span><span class="tx">扫描 /tmp 下的备份目录</span></div>
+              <div class="plan-step active"><span class="st"><i data-ic="loader" class="spin"></i></span><span class="tx">确认清理范围（等待你的选择）</span></div>
+              <div class="plan-step todo"><span class="st"><i data-ic="circle"></i></span><span class="tx">执行清理并校验结果</span></div>
+            </div>
+          </div>
+          <p class="field-hint" style="margin-top:var(--sp-3)">done = --ink-3 的 check-circle；active = --accent 的 loader（加 <code>.spin</code>）且文字提到 --ink；todo = --ink-3 的空心圆。计划只在计划轨里出现，不塞进聊天气泡。</p>
+        </section>
+
+        <!-- ===== 11 空态 / 骨架 / 加载 ===== -->
+        <section class="ds-sec">
+          <div class="ds-h">
+            <span class="n">11</span>
+            <h2 class="t">空态 / 骨架 / 加载</h2>
+            <span class="d">空态必须给下一步动作，骨架代替整块 spinner</span>
+          </div>
+          <div class="grid grid-2">
+            <div class="card">
+              <div class="empty">
+                <i data-ic="folder-open"></i>
+                <div class="t">空目录</div>
+                <div class="d">可以在这里新建目录或上传文件。</div>
+                <button class="btn btn-ghost btn-sm" data-ds="toast-ok"><i data-ic="folder-plus"></i>新建目录</button>
+              </div>
+            </div>
+            <div class="card card-pad">
+              <div class="seg-title">骨架 · .skeleton（加载中）</div>
+              <div class="ds-col" style="gap:var(--sp-2);margin-top:var(--sp-3)">
+                <div class="skeleton" style="height:var(--sp-4)"></div>
+                <div class="skeleton" style="height:var(--sp-3);width:72%"></div>
+                <div class="skeleton" style="height:var(--sp-3);width:46%"></div>
+              </div>
+              <p class="field-hint" style="margin-top:var(--sp-3)">1.4s 线性 shimmer，--panel-2 → --panel-3 → --panel-2；行高用真实内容的字号，宽度递减排版，避免加载完成时跳动。按钮内的加载用 .spin 图标，不用骨架。</p>
+              <div class="ds-row" style="margin-top:var(--sp-4)">
+                <button class="btn btn-subtle btn-sm" disabled><i data-ic="loader" class="spin"></i>连接中…</button>
+                <span class="field-hint">按钮加载态：图标 .spin + 文案变化，按钮本身 disabled。</span>
+              </div>
+            </div>
+          </div>
+          <ul class="md" style="margin-top:var(--sp-3)">
+            <li>空态三件套：24px 图标（--ink-3）+ .t 标题（--fs-20）+ .d 说明（--fs-12，最宽 320px），再加一个下一步动作按钮。</li>
+            <li>不给空态加插画、渐变或彩色底；它只是「这里暂时什么都没有」。</li>
+            <li>骨架不用于按钮与小面积内联加载；.spin 只出现在按钮与计划步骤里。</li>
+          </ul>
+        </section>
+
+        <!-- ===== 12 动效图标清单 ===== -->
+        <section class="ds-sec">
+          <div class="ds-h">
+            <span class="n">12</span>
+            <h2 class="t">动效图标清单</h2>
+            <span class="d">window.MOTION_ICONS · 24 网格 · V7 造型 1.35 非缩放描边</span>
+          </div>
+          <div class="card card-pad">
+            <div class="ds-row" style="margin-bottom:var(--sp-3)">
+              <span class="chip" id="dsMotionCount">—</span>
+              <span class="field-hint">本节由页面末尾脚本遍历 <code>window.MOTION_ICONS</code> 渲染；标记里写 <code>&lt;i data-ic="名字"&gt;</code>，脚本里用 <code>icon('名字', 20)</code>。把鼠标移到图标上（或用 Tab 聚焦）即可看到动效。</span>
+            </div>
+            <div id="dsMotionGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:var(--sp-2)"></div>
+            <ul class="md" style="margin-top:var(--sp-4)">
+              <li><strong>触发规则</strong>：离图标最近的 <code>button</code> / <code>a</code> / <code>[data-motion-trigger]</code> 在 pointerenter 与 focus-visible 时播放一次；播放过程中的重复触发被合并，不会叠加。</li>
+              <li><strong>静态降级</strong>：<code>prefers-reduced-motion: reduce</code> 下图标保持静态，不播放任何关键帧。</li>
+              <li><strong>造型</strong>：observe / server / logs / file / trace / terminal 走 V7 造型，1.35 非缩放描边（vector-effect: non-scaling-stroke），动效只改局部笔画，不整体缩放；chat 也是 1.35，其余为 1.5。</li>
+              <li><strong>禁用</strong>：触发器带 <code>disabled</code> 或 <code>aria-disabled="true"</code> 时不播放。</li>
+              <li>静态图标（<code>window.ICONS</code>）不带动效，用于方向、状态、文件等不需要「活」的地方；禁止用 emoji 充当图标。</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- ===== 13 签名时刻 ===== -->
+        <section class="ds-sec">
+          <div class="ds-h">
+            <span class="n">13</span>
+            <h2 class="t">签名时刻</h2>
+            <span class="d">常驻动效只有三处：hostbar 心跳轨迹、composer 粒子带、状态点呼吸</span>
+          </div>
+          <div class="grid grid-2">
+            <div class="card card-pad">
+              <div class="seg-title">签名时刻 1 · hostbar 心跳轨迹</div>
+              <div class="ds-row" style="margin-top:var(--sp-3);gap:var(--sp-5)">
+                <div class="hb-read">
+                  <div class="read"><span class="read-k">负载</span><span class="read-v">0.42</span></div>
+                  <div class="trace" aria-hidden="true">
+                    <svg viewBox="0 0 132 28" preserveAspectRatio="none">
+                      <defs><linearGradient id="traceFill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" style="stop-color:var(--accent);stop-opacity:.30"/>
+                        <stop offset="1" style="stop-color:var(--accent);stop-opacity:0"/>
+                      </linearGradient></defs>
+                      <path class="trace-area" d="M0 22 L20 22 L26 10 L32 18 L40 22 L132 22L132 28L0 28Z"/>
+                      <path class="trace-line" d="M0 22 L20 22 L26 10 L32 18 L40 22 L132 22"/>
+                      <circle class="trace-head" r="2.5" cx="132" cy="22"/>
+                    </svg>
+                  </div>
+                </div>
+                <div class="hb-read">
+                  <div class="read"><span class="read-k">负载</span><span class="read-v">—</span></div>
+                  <div class="trace is-off" aria-hidden="true">
+                    <svg viewBox="0 0 132 28" preserveAspectRatio="none">
+                      <path class="trace-area" d="M0 22 L132 22L132 28L0 28Z"/>
+                      <path class="trace-line" d="M0 22 L132 22"/><circle class="trace-head" r="2.5" cx="132" cy="22"/>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+              <p class="field-hint" style="margin-top:var(--sp-3)">上面是静态 markup：左为已连接，右为 <code>.is-off</code> 未连接。.trace 固定 132×28；.trace-line 是 1.25 非缩放描边的 --ink-2 折线，.trace-area 是折线下方的 --accent 渐变面积（30% → 0），.trace-head 是带 5px 辉光的 --accent 端点。app.js 每 700ms 采样一次主机负载推进折线，未连接时线与端点降到 --ink-3、面积隐藏。</p>
+              <ul class="md" style="margin-top:var(--sp-3)">
+                <li>它表达的是<strong>主机负载</strong>，不是进度、不是完成度，所以永远不出现百分比与「完成」暗示。</li>
+                <li>它是<strong>唯一常驻的数据动效</strong>：其余动效都由交互触发，用完即止。</li>
+                <li>折线走 viewBox 0 0 132 28 + preserveAspectRatio="none"，端点永远钉在最右端。</li>
+              </ul>
+            </div>
+            <div class="card card-pad">
+              <div class="seg-title">签名时刻 2 · composer 粒子带</div>
+              <div class="composer" style="padding:var(--sp-3) 0 0">
+                <div class="composer-box is-busy">
+                  <textarea rows="2" placeholder="agent 正在执行…">正在清理 /tmp 下的旧备份目录</textarea>
+                  <span class="band" data-fx="band" aria-hidden="true"></span>
+                  <div class="composer-bar">
+                    <span class="composer-hint"><span class="kbd">Enter</span>发送<span class="kbd">Shift</span>+<span class="kbd">Enter</span>换行</span>
+                    <span class="spacer"></span>
+                    <button class="btn btn-subtle btn-sm"><i data-ic="square"></i>停止</button>
+                  </div>
+                </div>
+              </div>
+              <p class="field-hint" style="margin-top:var(--sp-3)">静态 markup：<code>.composer-box.is-busy</code> 里放一个 <code>.band[data-fx="band"]</code>。fx.js 往里插一张 canvas，按 4px 点距画一排贴着底边的小圆点：三层不同波长的正弦 + 左疏右密的位置偏置 + 每 140ms 换一次的闪烁，叠成起伏。强度由宿主状态决定：<code>.is-busy</code> = 1，<code>.is-focus</code>（你在输入）= 0.45，其余 0 并停掉 rAF。</p>
+              <ul class="md" style="margin-top:var(--sp-3)">
+                <li>粒子带只表示「agent 正在执行」或「你正在输入」，不表示等待、不表示出错。</li>
+                <li>它是<strong>全站唯一允许出现强调色渐变的地方</strong>：一屏里强调色仍然只出现在「需要你 / 正在发生」的位置。</li>
+                <li>每个点只有两种颜色：--accent 与最顶上的 --ink 高光。彩虹渐变一律不用。</li>
+                <li>JS 不可用时退化成 <code>.is-busy</code> 的 --accent-30 描边，状态依然看得出来；<code>prefers-reduced-motion</code> 下只画一帧静止的。</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== 14 动效与响应式 ===== -->
+        <section class="ds-sec">
+          <div class="ds-h">
+            <span class="n">14</span>
+            <h2 class="t">动效与响应式</h2>
+            <span class="d">三档时长 · 两条缓动 · 入场 stagger · 主题 200ms 交叉淡入 · 两个断点</span>
+          </div>
+          <div class="grid grid-2">
+            <div class="card card-pad">
+              <div class="seg-title">动效</div>
+              <ul class="md" style="margin-top:var(--sp-2)">
+                <li><code>--duration-fast · 110ms</code>：hover、按下、描边与底色变化；<code>--duration-normal · 170ms</code>：侧栏收放等布局位移；<code>--duration-emphasis · 420ms</code>：动效图标关键帧。</li>
+                <li><code>--easing-standard · cubic-bezier(.2, 0, 0, 1)</code> 与 <code>--easing-emphasized · cubic-bezier(.22, .68, .25, 1)</code>；组件统一用别名 <code>--dur</code> / <code>--ease</code>。</li>
+                <li>入场 stagger：<code>.reveal</code> + <code>style="--i:n"</code>，<code>animation-delay = n × --stagger(60ms)</code>，320ms 内上移 8px 淡入。本页 01 / 02 两节就带了这个类。</li>
+                <li>主题切换：<code>html.is-theming</code> 给全部元素加 200ms 的 background-color / border-color / color / fill / box-shadow 过渡——主题即时生效，再交叉淡入，不做整屏遮罩。</li>
+                <li><code>prefers-reduced-motion: reduce</code> 下动画与过渡压到 1ms，.reveal 直接显示，动效图标不播放。</li>
+              </ul>
+              <div class="ds-row" style="margin-top:var(--sp-3)">
+                <button class="btn btn-subtle btn-sm" data-ds="theme"><i data-ic="sun"></i>切换主题看 200ms 淡入</button>
+              </div>
+            </div>
+            <div class="card card-pad">
+              <div class="seg-title">响应式</div>
+              <ul class="md" style="margin-top:var(--sp-2)">
+                <li><code>&lt; 1180px</code>：bench 与计划轨从流式三栏改为右侧固定抽屉（fixed + --sh-pop）；hostbar 读数只留前两项，<code>.hb-read .read:nth-child(n+3)</code> 隐藏。</li>
+                <li><code>&lt; 860px</code>：--rail-w 收到 64px，.lbl / .nav-badge / 会话列表 / .rail-link 隐藏；.page 内边距收到 --sp-5；.grid-2 / .grid-3 / .grid-4 变单列；host-chip 只留主机名，hostbar 读数整体隐藏。</li>
+                <li>侧栏也可手动收起：<code>html[data-rail="collapsed"]</code>，状态持久化在 localStorage。</li>
+                <li>更窄的形态走独立的 <code>.m-*</code> 组件（480px 舞台 + 底部五页签），见<a href="mobile.html">手机形态</a>。</li>
+              </ul>
+            </div>
+          </div>
+          <div class="ds-row" style="margin-top:var(--sp-4)">
+            <div class="card card-pad reveal" style="--i:0;flex:1"><span class="chip">.reveal --i:0</span></div>
+            <div class="card card-pad reveal" style="--i:1;flex:1"><span class="chip">.reveal --i:1</span></div>
+            <div class="card card-pad reveal" style="--i:2;flex:1"><span class="chip">.reveal --i:2</span></div>
+          </div>
+          <p class="field-hint" style="margin-top:var(--sp-3)">上面三块演示 stagger：每块比前一块晚 60ms 出现，刷新页面可见入场顺序。</p>
+        </section>
+
+        <!-- ===== 15 灵动层 ===== -->
+        <section class="ds-sec">
+          <div class="ds-h">
+            <span class="n">15</span>
+            <h2 class="t">灵动层</h2>
+            <span class="d">点阵（等待与数据）· 粒子带（输入与执行）· 吉祥物 · 建议卡</span>
+          </div>
+          <p class="field-hint" style="margin-bottom:var(--sp-4)">纪律：整套视觉只有两处是「活的」——<strong>点阵</strong>负责等待与数据，<strong>粒子带</strong>负责输入与执行。颜色只允许出现在这两处，其余一律墨色；状态靠形状区分（实心 / 空心环 / 强调色），不靠红绿。</p>
+
+          <div class="grid grid-2">
+            <div class="card card-pad">
+              <div class="seg-title">点阵球 · .dm-blob（AI 在思考）</div>
+              <div class="ds-row" style="margin-top:var(--sp-3);gap:var(--sp-5)">
+                <span class="dm-blob" style="--dm:64px"><i></i></span>
+                <span class="dm-blob" style="--dm:44px"><i></i></span>
+                <span class="dm-blob" style="--dm:28px"><i></i></span>
+                <span class="thinking"><span class="dm-blob" style="--dm:28px"><i></i></span><span>ORBIT 正在执行…</span></span>
+              </div>
+              <p class="field-hint" style="margin-top:var(--sp-3)">两层 <code>radial-gradient</code> 点阵 + 一层圆形遮罩 = 一颗半调小球；内层 <code>&lt;i&gt;</code> 换成 --accent，用一道 115° 的斜向遮罩窗口扫过去（<code>dm-scan</code> 1.9s）。整体再叠一个 2.6s 的呼吸。尺寸走 <code>--dm</code>，点距走 <code>--dm-gap</code>（默认 5px）。</p>
+              <ul class="md" style="margin-top:var(--sp-3)">
+                <li>它替代一切 spinner / skeleton 圆圈：AI 在思考时只出现它。</li>
+                <li>遮罩是渐隐的，所以点阵边缘自然虚掉，不会出现生硬的方块边界。</li>
+                <li><code>prefers-reduced-motion</code> 下内层扫描层直接隐藏，只剩一颗静止的点阵球。</li>
+              </ul>
+            </div>
+
+            <div class="card card-pad">
+              <div class="seg-title">点阵进度与数据点阵</div>
+              <div class="ds-col" style="margin-top:var(--sp-3);gap:var(--sp-4)">
+                <div class="ds-row">
+                  <span class="field-label" style="width:88px">.dm-bar</span>
+                  <span class="dm-bar"><i class="is-on"></i><i class="is-on"></i><i class="is-on"></i><i class="is-now"></i><i></i><i></i></span>
+                  <span class="field-hint">一步一个点：完成 = 实心，进行 = 强调色呼吸，未开始 = 淡点</span>
+                </div>
+                <div>
+                  <div class="dm-strip" style="border:0;padding:0">
+                    <div class="hd"><b>48</b><span>次执行 · 新的在右</span><span class="spacer"></span>
+                      <span class="dm-legend">
+                        <span><i class="is-ok"></i>成功 41</span>
+                        <span><i class="is-fail"></i>失败 3</span>
+                        <span><i class="is-wait"></i>待审批 2</span>
+                        <span><i class="is-off"></i>已拒绝 2</span>
+                      </span>
+                    </div>
+                    <div class="dm-grid" style="--cols:24" role="img" aria-label="最近 48 次执行的结果分布">
+                      <i class="is-off"></i><i class="is-off"></i><i class="is-off"></i><i class="is-off"></i><i class="is-off"></i><i class="is-off"></i>
+                      <i class="is-ok"></i><i class="is-ok"></i><i class="is-fail"></i><i class="is-ok"></i><i class="is-ok"></i><i class="is-ok"></i>
+                      <i class="is-ok"></i><i class="is-ok"></i><i class="is-ok"></i><i class="is-off"></i><i class="is-ok"></i><i class="is-ok"></i>
+                      <i class="is-ok"></i><i class="is-fail"></i><i class="is-ok"></i><i class="is-ok"></i><i class="is-ok"></i><i class="is-ok"></i>
+                      <i class="is-ok"></i><i class="is-ok"></i><i class="is-ok"></i><i class="is-ok"></i><i class="is-ok"></i><i class="is-ok"></i>
+                      <i class="is-ok"></i><i class="is-ok"></i><i class="is-ok"></i><i class="is-ok"></i><i class="is-ok"></i><i class="is-ok"></i>
+                      <i class="is-fail"></i><i class="is-ok"></i><i class="is-ok"></i><i class="is-ok"></i><i class="is-ok"></i><i class="is-wait"></i>
+                      <i class="is-ok"></i><i class="is-ok"></i><i class="is-ok"></i><i class="is-ok"></i><i class="is-ok"></i><i class="is-wait"></i>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <p class="field-hint" style="margin-top:var(--sp-3)"><code>.dm-grid</code> 用 <code>grid-template-columns: repeat(var(--cols), 1fr)</code> + <code>aspect-ratio: 1</code>，一个点一次执行，新的在右。成功 = 实心 --ink-3，失败 = <strong>空心环</strong>（<code>box-shadow: inset 0 0 0 1px</code>），待审批 = --accent，已拒绝 = 淡环。日志面板顶部就是它。</p>
+            </div>
+          </div>
+
+          <div class="grid grid-2" style="margin-top:var(--sp-4)">
+            <div class="card card-pad">
+              <div class="seg-title">吉祥物 · Aora Bot Circle（真实引擎，mascot.js）</div>
+              <div class="ds-row" style="margin-top:var(--sp-3);gap:var(--sp-5);align-items:flex-end">
+                <span class="chat-mascot" data-mascot="idle" style="width:96px;height:96px"></span>
+                <span class="chat-mascot" data-mascot="thinking" style="width:64px;height:64px"></span>
+                <span class="chat-mascot" data-mascot="waiting" style="width:64px;height:64px"></span>
+                <span class="chat-mascot" data-mascot="success" style="width:64px;height:64px"></span>
+                <span class="chat-mascot" data-mascot="error" style="width:48px;height:48px"></span>
+                <span class="chat-mascot" data-mascot="paused" style="width:48px;height:48px"></span>
+                <span class="chat-mascot" data-mascot="disconnected" style="width:48px;height:48px"></span>
+              </div>
+              <p class="field-hint" style="margin-top:var(--sp-3)">不是仿制：<code>mascot.js</code> 把 <code>apps/aye-frontend/src/components/ai-character</code> 里的 Aora 引擎（dot 形状 + capsule 五官，vector 渲染）整体打成一个离线 IIFE，暴露 <code>window.AyeMascot.mount(el, {state, size, shape})</code>。8 个状态：idle / thinking / working / waiting / success / error / paused / disconnected。</p>
+              <ul class="md" style="margin-top:var(--sp-3)">
+                <li>槽位只写 <code>&lt;span data-mascot="waiting"&gt;</code>，宽高由 CSS 决定；<code>mountMascots()</code> 用 MutationObserver 自动挂到新出现的槽位上。</li>
+                <li>配色走 <code>--character-ink</code> / <code>--character-rim</code>：暗色 #DED9CB / #A7A89D，浅色 #EFEADC / #C9C4B8。</li>
+                <li>出现位置只有三处：回合头部（20px，只在最后一个回合）、空态（96px 主角）、待审批卡（48px，waiting）。</li>
+                <li>命中 <code>prefers-reduced-motion</code> 时引擎只画静止一帧。</li>
+              </ul>
+            </div>
+
+            <div class="card card-pad">
+              <div class="seg-title">建议卡 · .sg-card（空态）</div>
+              <div class="sg-grid" style="margin-top:var(--sp-3);max-width:none">
+                <button class="sg-card">
+                  <span class="top"><span class="tile"><i data-ic="gauge"></i></span><span class="go"><i data-ic="arrow-up-right"></i></span></span>
+                  <span class="sg-t">巡检这台机器</span>
+                  <span class="sg-d">负载、内存、磁盘、异常服务，一次看完</span>
+                </button>
+                <button class="sg-card">
+                  <span class="top"><span class="tile"><i data-ic="scroll-text"></i></span><span class="go"><i data-ic="arrow-up-right"></i></span></span>
+                  <span class="sg-t">拉一段错误日志</span>
+                  <span class="sg-d">最近 50 行 nginx error.log</span>
+                </button>
+                <button class="sg-card">
+                  <span class="top"><span class="tile"><i data-ic="package"></i></span><span class="go"><i data-ic="arrow-up-right"></i></span></span>
+                  <span class="sg-t">加 systemd 守护</span>
+                  <span class="sg-d">让 aye-aye 开机自启、崩溃自动重启</span>
+                </button>
+              </div>
+              <p class="field-hint" style="margin-top:var(--sp-3)">空态不再是一行药丸按钮：三张卡片，每张 = 图标砖 + 右上角 ↗ + 标题 + 一句说明。hover 时上移 1px、描边升到 --line-2。窄屏（&lt; 720px）自动变单列。</p>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<script src="icons.js"></script><script src="mock.js"></script><script src="api.js"></script><script src="app.js"></script>
+<script src="fx.js"></script><script src="mascot.js"></script>
+<script>
+/* 设计系统页脚本：动效图标清单 + toast 三态演示 + 主题切换演示 */
+(function () {
+  'use strict';
+
+  /* 12 · 遍历 window.MOTION_ICONS 渲染网格；图标包在 .icon-btn 里，hover / 聚焦即可真的播放 */
+  function renderMotionIcons() {
+    var grid = document.getElementById('dsMotionGrid');
+    if (!grid || !window.MOTION_ICONS) return;
+    var names = Object.keys(window.MOTION_ICONS);
+    var html = '';
+    for (var i = 0; i < names.length; i++) {
+      var name = names[i];
+      html += '<div class="ds-col" style="gap:var(--sp-1);align-items:center;padding:var(--sp-2);border:1px solid var(--line);border-radius:var(--r-sm)">' +
+        '<button class="icon-btn" aria-label="' + AYE.esc(name) + '" title="' + AYE.esc(name) + '">' + icon(name, 20) + '</button>' +
+        '<span class="mono" style="font-size:var(--fs-12);color:var(--ink-3)">' + AYE.esc(name) + '</span>' +
+        '</div>';
+    }
+    grid.innerHTML = html;
+    var cnt = document.getElementById('dsMotionCount');
+    if (cnt) cnt.textContent = names.length + ' 个动效图标';
+  }
+
+  /* 09 · toast 三态：用 st() 渲染，与 AYE.toast 的 kind 映射一致（ok / 空=live / danger=fail） */
+  function renderToasts() {
+    var box = document.getElementById('dsToastDemo');
+    if (!box) return;
+    box.innerHTML =
+      '<div class="toast">' + st('ok', '成功：已允许，命令已执行') + '</div>' +
+      '<div class="toast">' + st('live', '进行中：正在连接 prod-web-01') + '</div>' +
+      '<div class="toast">' + st('fail', '失败：私钥认证未通过') + '</div>';
+  }
+
+  function onClick(e) {
+    var t = e.target.closest('[data-ds]');
+    if (!t) return;
+    var act = t.getAttribute('data-ds');
+    if (act === 'toast-ok') AYE.toast('已允许，命令已执行', 'ok');
+    else if (act === 'toast-live') AYE.toast('正在连接 prod-web-01', '');
+    else if (act === 'toast-fail') AYE.toast('连接失败：私钥认证未通过', 'danger', 3600);
+    else if (act === 'theme') AYE.setTheme(AYE.state.theme === 'dark' ? 'light' : 'dark');
+  }
+
+  /* 15 · 吉祥物：自动挂到本页所有 [data-mascot] 槽位（120ms 去抖，引擎每帧改 SVG 会不停触发观察器） */
+  var mascotTimer = 0;
+  function mountMascots() {
+    if (!window.AyeMascot || mascotTimer) return;
+    mascotTimer = setTimeout(function () {
+      mascotTimer = 0;
+      var nodes = document.querySelectorAll('[data-mascot]:not([data-mounted])');
+      for (var i = 0; i < nodes.length; i++) {
+        nodes[i].setAttribute('data-mounted', '');
+        try {
+          window.AyeMascot.mount(nodes[i], { state: nodes[i].getAttribute('data-mascot'), size: nodes[i].offsetWidth || 48 });
+        } catch (e) { /* 吉祥物不可用时保持留空 */ }
+      }
+    }, 120);
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    renderMotionIcons();
+    renderToasts();
+    document.addEventListener('click', onClick);
+    if (window.MutationObserver) {
+      new MutationObserver(mountMascots).observe(document.body, { childList: true, subtree: true });
+    }
+  });
+})();
+</script>
+</body>
+</html>

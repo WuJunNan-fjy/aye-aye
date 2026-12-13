@@ -15,88 +15,24 @@
   overflow: hidden;
 }
 
-/* ---- 标题栏 ---- */
-.panel-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 12px;
-  flex-shrink: 0;
-  border-bottom: 1px solid var(--dsw-alias-border-l1);
-  background: var(--dsw-alias-bg-layer-1);
+.terminal-session-bar {
+  display: flex; align-items: center; gap: 9px; flex: none;
+  min-width: 0; padding: 9px 12px; color: var(--text-secondary);
+  border-bottom: 1px solid var(--border); background: var(--surface);
 }
-
-.panel-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--dsw-alias-label-primary);
-  min-width: 0;
-}
-
-.panel-title .prompt {
-  color: var(--dsw-alias-label-secondary);
-  font-family: var(--ds-font-family-code, 'JetBrains Mono, Menlo, monospace');
-  font-weight: 600;
-}
-
-.panel-title .dsh-pill {
-  font-size: 11px;
-  font-weight: 500;
-  max-width: 260px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.panel-tools {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.font-size-control {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 6px;
-  border-radius: 8px;
-  background: var(--dsw-alias-bg-layer-2);
-}
-
-.font-size-control .label {
-  font-size: 11px;
-  color: var(--dsw-alias-label-tertiary);
-  min-width: 34px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.conn-toggle-btn.connected {
-  color: var(--dsw-alias-state-success-primary);
-}
-
-/* ---- 终端画布 ---- */
-.terminal-wrap {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  padding: 10px;
-  background: var(--dsw-alias-bg-base);
-}
-
-.terminal-container {
-  flex: 1;
-  min-height: 0;
-  background: var(--dsw-specific-code-surface-bg);
-  border-radius: 8px;
-  padding: 6px;
-  overflow: hidden;
-}
+.terminal-session-bar > svg { flex: none; }
+.terminal-session-id { flex: 1; display: grid; gap: 3px; min-width: 0; }
+.terminal-session-id strong, .terminal-session-id code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.terminal-session-id strong { color: var(--text-primary); font-size: 12px; }
+.terminal-session-id code { font-size: 11px; }
+.terminal-protocol { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; letter-spacing: .06em; border: 1px solid var(--border); padding: 3px 5px; border-radius: 5px; }
+.terminal-protocol i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.terminal-protocol i[data-connected="true"] { background: var(--dsw-alias-state-success-primary); }
+.font-size-control { display: flex; align-items: center; flex: none; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-secondary); }
+.font-size-control .dsh-icon-btn { width: 27px; height: 27px; }
+.font-size-control .label { min-width: 33px; text-align: center; font-size: 10px; font-variant-numeric: tabular-nums; }
+.terminal-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; background: #202523; }
+.terminal-container { flex: 1; min-height: 0; padding: 12px; overflow: hidden; }
 
 /* ---- 空态 / 错误态 ---- */
 .terminal-notice {

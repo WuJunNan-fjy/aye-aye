@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>手机形态 · aye-aye ORBIT 重设计原型</title>
+<script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('aye.theme')||'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script>
+<link rel="stylesheet" href="styles.css">
+<style>
+/* 手机形态布局补丁：只用 styles.css 的 token，不写死色值 / 字号 / 圆角 */
+.m-top .mono {
+  font-size: var(--fs-12);
+  color: var(--ink-3);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 底部输入条：输入框占满剩余宽度 */
+.m-bar .input { flex: 1; min-width: 0; }
+.m-ps {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  color: var(--accent);
+}
+
+/* 会话条 */
+.m-sess { min-width: 0; display: flex; flex-direction: column; }
+.m-sess .t {
+  font-size: var(--fs-14);
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-sess .d { font-family: var(--font-mono); font-size: var(--fs-12); color: var(--ink-3); }
+
+/* 待审批提示条 */
+.m-app .ref-row { margin: var(--sp-2) var(--sp-3) 0; cursor: pointer; }
+
+/* 终端 */
+.m-app .term-quick .chip { height: var(--ctl-sm); padding: 0 var(--sp-3); }
+#mTerm { gap: 0; }
+
+/* 文件 */
+#mFilesBar { flex-wrap: wrap; }
+.m-app .crumbs { flex-wrap: wrap; }
+.m-app .ft-row {
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  height: 40px;
+  text-align: left;
+  cursor: pointer;
+}
+#mFiles { padding: 0; gap: 0; }
+.m-pad { padding: var(--sp-3); display: flex; flex-direction: column; gap: var(--sp-2); }
+.m-sk { height: var(--sp-8); }
+
+/* 日志 */
+#mLogBar { flex-wrap: wrap; }
+#mLogSeg { flex-wrap: wrap; }
+#mLogs { padding: 0; gap: 0; }
+.m-app .log-head {
+  grid-template-columns: 62px minmax(0, 1fr) auto;
+  height: auto;
+  padding: var(--sp-2) var(--sp-3);
+}
+.m-log-main { min-width: 0; display: flex; flex-direction: column; }
+.m-log-main .tl { font-family: var(--font-mono); color: var(--ink); }
+.m-log-main .tg {
+  font-family: var(--font-mono);
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 底部面板（文件预览 / 上传） */
+.m-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 79;
+  background: var(--scrim);
+  animation: fade 160ms var(--ease) both;
+}
+.m-sh-head { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
+.m-sh-title {
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  color: var(--ink);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-sh-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-height: 0;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+.m-sh-foot { display: flex; align-items: center; gap: var(--sp-2); }
+
+/* 主机卡 */
+.m-h-row { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
+.m-h-name {
+  font-size: var(--fs-14);
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-h-addr {
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.m-h-act {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--line);
+}
+.m-card.is-current { border-color: var(--accent-30); }
+</style>
+</head>
+<body data-page="mobile">
+<div class="m-app">
+  <header class="m-top">
+    <span class="brand">ORBIT</span>
+    <span class="mono" id="mHostName">—</span>
+    <i class="dot" id="mHostDot"></i>
+    <span class="spacer"></span>
+    <button class="icon-btn" data-act="toggle-theme" aria-label="切换主题"><i data-ic="moon"></i></button>
+    <a class="icon-btn" href="index.html" aria-label="桌面版"><i data-ic="monitor"></i></a>
+  </header>
+
+  <div class="m-body">
+    <!-- ===== 1. 对话 ===== -->
+    <section class="m-view" data-view="chat" aria-label="对话">
+      <div class="panel-bar">
+        <div class="m-sess">
+          <span class="t" id="mSessTitle">—</span>
+          <span class="d" id="mSessMeta"></span>
+        </div>
+        <span class="spacer"></span>
+        <button class="btn btn-subtle btn-sm" data-m="new-session"><i data-ic="plus"></i>新会话</button>
+      </div>
+      <div class="ref-row" id="mPendingBar" role="button" tabindex="0" data-m="goto-approval" hidden></div>
+      <div class="m-scroll" id="mChat"></div>
+      <div class="m-bar">
+        <input class="input" id="mAsk" placeholder="让 ORBIT 在这台主机上做点什么…" autocomplete="off">
+        <button class="btn btn-primary" id="mSend" data-m="send"><i data-ic="send"></i>发送</button>
+      </div>
+    </section>
+
+    <!-- ===== 2. 终端 ===== -->
+    <section class="m-view" data-view="term" aria-label="终端" hidden>
+      <div class="term-quick" id="mTermQuick"></div>
+      <div class="m-scroll term" id="mTerm"></div>
+      <div class="m-bar">
+        <span class="m-ps" id="mPrompt">root@host:~#</span>
+        <input class="input mono" id="mCmd" placeholder="输入命令后回车，例如 uptime / df -h" autocomplete="off" spellcheck="false">
+        <button class="btn btn-primary" data-m="term-run"><i data-ic="play"></i>执行</button>
+      </div>
+    </section>
+
+    <!-- ===== 3. 文件 ===== -->
+    <section class="m-view" data-view="files" aria-label="文件" hidden>
+      <div class="panel-bar" id="mFilesBar">
+        <div class="crumbs" id="mCrumbs"></div>
+        <span class="spacer"></span>
+        <button class="icon-btn" id="mUp" data-m="files-up" aria-label="返回上级" title="返回上级"><i data-ic="arrow-up"></i></button>
+        <button class="icon-btn" data-m="files-refresh" aria-label="刷新" title="刷新"><i data-ic="refresh-cw"></i></button>
+        <button class="btn btn-subtle btn-sm" data-m="files-upload"><i data-ic="upload"></i>上传</button>
+      </div>
+      <div class="m-scroll" id="mFiles"></div>
+    </section>
+
+    <!-- ===== 4. 日志 ===== -->
+    <section class="m-view" data-view="logs" aria-label="日志" hidden>
+      <div class="panel-bar" id="mLogBar">
+        <div class="seg" id="mLogSeg" role="group" aria-label="结果筛选">
+          <button data-m="log-filter" data-filter="all" aria-pressed="true">全部</button>
+          <button data-m="log-filter" data-filter="ok" aria-pressed="false">成功</button>
+          <button data-m="log-filter" data-filter="fail" aria-pressed="false">失败</button>
+          <button data-m="log-filter" data-filter="rejected" aria-pressed="false">已拒绝</button>
+          <button data-m="log-filter" data-filter="running" aria-pressed="false">待审批</button>
+        </div>
+        <span class="spacer"></span>
+        <span class="field-hint" id="mLogCnt"></span>
+      </div>
+      <div class="m-scroll" id="mLogs"></div>
+    </section>
+
+    <!-- ===== 5. 主机 ===== -->
+    <section class="m-view" data-view="hosts" aria-label="主机" hidden>
+      <div class="m-scroll" id="mHosts"></div>
+    </section>
+  </div>
+
+  <nav class="m-tabs" role="tablist" aria-label="主导航">
+    <button class="m-tab" role="tab" data-m="tab" data-m-tab="chat" aria-selected="true"><i data-ic="chat"></i><span class="lbl">对话</span></button>
+    <button class="m-tab" role="tab" data-m="tab" data-m-tab="term" aria-selected="false"><i data-ic="terminal"></i><span class="lbl">终端</span></button>
+    <button class="m-tab" role="tab" data-m="tab" data-m-tab="files" aria-selected="false"><i data-ic="file"></i><span class="lbl">文件</span></button>
+    <button class="m-tab" role="tab" data-m="tab" data-m-tab="logs" aria-selected="false"><i data-ic="logs"></i><span class="lbl">日志</span></button>
+    <button class="m-tab" role="tab" data-m="tab" data-m-tab="hosts" aria-selected="false"><i data-ic="server"></i><span class="lbl">主机</span></button>
+  </nav>
+</div>
+
+<div class="m-backdrop" id="mBackdrop" hidden></div>
+<div class="m-sheet" id="mSheet" role="dialog" aria-modal="true" aria-label="面板" hidden></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<script src="icons.js"></script><script src="mock.js"></script><script src="api.js"></script><script src="app.js"></script>
+<script src="fx.js"></script><script src="mascot.js"></script>
+<script src="mobile.js"></script>
+</body>
+</html>

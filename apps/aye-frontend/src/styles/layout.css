@@ -11,11 +11,11 @@ html, body, #root {
 }
 
 body {
-  background: var(--tm-shell-fill);
-  color: var(--dsw-alias-label-primary);
-  font-family: var(--dsw-font-family);
-  font-size: 14px;
-  line-height: 22px;
+  background: var(--app-background);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: var(--text-base);
+  line-height: var(--leading-ui);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -39,19 +39,19 @@ button {
   flex-direction: column;
   height: 100%;
   overflow: hidden;
-  /* TRAE 式外壳：窗口统一灰底，白色内容面板浮于其上 */
-  background: var(--tm-shell-fill);
+  background: var(--app-background);
 }
 
 /* ═══ Frame Top（仅 Electron，36px 拖拽带；Web 下不渲染）═══ */
 .frame-top {
-  height: 36px;
+  height: var(--titlebar-height);
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 10px;
-  background: transparent;
+  padding: 0 var(--space-2) 0 var(--space-4);
+  background: var(--surface-secondary);
+  border-bottom: 1px solid var(--border-subtle);
   user-select: none;
   -webkit-app-region: drag;
 }
@@ -61,6 +61,16 @@ button {
   min-width: 0;
   align-self: stretch;
 }
+
+.frame-title {
+  flex: none;
+  margin-right: var(--space-3);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: .015em;
+}
+.frame-title > span { color: var(--text-muted); font: 10px var(--font-mono); letter-spacing: .08em; }
 
 .window-controls {
   -webkit-app-region: no-drag;
@@ -78,7 +88,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   font-size: 12px;
   transition:
@@ -86,7 +96,8 @@ button {
     color var(--dsw-motion-out) var(--dsw-ease-standard);
 }
 .wc-btn:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); transition-duration: var(--dsw-motion-in); }
-.wc-btn.close:hover { background: var(--dsw-alias-state-error-primary); color: var(--dsw-alias-on-accent); }
+.wc-btn:active { background: var(--selected); }
+.wc-btn.close:hover { background: var(--error); color: var(--surface); }
 
 /* ── 本地后端状态徽标（ready 时不渲染；默认非侵入，仅顶栏左侧一个小点） ── */
 .backend-badge {
@@ -113,14 +124,10 @@ button.backend-badge:hover { background: var(--dsw-alias-interactive-bg-hover); 
   border-radius: 50%;
   flex-shrink: 0;
 }
-.backend-badge.starting .backend-dot { background: #8a8f98; animation: backend-pulse 1.4s ease-in-out infinite; }
-.backend-badge.degraded .backend-dot { background: #d4a04d; animation: backend-pulse 1.4s ease-in-out infinite; }
-.backend-badge.down .backend-dot { background: #e5484d; }
-.backend-badge.down { color: #e5484d; }
-@keyframes backend-pulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.35; transform: scale(0.82); }
-}
+.backend-badge.starting .backend-dot { background: var(--text-muted); }
+.backend-badge.degraded .backend-dot { background: var(--warning); }
+.backend-badge.down .backend-dot { background: var(--error); }
+.backend-badge.down { color: var(--error); }
 
 /* ── 应用更新徽标（available/downloading/downloaded） ── */
 .update-badge {
@@ -134,18 +141,15 @@ button.backend-badge:hover { background: var(--dsw-alias-interactive-bg-hover); 
   border: none;
   border-radius: 11px;
   background: transparent;
-  color: #2f9e63;
+  color: var(--success);
   font-size: 11px;
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
-  transition: background .15s ease, opacity .15s ease;
+  transition: background-color var(--hover-motion);
 }
 .update-badge:hover { background: var(--dsw-alias-interactive-bg-hover); }
 .update-badge.downloading { color: var(--dsw-alias-label-tertiary); }
-.update-badge.downloading svg { animation: backend-pulse 1.4s ease-in-out infinite; }
-.update-badge.available svg { animation: backend-pulse 2.2s ease-in-out infinite; }
-body[data-ds-dark-theme] .update-badge { color: #4cc38a; }
 
 /* 更新弹窗内的自定义按钮与说明（antd Modal footer 已替换为自定义按钮） */
 .tm-update-btn {
@@ -194,28 +198,20 @@ body[data-ds-dark-theme] .tm-update-btn.primary {
   overflow: hidden;
 }
 
-/* ── 内容区：只承担浮层外灰缝（8px），自身透明露出窗口灰底 ── */
 .content-area {
   flex: 1;
   min-width: 0;
   min-height: 0;
-  padding: 8px;
   overflow: hidden;
-  background: transparent;
 }
 
-/* ── 白色浮层面板：圆角 14 + 轻阴影，圆角裁切内部终端/文件树等所有内容 ── */
 .content-surface {
   height: 100%;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  border-radius: 14px;
-  background: var(--dsw-alias-bg-base);
+  background: var(--surface);
   overflow: hidden;
-  box-shadow: var(--dsw-shadow-lv2);
-  /* 浅色靠阴影分层；深色阴影弱，补一圈极淡描边给出面板轮廓 */
-  border: 1px solid var(--dsw-alias-border-l1);
 }
 
 /* 观测骨架无自带高度，浮层 flex 列里补满高度链 */

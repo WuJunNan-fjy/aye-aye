@@ -70,6 +70,14 @@ public final class DeployStartRemoteTool implements Tool {
     }
 
     @Override
+    public String resolveImpactText(JsonNode input) {
+        String appDir = input.path("appDir").asText("");
+        String startCommand = input.path("startCommand").asText("").trim();
+        if (appDir.isBlank() || startCommand.isEmpty()) return null;
+        return "在 " + appDir + " 后台启动应用：" + startCommand;
+    }
+
+    @Override
     public Object execute(JsonNode input, ToolContext ctx) throws Exception {
         String hostKey = input.path("host_key").asText("");
         String appDir = DeployRemoteSupport.requireAppDir(input.path("appDir").asText(""));

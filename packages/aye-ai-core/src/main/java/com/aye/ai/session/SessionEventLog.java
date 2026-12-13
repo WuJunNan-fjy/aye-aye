@@ -195,12 +195,21 @@ public final class SessionEventLog {
 
     public SessionEvent toolCall(int turn, int step, String callId, String toolName,
                                  JsonNode arguments, String hostKey, String category) {
+        return toolCall(turn, step, callId, toolName, arguments, hostKey, category, null);
+    }
+
+    /**
+     * @param write 本次调用是否会改动系统状态；null = 未知（不写该字段，前端退回按工具名推断）
+     */
+    public SessionEvent toolCall(int turn, int step, String callId, String toolName,
+                                 JsonNode arguments, String hostKey, String category, Boolean write) {
         ObjectNode d = Json.object()
                 .put("callId", callId)
                 .put("name", toolName)
                 .set("arguments", arguments == null ? NullNode.getInstance() : arguments);
         if (hostKey != null) d.put("hostKey", hostKey);
         if (category != null) d.put("category", category);
+        if (write != null) d.put("write", write);
         return append(SessionEventType.TOOL_CALL, turn, step, d);
     }
 
@@ -224,6 +233,17 @@ public final class SessionEventLog {
                                    JsonNode output, boolean isError, Integer exitCode,
                                    Long durationMs, String hostKey,
                                    boolean interrupted) {
+        return toolResult(turn, step, callId, toolName, output, isError, exitCode,
+                durationMs, hostKey, interrupted, null);
+    }
+
+    /**
+     * @param write 本次调用是否会改动系统状态；null = 未知（不写该字段，前端退回按工具名推断）
+     */
+    public SessionEvent toolResult(int turn, int step, String callId, String toolName,
+                                   JsonNode output, boolean isError, Integer exitCode,
+                                   Long durationMs, String hostKey,
+                                   boolean interrupted, Boolean write) {
         ObjectNode d = Json.object().put("callId", callId);
         // 注意：Jackson 2.18 的 ObjectNode.set 是泛型 <T extends JsonNode> T set(...)，
         // 链式调用时 T 会被推断成上界 JsonNode 而失去 put，故 set 单独成句。
@@ -234,6 +254,7 @@ public final class SessionEventLog {
         if (durationMs != null) d.put("durationMs", durationMs);
         if (hostKey != null) d.put("hostKey", hostKey);
         if (interrupted) d.put("interrupted", true);
+        if (write != null) d.put("write", write);
         return append(SessionEventType.TOOL_RESULT, turn, step, d,
                 false, SessionEvent.SURFACE_APPEND, null);
     }
@@ -412,7 +433,8 @@ public final class SessionEventLog {
                 case "tool-call" -> parts.add(new UIPart.ToolCallPart(
                         b.path("callId").asText(""),
                         b.path("name").asText(""),
-                        b.get("input")));
+                        b.get("input"),
+                        b.has("write") && b.get("write").isBoolean() ? b.get("write").asBoolean() : null));
                 default -> { /* 未知 block 忽略（必需 block 类型加载侧另行拒绝） */ }
             }
         }
@@ -435,7 +457,9 @@ public final class SessionEventLog {
         }
         // 找不到发起调用（崩在组装消息之前的冷恢复场景）：用合成 tool-call 占位，保证协议配对
         List<UIPart> parts = new ArrayList<>();
-        parts.add(new UIPart.ToolCallPart(callId, e.data().path("name").asText(""), null));
+        parts.add(new UIPart.ToolCallPart(callId, e.data().path("name").asText(""), null,
+                e.data().has("write") && e.data().get("write").isBoolean()
+                        ? e.data().get("write").asBoolean() : null));
         parts.add(new UIPart.ToolResultPart(callId, output, isError));
         folded.add(new FoldMsg("assistant", parts));
     }

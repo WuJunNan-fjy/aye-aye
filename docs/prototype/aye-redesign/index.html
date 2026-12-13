@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>工作台 · aye-aye ORBIT 重设计原型</title>
+<script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('aye.theme')||'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body data-page="workspace">
+<div class="app">
+  <aside class="rail" aria-label="主导航">
+    <div class="rail-head">
+      <span class="brand">ORBIT</span>
+      <button class="icon-btn" data-act="collapse-rail" aria-label="收起侧栏" title="收起侧栏"><i data-ic="chevrons-left"></i></button>
+    </div>
+    <button class="new-session" data-act="new-session"><i data-ic="new-session"></i><span class="lbl">新会话</span></button>
+    <nav class="rail-nav" aria-label="页面">
+      <a class="nav-item" data-nav="workspace" href="index.html"><i data-ic="chat"></i><span class="lbl">工作台</span></a>
+      <a class="nav-item" data-nav="observability" href="observability.html"><i data-ic="observe"></i><span class="lbl">观测</span></a>
+      <a class="nav-item" data-nav="deploy" href="deploy.html"><i data-ic="activity"></i><span class="lbl">部署</span></a>
+      <a class="nav-item" data-nav="hosts" href="hosts.html"><i data-ic="server"></i><span class="lbl">主机</span><span class="nav-badge" data-slot="host-count"></span></a>
+      <a class="nav-item" data-nav="settings" href="settings.html"><i data-ic="settings"></i><span class="lbl">设置</span></a>
+    </nav>
+    <div class="rail-sessions" aria-label="会话" data-slot="sessions"></div>
+    <div class="rail-foot">
+      <button class="icon-btn" data-act="toggle-theme" aria-label="切换主题" title="切换主题"><i data-ic="moon"></i></button>
+      <span class="spacer"></span>
+      <a class="rail-link" href="design-system.html"><i data-ic="sparkles"></i><span class="lbl">设计系统</span></a>
+      <a class="rail-link" href="mobile.html"><i data-ic="smartphone"></i><span class="lbl">手机形态</span></a>
+    </div>
+  </aside>
+  <div class="stage">
+    <header class="hostbar" data-slot="hostbar"></header>
+    <main class="main">
+      <!-- ===== 页面内容（工作台） ===== -->
+      <div class="ws">
+        <section class="chat" aria-label="对话">
+          <div class="chat-head">
+            <span class="chat-title" id="chatTitle">—</span>
+            <span class="chat-meta" id="chatMeta"></span>
+            <div class="chat-actions">
+              <button class="icon-btn" data-ws="toggle-plan" id="btnPlan" title="任务计划轨"><i data-ic="list-todo"></i></button>
+              <button class="icon-btn" data-ws="scroll-bottom" title="回到底部"><i data-ic="chevron-down"></i></button>
+              <button class="icon-btn" data-ws="reset-session" title="重置演示数据"><i data-ic="rotate-ccw"></i></button>
+            </div>
+          </div>
+
+          <div class="tray" id="tray" hidden>
+            <div class="tray-head" data-ws="toggle-tray">
+              <i data-ic="shield-alert"></i>
+              <span>待办</span>
+              <span class="n" id="trayCount"></span>
+              <span class="spacer"></span>
+              <span id="trayHint"></span>
+              <i data-ic="chevron-down"></i>
+            </div>
+            <div class="tray-body" id="trayBody"></div>
+          </div>
+
+          <div class="chat-scroll" id="chatScroll"></div>
+
+          <div class="composer">
+            <div class="composer-box">
+              <textarea id="composerInput" rows="2" placeholder="让 ORBIT 在这台主机上做点什么…（Enter 发送，Shift+Enter 换行）"></textarea>
+              <span class="band" data-fx="band" aria-hidden="true"></span>
+              <div class="composer-bar">
+                <button class="icon-btn" data-ws="attach" title="附加本地文件（演示）"><i data-ic="paperclip"></i></button>
+                <span class="composer-hint"><span class="kbd">Enter</span>发送<span class="kbd">Shift</span>+<span class="kbd">Enter</span>换行</span>
+                <span class="spacer"></span>
+                <button class="btn btn-subtle btn-sm" data-ws="stop" id="btnStop" hidden><i data-ic="square"></i>停止</button>
+                <button class="btn btn-primary btn-sm" data-ws="send" id="btnSend"><i data-ic="send"></i>发送</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <aside class="plan-rail" id="planRail" aria-label="任务计划">
+          <div class="plan-head">
+            <i data-ic="list-todo"></i><span>任务计划</span>
+            <span class="dm-bar" id="planDots" aria-hidden="true"></span>
+            <span class="spacer"></span>
+            <button class="icon-btn" data-ws="toggle-plan" title="收起计划轨"><i data-ic="x"></i></button>
+          </div>
+          <div class="plan-body" id="planBody"></div>
+          <div class="plan-foot" id="planFoot"></div>
+        </aside>
+
+        <aside class="bench" id="bench" aria-label="工作台面板">
+          <div class="bench-resizer" title="拖拽调整宽度"></div>
+          <div class="bench-tabs" role="tablist">
+            <button class="tab" role="tab" data-bench-tab="term" aria-selected="true"><i data-ic="terminal"></i>终端</button>
+            <button class="tab" role="tab" data-bench-tab="files" aria-selected="false"><i data-ic="file"></i>文件</button>
+            <button class="tab" role="tab" data-bench-tab="logs" aria-selected="false"><i data-ic="logs"></i>日志<span class="cnt" id="logCnt"></span></button>
+            <span class="spacer"></span>
+            <button class="icon-btn" data-ws="bench-close" title="收起面板"><i data-ic="x"></i></button>
+          </div>
+          <div class="bench-body">
+            <!-- 终端 -->
+            <div class="panel" data-panel="term">
+              <div class="term-quick" id="termQuick"></div>
+              <div class="term" id="term"></div>
+              <div class="term-input">
+                <span class="ps" id="termPrompt">root@prod-web-01:~#</span>
+                <input id="termInput" placeholder="输入命令后回车，例如 uptime / free -h / df -h" autocomplete="off" spellcheck="false">
+              </div>
+            </div>
+
+            <!-- 文件 -->
+            <div class="panel" data-panel="files" hidden>
+              <div class="panel-bar">
+                <div class="crumbs" id="crumbs"></div>
+                <span class="spacer"></span>
+                <button class="icon-btn" data-ws="files-refresh" title="刷新"><i data-ic="refresh-cw"></i></button>
+                <button class="icon-btn" data-ws="files-mkdir" title="新建目录"><i data-ic="folder-plus"></i></button>
+                <button class="btn btn-subtle btn-sm" data-ws="files-upload"><i data-ic="upload"></i>上传</button>
+              </div>
+              <div class="ft-head"><span></span><span>名称</span><span class="r">大小</span><span class="r">权限</span><span class="r">修改时间</span></div>
+              <div class="ft" id="ft"></div>
+              <div class="upload-q" id="uploadQ" hidden></div>
+            </div>
+
+            <!-- 日志 -->
+            <div class="panel" data-panel="logs" hidden>
+              <div class="panel-bar">
+                <div class="seg" id="logFilter" role="group" aria-label="结果筛选">
+                  <button data-log-filter="all" aria-pressed="true">全部</button>
+                  <button data-log-filter="ok" aria-pressed="false">成功</button>
+                  <button data-log-filter="fail" aria-pressed="false">失败</button>
+                  <button data-log-filter="rejected" aria-pressed="false">已拒绝</button>
+                  <button data-log-filter="running" aria-pressed="false">待审批</button>
+                </div>
+                <span class="spacer"></span>
+                <a class="btn btn-ghost btn-sm" href="observability.html">跨会话观测<i data-ic="external-link"></i></a>
+              </div>
+              <div class="dm-strip" id="logStrip" hidden></div>
+              <div class="log-list" id="logList"></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<script src="icons.js"></script><script src="mock.js"></script><script src="api.js"></script><script src="app.js"></script>
+<script src="fx.js"></script><script src="mascot.js"></script>
+<script src="workspace.js"></script>
+</body>
+</html>

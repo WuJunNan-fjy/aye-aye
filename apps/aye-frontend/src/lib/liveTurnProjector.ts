@@ -25,7 +25,7 @@ import {
 import type {
   AssistantBlock, ChatMessage,
 } from '@/components/chat/MessageItem'
-import type { ToolCallRecord, ToolStatus } from '@/components/chat/ToolCard'
+import type { ToolCallRecord, ToolStatus } from '@/lib/toolTypes'
 import type { ConfirmationCardData, AskCardData } from '@/components/chat/InteractionCards'
 import { isMutationTool } from '@/lib/remoteTools'
 
@@ -310,6 +310,7 @@ export class LiveTurnFolder {
             const rec = this.ensureTool(callId, String(b.name ?? ''), b.input)
             if (b.name) rec.toolName = String(b.name)
             if (b.input !== undefined) rec.input = b.input
+            if (typeof b.write === 'boolean') rec.write = b.write
             s.toolKeys.push(rec.key)
             nextBlocks.push({ kind: 'tool', id: rec.key })
           }
@@ -328,6 +329,8 @@ export class LiveTurnFolder {
         if (d.name) rec.toolName = String(d.name)
         rec.input = d.arguments ?? rec.input
         if (d.hostKey) rec.hostKey = String(d.hostKey)
+        if (typeof d.write === 'boolean') rec.write = d.write
+        if (rec.startedAt === undefined) rec.startedAt = Number(ev.tsMs)
         if (rec.status === 'done') break
         rec.status = 'running'
         const s = this.ensureStep(ev.stepNo)
@@ -350,6 +353,8 @@ export class LiveTurnFolder {
         const rec = this.ensureTool(callId, d.name ? String(d.name) : undefined)
         if (d.name) rec.toolName = String(d.name)
         rec.output = d.output ?? null
+        rec.endedAt = Number(ev.tsMs)
+        if (typeof d.write === 'boolean') rec.write = d.write
         const interrupted = d.interrupted === true
         const isError = d.isError === true || interrupted
         rec.isError = isError
@@ -370,12 +375,17 @@ export class LiveTurnFolder {
         let block: AssistantBlock
         let data: ConfirmationCardData | AskCardData
         if (kind === 'confirm') {
+          const brief = d.brief != null && typeof d.brief === 'object' ? d.brief as Record<string, unknown> : null
           data = {
             confirmId: interactionId,
             toolName: String(d.toolName ?? ''),
             message: String(d.message ?? ''),
             tags: Array.isArray(d.tags) ? d.tags.map(String) : undefined,
             input: d.input ?? undefined,
+            // 审批简报（影响 / 范围 / 撤销）：后端给得出才带，旧后端没有时审批卡不显示这三行。
+            brief: brief !== null && typeof brief.impact === 'string' && typeof brief.scope === 'string'
+              ? { impact: brief.impact, scope: brief.scope, undo: typeof brief.undo === 'string' ? brief.undo : null }
+              : undefined,
           }
           block = { kind: 'interaction', data }
         } else {

@@ -224,6 +224,28 @@ public final class Database {
             st.execute("CREATE INDEX IF NOT EXISTS idx_backups_session ON backups(session_id)");
             st.execute("CREATE INDEX IF NOT EXISTS idx_backups_host ON backups(host_id)");
 
+            // ---- 主机指标：只对「已连接」的主机定时采样，未连接的主机没有新样本 ----
+            // 样本按 (host_id, ts_ms) 唯一；os / 运行时长 / 内存总量变化慢，单独放元信息表。
+            st.execute("""
+                    CREATE TABLE IF NOT EXISTS host_metrics (
+                        host_id INTEGER NOT NULL,
+                        ts_ms   INTEGER NOT NULL,
+                        cpu     REAL,
+                        mem     REAL,
+                        load1   REAL,
+                        load5   REAL,
+                        load15  REAL,
+                        PRIMARY KEY (host_id, ts_ms)
+                    )""");
+            st.execute("""
+                    CREATE TABLE IF NOT EXISTS host_metrics_meta (
+                        host_id    INTEGER PRIMARY KEY,
+                        os         TEXT,
+                        uptime_sec INTEGER,
+                        mem_total  INTEGER,
+                        updated_ms INTEGER NOT NULL
+                    )""");
+
             // ---- SSH 主机密钥 TOFU（P0-4：known_hosts 持久化，抵御中间人） ----
             st.execute("""
                     CREATE TABLE IF NOT EXISTS ssh_known_hosts (

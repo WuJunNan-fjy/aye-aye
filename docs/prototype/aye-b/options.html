@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>aye-aye · 同一个时刻，三个方向</title>
+<style>
+/* ==========================================================================
+   同一个时刻（prod-web-01 上把 nginx 读超时 60s 放宽到 90s），三个方向。
+   这次放回对话里：审批是它回给你的一条消息，不是页面中间的一张卡。
+   三个方向的区别只剩「这条消息怎么画」：
+     一 · 决定是主角：两个大圆按钮
+     二 · 数字是主角：会呼吸的表盘
+     三 · 命令是主角：墙上的便签
+   ========================================================================== */
+
+:root{
+  --meadow: #74C288;
+  --butter: #F7D883;
+  --green: #2FD67F;
+  --sans: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", system-ui, sans-serif;
+  --mono: Consolas, "Cascadia Mono", "SF Mono", Menlo, "Liberation Mono", monospace;
+}
+*{ box-sizing: border-box; }
+html, body{ margin: 0; }
+body{ background: #E9E2D4; color: #2B2420; font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+button{ font-family: inherit; }
+.is-fallback{ display: block; border-radius: 50%; background: #DED9CB; }
+
+.wrap{ max-width: 1240px; margin: 0 auto; padding: 40px 28px 64px; }
+.head h1{ margin: 0; font-size: 26px; letter-spacing: -.01em; }
+.head p{ margin: 10px 0 0; max-width: 760px; font-size: 14px; line-height: 1.8; color: rgba(43,36,32,.72); }
+.grid{ margin-top: 30px; display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 24px; align-items: start; }
+.cell{ display: flex; flex-direction: column; }
+
+/* 三张卡共用的对话骨架，只换底色和字色 */
+.cv1{ --bg: #F4EBDD; --fg: #2B2420; --fg2: rgba(43,36,32,.72); --fg3: rgba(43,36,32,.55); --line: rgba(43,36,32,.14); --you-bg: #2B2420; --you-fg: #F7EFDF; --acc: #1E9E5A; }
+.cv2{ --bg: #F7F3EA; --fg: #2B2420; --fg2: rgba(43,36,32,.72); --fg3: rgba(43,36,32,.55); --line: rgba(43,36,32,.14); --you-bg: #2B2420; --you-fg: #F7EFDF; --acc: #1E9E5A; }
+.cv3{ --bg: #0B0D12; --fg: #FFFFFF; --fg2: #9AA1AD; --fg3: #646C79; --line: #242A34; --you-bg: #1E232C; --you-fg: #FFFFFF; --acc: #2FD67F; }
+
+.card{ background: var(--bg); color: var(--fg); border-radius: 24px; padding: 20px 18px 18px; display: flex; flex-direction: column; min-height: 560px; }
+.chat{ flex: 1; display: grid; gap: 14px; align-content: start; }
+.you{
+  justify-self: end; max-width: 84%; margin: 0;
+  padding: 10px 14px; border-radius: 16px 16px 4px 16px;
+  background: var(--you-bg); color: var(--you-fg);
+  font-size: 13.5px; line-height: 1.65;
+}
+.turn{ display: grid; grid-template-columns: 36px minmax(0,1fr); gap: 12px; align-items: start; }
+.who{ display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.who .pet{ width: 36px; height: 36px; display: grid; place-items: center; }
+.who-name{ font-size: 11px; color: var(--fg3); }
+.turn-body{ min-width: 0; }
+.turn-say{ margin: 0; font-size: 14px; line-height: 1.75; color: var(--fg2); }
+.status{ margin: 0 0 8px; font-size: 12px; color: var(--fg3); }
+.act-title{ margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+.act-change{ margin: 4px 0 0; font: 600 14px/1.4 var(--mono); color: var(--acc); }
+.kv{ margin: 12px 0 0; display: grid; gap: 6px; }
+.kv div{ display: flex; gap: 10px; align-items: baseline; }
+.kv dt{ flex: none; width: 28px; font-size: 12px; color: var(--fg3); }
+.kv dd{ margin: 0; flex: 1; min-width: 0; font-size: 12.5px; line-height: 1.6; color: var(--fg2); }
+.composer{
+  margin-top: 16px; padding: 10px 12px;
+  border: 1px solid var(--line); border-radius: 14px;
+  font-size: 13px; color: var(--fg3);
+}
+
+.pickrow{ margin-top: 14px; padding: 0 4px; }
+.pickname{ margin: 0; font-size: 15px; font-weight: 600; }
+.pickidea{ margin: 6px 0 12px; font-size: 13px; line-height: 1.75; color: rgba(43,36,32,.72); }
+.pick{ height: 38px; padding: 0 18px; border: 1.5px solid #2B2420; border-radius: 999px; background: none; color: #2B2420; font-size: 13.5px; cursor: pointer; }
+.pick:hover{ background: #2B2420; color: #fff; }
+.pick.is-picked{ background: #2B2420; color: #fff; }
+
+/* ============================ 一 · 决定是主角 ============================ */
+.v1-choices{ margin: 18px 0 0; display: flex; gap: 30px; }
+.v1-col{ display: flex; flex-direction: column; align-items: center; }
+.v1-c{ width: 64px; height: 64px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; transition: transform .18s; }
+.v1-c:hover{ transform: translateY(-2px) scale(1.05); }
+.v1-yes{ background: var(--meadow); color: #fff; }
+.v1-no{ background: none; border: 2px solid rgba(43,36,32,.28); color: var(--fg2); }
+.v1-lab{ margin: 8px 0 0; font-size: 12.5px; color: var(--fg2); }
+.att{ margin-top: 14px; }
+.att summary{ list-style: none; cursor: pointer; font-size: 12.5px; color: var(--fg3); }
+.att summary::-webkit-details-marker{ display: none; }
+.att summary:hover{ color: var(--fg); }
+.att pre{ margin: 8px 0 0; padding: 10px 12px; background: rgba(43,36,32,.07); border-radius: 12px; font: 11.5px/1.7 var(--mono); white-space: pre-wrap; word-break: break-all; color: var(--fg2); text-align: left; }
+
+/* ============================ 二 · 数字是主角 ============================ */
+.v2-dial{ position: relative; width: 170px; height: 170px; margin: 6px 0 2px; }
+.v2-dial svg{ position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.v2-ring{ fill: none; stroke: rgba(43,36,32,.14); stroke-width: 1; }
+.v2-arc{ fill: none; stroke: var(--fg); stroke-width: 6; stroke-linecap: round; }
+.v2-arc2{ fill: none; stroke: var(--green); stroke-width: 6; stroke-linecap: round; opacity: .26; transition: opacity .5s; }
+.v2:hover .v2-arc2{ opacity: 1; }
+.v2-num{ position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.v2-big{ font-size: 50px; font-weight: 200; line-height: 1; letter-spacing: -.03em; }
+.v2-unit{ margin-top: 6px; font-size: 12px; color: var(--fg3); }
+.v2-act{ margin: 18px 0 0; display: flex; gap: 16px; align-items: center; }
+.v2-btn{ height: 40px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--fg); color: var(--bg); font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.v2-deny{ border: 0; background: none; color: var(--fg2); font-size: 13.5px; cursor: pointer; }
+
+/* ============================ 三 · 命令是主角 ============================ */
+.v3-note{
+  position: relative; margin-top: 6px;
+  background: var(--butter); color: #2B2420;
+  border-radius: 3px; padding: 24px 16px 16px;
+  transform: rotate(-1.5deg);
+  box-shadow: 0 22px 34px -20px rgba(0,0,0,.85);
+}
+.v3-tape{ position: absolute; left: 50%; top: -9px; width: 68px; height: 20px; margin-left: -34px; background: rgba(255,255,255,.6); transform: rotate(2deg); }
+.v3-cmd{ margin: 0; font: 11.5px/1.75 var(--mono); white-space: pre-wrap; word-break: break-all; }
+.v3-diff{ margin: 10px 0 0; padding-top: 9px; border-top: 1px dashed rgba(43,36,32,.3); font: 12.5px/1.6 var(--mono); }
+.v3-diff del{ color: rgba(43,36,32,.55); }
+.v3-diff ins{ text-decoration: none; background: rgba(116,194,136,.65); border-radius: 4px; padding: 0 4px; }
+.v3-act{ margin: 18px 0 0; display: flex; gap: 16px; align-items: center; }
+.v3-btn{ height: 40px; padding: 0 20px; border: 0; border-radius: 999px; background: #fff; color: #0B0D12; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.v3-deny{ border: 0; background: none; color: var(--fg2); font-size: 13.5px; cursor: pointer; }
+
+@media (max-width: 1080px){
+  .grid{ grid-template-columns: 1fr; max-width: 460px; margin-left: auto; margin-right: auto; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="head">
+    <h1>同一个时刻，三个方向</h1>
+    <p>审批是它回给你的一条消息，所以放回对话里看。内容完全一样：把 nginx 读超时从 60 秒放宽到 90 秒。三个方向的区别只剩「这条消息怎么画」。挑一个，告诉我编号。</p>
+  </header>
+
+  <div class="grid">
+
+    <!-- 方向一 -->
+    <div class="cell">
+      <section class="card cv1">
+        <div class="chat">
+          <p class="you">09:12 那次 upstream timed out，帮我定位是后端慢还是 nginx 超时太短。</p>
+          <div class="turn">
+            <div class="who"><span class="pet" id="petA1"></span><span class="who-name">aye-aye</span></div>
+            <div class="turn-body"><p class="turn-say">查完了：不是 nginx 太苛刻，是后端慢 —— 最慢那条跑了 62.4 秒，正好被 60 秒的门槛掐断。</p></div>
+          </div>
+          <p class="you">那就把 proxy_read_timeout 调到 90s，改完顺手 reload 一下。</p>
+          <div class="turn v1">
+            <div class="who"><span class="pet" id="petA2"></span><span class="who-name">aye-aye</span></div>
+            <div class="turn-body">
+              <p class="status">等待审批 · prod-web-01 · 风险 中 · 可回滚</p>
+              <p class="act-title">修改 nginx 读超时</p>
+              <p class="act-change">60s → 90s</p>
+              <dl class="kv">
+                <div><dt>原因</dt><dd>上游 /api/report 长尾，最慢 62.4s</dd></div>
+                <div><dt>目标</dt><dd>/etc/nginx/conf.d/app.conf · nginx reload</dd></div>
+                <div><dt>兜底</dt><dd>执行前备份原配置，随时可还原</dd></div>
+              </dl>
+              <div class="v1-choices">
+                <div class="v1-col">
+                  <button class="v1-c v1-yes" type="button" aria-label="允许一次">
+                    <svg viewBox="0 0 16 16" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 5"/></svg>
+                  </button>
+                  <p class="v1-lab">允许一次</p>
+                </div>
+                <div class="v1-col">
+                  <button class="v1-c v1-no" type="button" aria-label="拒绝">
+                    <svg viewBox="0 0 16 16" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+                  </button>
+                  <p class="v1-lab">拒绝</p>
+                </div>
+              </div>
+              <details class="att">
+                <summary>附：命令</summary>
+                <pre>sed -i 's/proxy_read_timeout 60s;/proxy_read_timeout 90s;/' /etc/nginx/conf.d/app.conf &amp;&amp; nginx -t &amp;&amp; systemctl reload nginx</pre>
+              </details>
+            </div>
+          </div>
+        </div>
+        <div class="composer">跟它说点什么…</div>
+      </section>
+      <div class="pickrow">
+        <p class="pickname">一 · 决定是主角</p>
+        <p class="pickidea">这条消息里只把一件事放大：允许还是拒绝。两个大圆按钮，其余都退到上面几行里。</p>
+        <button class="pick" type="button" data-pick="一">选这个</button>
+      </div>
+    </div>
+
+    <!-- 方向二 -->
+    <div class="cell">
+      <section class="card cv2">
+        <div class="chat">
+          <p class="you">09:12 那次 upstream timed out，帮我定位是后端慢还是 nginx 超时太短。</p>
+          <div class="turn">
+            <div class="who"><span class="pet" id="petB1"></span><span class="who-name">aye-aye</span></div>
+            <div class="turn-body"><p class="turn-say">查完了：不是 nginx 太苛刻，是后端慢 —— 最慢那条跑了 62.4 秒，正好被 60 秒的门槛掐断。</p></div>
+          </div>
+          <p class="you">那就把 proxy_read_timeout 调到 90s，改完顺手 reload 一下。</p>
+          <div class="turn v2">
+            <div class="who"><span class="pet" id="petB2"></span><span class="who-name">aye-aye</span></div>
+            <div class="turn-body">
+              <p class="status">等待审批 · prod-web-01 · 风险 中 · 可回滚</p>
+              <div class="v2-dial">
+                <svg viewBox="0 0 220 220" aria-hidden="true">
+                  <circle class="v2-ring" cx="110" cy="110" r="100"/>
+                  <path class="v2-arc" d="M110 10A100 100 0 1 1 23.4 160"/>
+                  <path class="v2-arc2" d="M23.4 160A100 100 0 0 1 110 10"/>
+                </svg>
+                <div class="v2-num">
+                  <span class="v2-big">90</span>
+                  <span class="v2-unit">秒 · 现在 60</span>
+                </div>
+              </div>
+              <p class="act-title">修改 nginx 读超时</p>
+              <dl class="kv">
+                <div><dt>变更</dt><dd>proxy_read_timeout 60s → 90s</dd></div>
+                <div><dt>原因</dt><dd>上游 /api/report 长尾，最慢 62.4s</dd></div>
+                <div><dt>兜底</dt><dd>执行前备份原配置，随时可还原</dd></div>
+              </dl>
+              <div class="v2-act">
+                <button class="v2-btn" type="button">允许一次</button>
+                <button class="v2-deny" type="button">拒绝</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="composer">跟它说点什么…</div>
+      </section>
+      <div class="pickrow">
+        <p class="pickname">二 · 数字是主角</p>
+        <p class="pickidea">把「60 → 90」做成一个会呼吸的表盘：数字大、字细，其余全退后；鼠标移到按钮上，绿色那段弧亮起来。</p>
+        <button class="pick" type="button" data-pick="二">选这个</button>
+      </div>
+    </div>
+
+    <!-- 方向三 -->
+    <div class="cell">
+      <section class="card cv3">
+        <div class="chat">
+          <p class="you">09:12 那次 upstream timed out，帮我定位是后端慢还是 nginx 超时太短。</p>
+          <div class="turn">
+            <div class="who"><span class="pet" id="petC1"></span><span class="who-name">aye-aye</span></div>
+            <div class="turn-body"><p class="turn-say">查完了：不是 nginx 太苛刻，是后端慢 —— 最慢那条跑了 62.4 秒，正好被 60 秒的门槛掐断。</p></div>
+          </div>
+          <p class="you">那就把 proxy_read_timeout 调到 90s，改完顺手 reload 一下。</p>
+          <div class="turn v3">
+            <div class="who"><span class="pet" id="petC2"></span><span class="who-name">aye-aye</span></div>
+            <div class="turn-body">
+              <p class="status">等待审批 · prod-web-01 · 风险 中 · 可回滚</p>
+              <div class="v3-note">
+                <span class="v3-tape"></span>
+                <p class="v3-cmd">sed -i 's/proxy_read_timeout 60s;/proxy_read_timeout 90s;/' /etc/nginx/conf.d/app.conf &amp;&amp; nginx -t &amp;&amp; systemctl reload nginx</p>
+                <p class="v3-diff"><del>60s</del> → <ins>90s</ins></p>
+              </div>
+              <p class="act-title" style="margin-top:16px">修改 nginx 读超时</p>
+              <dl class="kv">
+                <div><dt>原因</dt><dd>上游 /api/report 长尾，最慢 62.4s</dd></div>
+                <div><dt>兜底</dt><dd>执行前备份原配置，随时可还原</dd></div>
+              </dl>
+              <div class="v3-act">
+                <button class="v3-btn" type="button">允许一次</button>
+                <button class="v3-deny" type="button">拒绝</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="composer">跟它说点什么…</div>
+      </section>
+      <div class="pickrow">
+        <p class="pickname">三 · 命令是主角</p>
+        <p class="pickidea">近黑的底上只贴一张亮黄便签，要执行的命令原样写在便签上。整条消息只有一张纸、几行事实、一个按钮。</p>
+        <button class="pick" type="button" data-pick="三">选这个</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="../aye-redesign/mascot.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  function pet(id, state) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    if (window.AyeMascot && typeof window.AyeMascot.mount === 'function') {
+      window.AyeMascot.mount(el, { state: state, shape: 'circle', size: 36 });
+    } else {
+      el.classList.add('is-fallback');
+    }
+  }
+  /* 上面那条已经办完了，下面这条在等你 */
+  pet('petA1', 'success'); pet('petA2', 'waiting');
+  pet('petB1', 'success'); pet('petB2', 'waiting');
+  pet('petC1', 'success'); pet('petC2', 'waiting');
+
+  /* 选一个：记住选择 */
+  var picks = document.querySelectorAll('.pick');
+  var saved = null;
+  try { saved = localStorage.getItem('aye-pick'); } catch (e) {}
+  function mark(btn) {
+    Array.prototype.forEach.call(picks, function (b) {
+      b.classList.remove('is-picked');
+      b.textContent = '选这个';
+    });
+    btn.classList.add('is-picked');
+    btn.textContent = '已选 · ' + btn.getAttribute('data-pick');
+  }
+  Array.prototype.forEach.call(picks, function (btn) {
+    if (saved && btn.getAttribute('data-pick') === saved) mark(btn);
+    btn.addEventListener('click', function () {
+      mark(btn);
+      try { localStorage.setItem('aye-pick', btn.getAttribute('data-pick')); } catch (e) {}
+    });
+  });
+})();
+</script>
+</body>
+</html>

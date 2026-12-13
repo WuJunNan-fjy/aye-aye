@@ -50,7 +50,7 @@ public final class ConversationRecorder {
             mergeText(t.content(), false);
         } else if (event instanceof AgentEvent.ToolCallEvent tc) {
             closeToolIfNeeded();
-            assistantParts.add(new UIPart.ToolCallPart(tc.id(), tc.toolName(), tc.input()));
+            assistantParts.add(new UIPart.ToolCallPart(tc.id(), tc.toolName(), tc.input(), tc.write()));
         } else if (event instanceof AgentEvent.ToolResultEvent tr) {
             if (!inToolResults) {
                 flushAssistant();
@@ -67,10 +67,19 @@ public final class ConversationRecorder {
      */
     public void confirmResolved(String confirmId, String toolName, String message,
                                 List<String> tags, JsonNode input, boolean approved) {
+        confirmResolved(confirmId, toolName, message, tags, input, approved, null);
+    }
+
+    /**
+     * @param brief 当时的审批简报（影响 / 范围 / 撤销）；没有则历史重放不显示这三行
+     */
+    public void confirmResolved(String confirmId, String toolName, String message,
+                                List<String> tags, JsonNode input, boolean approved,
+                                com.aye.ai.permission.ApprovalBrief brief) {
         closeToolIfNeeded();
         assistantParts.add(new UIPart.InteractionConfirmPart(
                 confirmId, toolName, message,
-                tags == null ? List.of() : tags, input, approved));
+                tags == null ? List.of() : tags, input, approved, brief));
     }
 
     /**
