@@ -1,0 +1,1892 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src data:; base-uri 'none'"
+    />
+    <title>aye-aye · 光影实验室</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #fafbfc;
+        --rail: #f2f4f6;
+        --card: #fff;
+        --fg: #191e23;
+        --text: #454d56;
+        --muted: #67707f;
+        --faint: #8e99a5;
+        --line: #e1e6eb;
+        --edge: #d6dce0;
+        --focus: #aeb7c3;
+        --hover: #eef1f5;
+        --accent: #0d7378;
+        --teal: #0b9292;
+        --selected: #e5f2f3;
+        --glow: 0 5px 16px #15294508, 0 1px 3px #15294504;
+        --floating: 0 2px 6px #19293d0a, 0 12px 34px #19293d10;
+        --gold: #b16b22;
+        --blue: #376ecd;
+        --purple: #8058cc;
+        --inverse: white;
+        --mono: 'Cascadia Mono', Consolas, monospace;
+        --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      [data-dark] {
+        color-scheme: dark;
+        --bg: #15171b;
+        --rail: #101215;
+        --card: #1c1f24;
+        --fg: #f1f3f5;
+        --text: #c2c7cf;
+        --muted: #929aa6;
+        --faint: #808997;
+        --line: #2b2e34;
+        --edge: #373b42;
+        --focus: #50555e;
+        --hover: #292c32;
+        --accent: #69e3b5;
+        --teal: #69e3b5;
+        --selected: #1a332d;
+        --glow: 0 6px 16px #0001;
+        --floating: 0 2px 6px #0003, 0 12px 32px #0003;
+        --inverse: #082d21;
+        --gold: #ebb675;
+        --blue: #87bafa;
+        --purple: #b8a1fc;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          14px/1.5 'Inter',
+          'Segoe UI Variable Text',
+          'Segoe UI',
+          'PingFang SC',
+          'Microsoft YaHei UI',
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      button,
+      textarea {
+        font: inherit;
+        color: inherit;
+        background: none;
+        padding: 0;
+        border: 0;
+      }
+      button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        border-radius: 9px;
+        cursor: pointer;
+        transition:
+          background 0.16s,
+          color 0.16s,
+          border-color 0.16s,
+          box-shadow 0.22s,
+          transform 0.22s var(--ease);
+      }
+      button:focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: 3px;
+      }
+      button:hover:not(:disabled) {
+        color: var(--fg);
+        background: var(--hover);
+      }
+      button:disabled {
+        cursor: default;
+      }
+      .icon {
+        stroke: currentColor;
+        stroke-width: 1.72;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        fill: none;
+        flex: none;
+        display: block;
+      }
+      .wash {
+        fill: currentColor;
+        fill-opacity: 0.14;
+        stroke: none;
+      }
+      .lit {
+        fill: currentColor;
+        stroke: none;
+      }
+
+      html {
+        --side: clamp(224px, 17.5vw, 266px);
+      }
+      body {
+        display: grid;
+        grid-template-columns: var(--side) minmax(0, 1fr);
+      }
+      body.slim {
+        --side: 66px;
+      }
+      .slist,
+      .brand,
+      .rail,
+      .foot,
+      .host,
+      .tool,
+      .top,
+      .bar,
+      .actions,
+      .row,
+      .resume,
+      .textlink,
+      .switcher,
+      .switcher nav,
+      .switcher div {
+        display: flex;
+        align-items: center;
+      }
+      aside {
+        height: 100dvh;
+        position: sticky;
+        top: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 0 14px 18px;
+        background: var(--rail);
+        border-right: 1px solid var(--line);
+        color: var(--text);
+        overflow: auto;
+        scrollbar-width: none;
+      }
+      .fill {
+        flex: 1;
+        min-width: 0;
+      }
+      .divider {
+        width: 1px;
+        height: 15px;
+        background: var(--edge);
+        margin: 0 5px;
+      }
+      button:active {
+        transform: scale(0.97);
+      }
+      .brand {
+        font-size: 20px;
+        letter-spacing: -0.8px;
+        font-weight: 700;
+        color: var(--fg);
+        height: 79px;
+        flex: none;
+        padding: 0 2px 0 9px;
+        gap: 11px;
+      }
+      .tool {
+        width: 32px;
+        height: 32px;
+        color: var(--muted);
+      }
+      .slist,
+      .rail {
+        flex-shrink: 0;
+        flex-direction: column;
+        gap: 4px;
+        align-items: stretch;
+      }
+      .slist {
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 20px;
+      }
+      .slist > div,
+      .rail > div {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 12px;
+        height: 43px;
+        border-radius: 9px;
+      }
+      .slist .active {
+        background: var(--selected);
+        color: var(--accent);
+        font-weight: 550;
+      }
+      .slist .active svg {
+        color: var(--teal);
+      }
+      .rail > div {
+        font-size: 13px;
+        gap: 9px;
+        height: 35px;
+        white-space: nowrap;
+      }
+      .rail .icon,
+      .slist .icon {
+        color: var(--muted);
+      }
+      .foot {
+        gap: 10px;
+        padding: 0 9px;
+        color: var(--muted);
+        font-size: 12px;
+        margin: 22px 0 11px;
+      }
+      .host {
+        margin: 24px 0 13px;
+        border: 1px solid var(--line);
+        padding: 12px 13px;
+        border-radius: 12px;
+        gap: 12px;
+        background: color-mix(in srgb, var(--card) 24%, transparent);
+      }
+      .host b {
+        display: block;
+        color: var(--fg);
+        font-size: 13px;
+        font-weight: 550;
+      }
+      .host small {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11px;
+        margin-top: 2px;
+        color: var(--muted);
+      }
+      .host .hostdot {
+        width: 6px;
+        height: 6px;
+      }
+      .actions {
+        font-size: 14px;
+        gap: 8px;
+        padding-left: 10px;
+      }
+      .slim aside {
+        padding-inline: 10px;
+      }
+      .slim .hide,
+      .slim .brand > svg,
+      .slim .foot,
+      .slim .rail,
+      .slim .host {
+        display: none;
+      }
+      .slim .slist > div,
+      .slim .brand,
+      .slim .actions {
+        padding: 0;
+        justify-content: center;
+        gap: 0;
+      }
+      main {
+        position: relative;
+        isolation: isolate;
+        min-height: 100dvh;
+        overflow: clip;
+        display: flex;
+        flex-direction: column;
+      }
+      .top {
+        min-height: 68px;
+        padding: 0 29px;
+        gap: 20px;
+        font-size: 13px;
+      }
+      .top strong {
+        font-size: 14px;
+        font-weight: 550;
+      }
+      .textlink {
+        gap: 6px;
+        color: var(--muted);
+      }
+      .home {
+        display: flex;
+        justify-content: center;
+        flex-direction: column;
+        width: min(752px, calc(100% - 72px));
+        margin: auto;
+        background: none;
+        padding-bottom: clamp(10px, 5.6vh, 102px);
+        position: relative;
+      }
+      .hero {
+        height: clamp(158px, 22.6vh, 226px);
+        position: relative;
+        display: grid;
+        place-items: center;
+      }
+      canvas {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        display: block;
+      }
+      #sky {
+        width: clamp(940px, 93vw, 1260px);
+        aspect-ratio: 1200/490;
+        top: 69%;
+        z-index: -1;
+      }
+      #glass {
+        height: 122%;
+        aspect-ratio: 2/1;
+        top: 52%;
+      }
+      #fiber {
+        width: min(112%, 96vw);
+        height: 119%;
+        top: 45%;
+      }
+      #original {
+        width: min(100%, 740px);
+        aspect-ratio: 740/166;
+      }
+      [data-mode='3'] .hero {
+        height: clamp(130px, 18vh, 180px);
+      }
+      .hero {
+        cursor: default;
+      }
+      h1 {
+        font-size: clamp(27px, 2.35vw, 35px);
+        text-align: center;
+        line-height: 1.36;
+        letter-spacing: -0.04em;
+        font-weight: 600;
+        margin: 6px 0 32px;
+        text-wrap: balance;
+      }
+      .composer {
+        border: 1px solid var(--edge);
+        border-radius: 22px;
+        background: var(--card);
+        padding: 17px 15px 13px;
+        box-shadow: var(--floating);
+        transition:
+          border-color 0.18s,
+          box-shadow 0.18s;
+      }
+      .composer:focus-within {
+        border-color: var(--focus);
+        box-shadow:
+          var(--floating),
+          0 5px 24px #29364b06;
+      }
+      textarea {
+        display: block;
+        resize: none;
+        width: 100%;
+        height: 81px;
+        outline: none;
+        line-height: 24px;
+        padding: 2px 6px;
+        font-size: 16px;
+        caret-color: var(--accent);
+      }
+      textarea::placeholder {
+        color: var(--muted);
+        font-size: 15px;
+      }
+      .row {
+        color: var(--text);
+        font-size: 13px;
+        gap: 9px;
+        margin-top: 5px;
+      }
+      .hostdot {
+        width: 7px;
+        height: 7px;
+        background: var(--accent);
+        border-radius: 50%;
+        box-shadow: 0 0 0 3px var(--selected);
+      }
+      .add {
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 9px;
+        border: 1px solid var(--edge);
+      }
+      .mint {
+        color: var(--teal);
+      }
+      .model {
+        color: var(--purple);
+      }
+      #send {
+        height: 36px;
+        width: 36px;
+        background: var(--accent);
+        color: var(--inverse);
+        border-radius: 13px;
+        margin-left: 8px;
+      }
+      #send:disabled {
+        color: var(--muted);
+        background: var(--hover);
+      }
+      .starters {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        margin-top: 23px;
+      }
+      .starters button {
+        height: 40px;
+        padding: 0 16px;
+        gap: 8px;
+        border: 1px solid var(--line);
+        color: var(--text);
+        font-size: 13px;
+        border-radius: 12px;
+      }
+      .starters svg {
+        color: var(--icon);
+      }
+      .starters button:hover {
+        border-color: var(--icon);
+        background: var(--card);
+      }
+
+      .composer {
+        position: relative;
+      }
+      .starters button {
+        background: color-mix(in srgb, var(--card) 35%, transparent);
+      }
+      .starters button:hover {
+        border-color: color-mix(in srgb, var(--icon) 34%, var(--edge));
+        box-shadow: var(--glow);
+        transform: translateY(-2px);
+      }
+      .resume {
+        justify-content: center;
+        margin: 32px auto 0;
+        color: var(--muted);
+        gap: 8px;
+        font-size: 12px;
+        padding: 5px 10px;
+      }
+      .resume b {
+        color: var(--text);
+        font-weight: 500;
+      }
+      .switcher {
+        width: fit-content;
+        max-width: calc(100% - 24px);
+        margin: 14px auto 24px;
+        gap: 7px;
+        min-height: 46px;
+        background: color-mix(in srgb, var(--card) 86%, transparent);
+        box-shadow: var(--glow);
+        border: 1px solid var(--line);
+        padding: 5px;
+        border-radius: 16px;
+        font-size: 13px;
+        color: var(--muted);
+        z-index: 2;
+      }
+      .switcher button {
+        font-size: 13px;
+        height: 34px;
+        border-radius: 11px;
+      }
+      .switcher nav {
+        gap: 2px;
+      }
+      .switcher nav button {
+        padding: 0 14px;
+      }
+      .switcher small {
+        font:
+          11px Consolas,
+          monospace;
+        opacity: 0.74;
+      }
+      .switcher [aria-pressed='true'],
+      .switcher [aria-pressed='true']:hover {
+        color: var(--card);
+        background: var(--fg);
+      }
+      .switcher div {
+        gap: 2px;
+      }
+      .switcher .divider {
+        margin: 0 1px;
+      }
+      .switcher .tool {
+        width: 34px;
+      }
+      .switcher .tool[aria-pressed='true'] {
+        background: var(--hover);
+        color: var(--fg);
+      }
+      .switcher .sname {
+        margin: 0 6px 0 11px;
+        font-size: 12px;
+      }
+      #msg {
+        position: absolute;
+        bottom: 85px;
+        width: 100%;
+        text-align: center;
+        pointer-events: none;
+        display: flex;
+        justify-content: center;
+        z-index: 3;
+      }
+      #msg span {
+        background: var(--fg);
+        color: var(--card);
+        border-radius: 10px;
+        padding: 9px 16px;
+        font-size: 13px;
+        box-shadow: var(--glow);
+      }
+      #cmd {
+        position: absolute;
+        top: 55px;
+        left: 14px;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        border-radius: 12px;
+        padding: 5px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        box-shadow: var(--floating);
+        min-width: 176px;
+      }
+      #cmd button {
+        padding: 7px 10px;
+        font-size: 13px;
+        justify-content: flex-start;
+      }
+      #cmd button.active {
+        background: var(--hover);
+      }
+      #cmd svg {
+        color: var(--icon);
+      }
+      @media (max-width: 1020px) {
+        body {
+          --side: 65px;
+        }
+        aside {
+          padding-inline: 10px;
+        }
+        aside .hide,
+        .brand > svg,
+        .foot,
+        .rail,
+        .host {
+          display: none;
+        }
+        .slist > div,
+        .brand,
+        .actions {
+          padding: 0;
+          justify-content: center;
+          gap: 0;
+        }
+        .brand button {
+          display: none;
+        }
+        .slim .brand > svg {
+          display: block;
+        }
+        .brand > svg {
+          display: block;
+          position: absolute;
+        }
+      }
+      @media (max-height: 760px) {
+        .home {
+          padding-bottom: 12px;
+        }
+        .top {
+          min-height: 55px;
+        }
+        .switcher {
+          margin: 15px auto;
+        }
+        h1 {
+          margin-bottom: 24px;
+        }
+        .resume {
+          margin-top: 17px;
+        }
+        .hero {
+          height: 152px;
+        }
+        #fiber {
+          width: min(106%, 86vw);
+        }
+        #sky {
+          width: min(1100px, max(935px, 92vw));
+        }
+      }
+      @media (max-width: 760px) {
+        aside,
+        .optional,
+        .top .divider,
+        .textlink,
+        .switcher .sname,
+        .switcher small {
+          display: none;
+        }
+        body {
+          display: block;
+        }
+        .top {
+          padding: 0 21px;
+          min-height: 58px;
+        }
+        .home {
+          width: calc(100% - 36px);
+          padding-bottom: 12px;
+        }
+        .hero {
+          height: clamp(150px, 26vw, 180px);
+        }
+        h1 {
+          font-size: clamp(23px, 5.7vw, 28px);
+          margin: 4px 0 24px;
+        }
+        .composer {
+          padding: 12px;
+          border-radius: 18px;
+        }
+        .row {
+          font-size: 12px;
+          gap: 7px;
+        }
+        .starters {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 136px));
+          margin-top: 21px;
+          gap: 9px;
+        }
+        .starters button {
+          padding: 0 9px;
+        }
+        .resume {
+          margin-top: 16px;
+          font-size: 11.5px;
+        }
+        #sky {
+          width: 840px;
+        }
+        #fiber {
+          width: 132%;
+          height: clamp(120px, 34vw, 173px);
+        }
+        .switcher {
+          gap: 5px;
+          padding: 4px;
+        }
+        .switcher nav button {
+          padding: 0 9px;
+          font-size: 12px;
+        }
+        .switcher .tool {
+          width: 30px;
+        }
+      }
+      @media (max-width: 390px) {
+        .switcher nav button {
+          padding: 0 7px;
+        }
+        .row {
+          gap: 5px;
+        }
+        .row .divider {
+          margin: 0 2px;
+        }
+        #send {
+          margin-left: 0;
+        }
+        .switcher .divider {
+          display: none;
+        }
+        .row .mint {
+          display: none;
+        }
+        .resume time {
+          display: none;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <aside aria-label="侧栏预览">
+      <div class="brand">
+        <svg width="28" height="28" aria-hidden="true" viewBox="0 0 32 32">
+          <circle cx="15" cy="16" r="11.4" fill="none" stroke="currentColor" stroke-width="4" />
+          <path stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M26.6 4.5v23" />
+          <circle cx="15" cy="16" r="4.25" fill="var(--teal)" /></svg
+        ><span class="hide">aye-aye</span><span class="fill hide"></span
+        ><button id="fold" class="tool" aria-label="收起侧栏">
+          <svg aria-hidden="true" class="icon" width="19" height="19" viewBox="0 0 24 24">
+            <rect class="" x="2.2" y="3.5" width="19.6" height="17" rx="3.3" />
+            <path class="railbar" d="M9 4v16" />
+            <path class="wash" d="M9 4H5Q2 4 2 7v10q0 3 3 3h4Z" />
+          </svg>
+        </button>
+      </div>
+      <div class="slist">
+        <div class="active">
+          <svg aria-hidden="true" class="icon" width="20" height="20" viewBox="0 0 24 24">
+            <path
+              class="wash"
+              d="M10.5 4H7.4C4 4 2.5 5.8 2.5 9.1v4.8C2.5 16.8 3.6 18 6 18.8v3l4.3-3h4.4c3.5 0 5.1-1.7 5.1-5.1v-1"
+            />
+            <path
+              class=""
+              d="M10.5 4H7.4C4 4 2.5 5.8 2.5 9.1v4.8C2.5 16.8 3.6 18 6 18.8v3l4.3-3h4.4c3.5 0 5.1-1.7 5.1-5.1v-1"
+            />
+            <path class="" d="M7.3 13.9h4.9" />
+            <path
+              class="twinkle lit"
+              d="M16 1.9Q16.6 7 21.9 7.8Q16.6 8.6 16 13.7Q15.1 8.5 10.1 7.8Q15.1 7 16 1.9Z"
+            /></svg
+          ><span class="hide">AI 对话</span>
+        </div>
+        <div>
+          <svg aria-hidden="true" class="icon" width="20" height="20" viewBox="0 0 24 24">
+            <rect class="wash" x="2.5" y="3.2" width="19" height="7.1" rx="2.3" />
+            <rect class="" x="2.5" y="3.2" width="19" height="7.1" rx="2.3" />
+            <rect class="" x="2.5" y="13.7" width="19" height="7.1" rx="2.3" />
+            <path class="" d="M6.5 6.8H10m-3.5 10.4H10" />
+            <g class="lights">
+              <circle class="lit" cx="17.6" cy="6.8" r="1.1" />
+              <circle class="lit" cx="17.6" cy="17.2" r="1.1" />
+            </g></svg
+          ><span class="hide">我的主机</span>
+        </div>
+        <div>
+          <svg aria-hidden="true" class="icon" width="20" height="20" viewBox="0 0 24 24">
+            <g class="lid">
+              <path class="wash" d="M2.4 7.2 12 2.3l9.6 4.9L12 12z" />
+              <path class="" d="M2.4 7.2 12 2.3l9.6 4.9L12 12z" />
+            </g>
+            <path class="" d="m2.4 12 9.6 4.8 9.6-4.8m-19.2 4.9 9.6 4.8 9.6-4.8" /></svg
+          ><span class="hide">我的部署</span>
+        </div>
+      </div>
+      <div class="foot">
+        最近对话<i class="fill"></i
+        ><svg aria-hidden="true" class="icon" width="16" height="16" viewBox="0 0 24 24">
+          <circle class="" cx="10.3" cy="10.3" r="7.4" />
+          <path class="" d="m16 16 5 5" /></svg
+        ><svg aria-hidden="true" class="icon" width="16" height="16" viewBox="0 0 24 24">
+          <path class="" d="M12 3.4H6.7Q3 3.4 3 7.2v10Q3 21 6.7 21h10.4q3.7 0 3.7-3.8V12" />
+          <path class="pen" d="m9 15.2.9-4L18 3.1q1.4-1.5 2.9 0t0 2.9l-8.1 8.2z" />
+        </svg>
+      </div>
+      <div class="rail">
+        <div>
+          <svg aria-hidden="true" class="icon" width="16" height="16" viewBox="0 0 24 24">
+            <path class="" d="M11 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8l5 5v2M14 3v5h5M8 8h2.1M8 12h3M8 16h1" />
+            <g class="lens">
+              <circle class="wash" cx="16.2" cy="15.9" r="4.1" />
+              <circle class="" cx="16.2" cy="15.9" r="4.1" />
+              <path class="" d="m19.3 19 2.6 2.6" />
+            </g></svg
+          >排查 Nginx 访问异常
+        </div>
+        <div>
+          <svg aria-hidden="true" class="icon" width="16" height="16" viewBox="0 0 24 24">
+            <path
+              class=""
+              d="M9 3h6a6.9 6.9 0 0 1 7 7v2.5a7 7 0 0 1-7 7h-4.4L5 22v-3.9Q2 16 2 12.5V10a7 7 0 0 1 7-7Z"
+            />
+            <path class="" d="M7.5 9h9m-9 4h5.5" /></svg
+          >更新博客静态资源
+        </div>
+        <div>
+          <svg aria-hidden="true" class="icon" width="16" height="16" viewBox="0 0 24 24">
+            <path class="" d="M10 2.6a9.6 9.6 0 1 0 11.4 11.3H10z" />
+            <g class="slice">
+              <path class="wash" d="M13.6 2.4v7.9h7.9a9.4 9.4 0 0 0-7.9-7.9Z" />
+              <path class="" d="M13.6 2.4v7.9h7.9a9.4 9.4 0 0 0-7.9-7.9Z" />
+            </g></svg
+          >检查磁盘占用
+        </div>
+        <div>
+          <svg aria-hidden="true" class="icon" width="16" height="16" viewBox="0 0 24 24">
+            <ellipse cx="12" cy="5.5" rx="8.4" ry="3.3" />
+            <path class="" d="M3.6 5.5v13c0 4.4 16.8 4.4 16.8 0v-13M3.6 12c0 4.4 16.8 4.4 16.8 0" /></svg
+          >配置备份任务
+        </div>
+      </div>
+      <div class="fill"></div>
+      <div class="host">
+        <svg aria-hidden="true" class="icon" width="20" height="20" viewBox="0 0 24 24">
+          <rect class="wash" x="2.5" y="3.2" width="19" height="7.1" rx="2.3" />
+          <rect class="" x="2.5" y="3.2" width="19" height="7.1" rx="2.3" />
+          <rect class="" x="2.5" y="13.7" width="19" height="7.1" rx="2.3" />
+          <path class="" d="M6.5 6.8H10m-3.5 10.4H10" />
+          <g class="lights">
+            <circle class="lit" cx="17.6" cy="6.8" r="1.1" />
+            <circle class="lit" cx="17.6" cy="17.2" r="1.1" />
+          </g>
+        </svg>
+        <div class="fill">
+          <b>上海 · 生产环境</b><small><i class="hostdot"></i>已连接 · Ctrl K</small>
+        </div>
+        <svg aria-hidden="true" class="icon" width="15" height="15" viewBox="0 0 24 24">
+          <path class="" d="m7 9 5-5 5 5M7 15l5 5 5-5" />
+        </svg>
+      </div>
+      <div class="actions">
+        <span class="hide textlink"
+          ><svg aria-hidden="true" class="icon" width="17" height="17" viewBox="0 0 24 24">
+            <path class="" d="M3 4v5h5M3.4 8.8a9.1 9.1 0 1 1 .2 7.1" />
+            <path class="hands" d="M12 7v5l3.6 2" /></svg
+          >运行记录</span
+        ><span class="fill hide"></span
+        ><span class="hide"
+          ><svg aria-hidden="true" class="icon" width="17" height="17" viewBox="0 0 24 24">
+            <path
+              class=""
+              d="M9.4 3.8 10 2h4l.7 2.1 2.3 1.3 2.2-.4 2.1 3.6-1.6 1.9v3l1.6 1.9-2.1 3.6-2.2-.4-2.3 1.3L14 22h-4l-.7-2.1L7 18.6l-2.2.4-2.1-3.6 1.6-1.9v-3L2.7 8.6 4.8 5l2.2.4 2.3-1.3z"
+            />
+            <circle class="" cx="12" cy="12" r="3.45" /></svg></span
+        ><button id="tone" class="tool"></button>
+      </div>
+    </aside>
+    <main>
+      <div class="top">
+        <strong>新对话</strong>
+        <div class="fill"></div>
+        <span class="textlink"
+          ><svg aria-hidden="true" class="icon" width="17" height="17" viewBox="0 0 24 24">
+            <rect class="" x="2" y="3.8" width="20" height="16.4" rx="3.5" />
+            <path class="" d="m6.3 8.7 3.4 3.3-3.4 3.3" />
+            <path class="lights" d="M12.6 15.4h4.6" /></svg
+          >终端</span
+        ><span class="textlink"
+          ><svg aria-hidden="true" class="icon" width="17" height="17" viewBox="0 0 24 24">
+            <path class="wash" d="M2.5 17.5V6.2Q2.5 4 5 4h5l2.5 2.5H20v12H2.5Z" />
+            <path
+              class="lid"
+              d="M3 19.2 4.7 10Q5 8 7 8h12.7q2.7 0 2.1 2.8l-1.4 7c-.3 1.4-1 2.2-2.6 2.2H5q-2.5 0-2.5-2.5v-11q0-2.6 2.6-2.6H10l2.5 2.5h6.1"
+            /></svg
+          >文件</span
+        ><i class="divider"></i>
+        <button id="keys" class="tool" aria-label="查看原型快捷键" title="原型快捷键">
+          <svg aria-hidden="true" class="icon" width="19" height="19" viewBox="0 0 24 24">
+            <rect class="" x="1.6" y="4.8" width="20.8" height="14.4" rx="2.7" />
+            <path
+              class=""
+              d="M5.2 9h.2m4.2 0h.2m4.2 0h.2m4.2 0h.2M5.2 12.1h.2m4.2 0h.2m4.2 0h.2m4.2 0h.2M8.5 15.4h7"
+            />
+          </svg>
+        </button>
+      </div>
+      <section class="home" aria-label="AI 对话首页预览">
+        <div class="hero" aria-hidden="true">
+          <canvas id="glass"></canvas><canvas id="sky" hidden></canvas><canvas id="fiber" hidden></canvas
+          ><canvas id="original" hidden></canvas>
+        </div>
+        <h1></h1>
+        <div class="composer">
+          <div id="cmd" aria-label="快捷任务" hidden></div>
+          <textarea
+            id="prompt"
+            maxlength="2000"
+            aria-label="试打字，内容仅保留在本页"
+            rows="2"
+            placeholder="描述任务，或输入 / 查看快捷指令"
+          ></textarea>
+          <div class="row">
+            <span class="add"
+              ><svg aria-hidden="true" class="icon" width="19" height="19" viewBox="0 0 24 24">
+                <path d="M5 12h14M12 5v14" /></svg></span
+            ><svg aria-hidden="true" class="icon" width="16" height="16" viewBox="0 0 24 24">
+              <path class="wash" d="M2.5 17.5V6.2Q2.5 4 5 4h5l2.5 2.5H20v12H2.5Z" />
+              <path
+                class="lid"
+                d="M3 19.2 4.7 10Q5 8 7 8h12.7q2.7 0 2.1 2.8l-1.4 7c-.3 1.4-1 2.2-2.6 2.2H5q-2.5 0-2.5-2.5v-11q0-2.6 2.6-2.6H10l2.5 2.5h6.1"
+              /></svg
+            ><i class="divider"></i> <i class="hostdot"></i>上海 · 生产环境
+            <svg aria-hidden="true" class="icon" width="13" height="13" viewBox="0 0 24 24">
+              <path d="m5.5 9 6.5 6.5L18.5 9" />
+            </svg>
+            <span class="mint"
+              ><svg aria-hidden="true" class="icon" width="16" height="16" viewBox="0 0 24 24">
+                <path d="M12 2.5q3.8 2.9 8.4 3.5v4.8q-.2 6.7-8.4 10.9-8.2-4.2-8.4-10.9V6Q8 5.4 12 2.5Z" />
+                <path class="pulse" d="m8.6 11.7 2.3 2.3 4.5-4.7" /></svg></span
+            >只读
+            <span class="optional"
+              ><svg aria-hidden="true" class="icon" width="13" height="13" viewBox="0 0 24 24">
+                <path d="m5.5 9 6.5 6.5L18.5 9" /></svg
+            ></span>
+            <span class="fill"></span
+            ><span class="model"
+              ><svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24">
+                <ellipse cx="12" cy="12" rx="4.6" ry="10.2" transform="rotate(0 12 12)" />
+                <ellipse cx="12" cy="12" rx="4.6" ry="10.2" transform="rotate(60 12 12)" />
+                <ellipse cx="12" cy="12" rx="4.6" ry="10.2" transform="rotate(120 12 12)" /></svg
+            ></span>
+            <span class="optional">DeepSeek V4 Pro</span
+            ><span class="optional"
+              ><svg aria-hidden="true" class="icon" width="13" height="13" viewBox="0 0 24 24">
+                <path d="m5.5 9 6.5 6.5L18.5 9" /></svg
+            ></span>
+            <button id="send" aria-label="预览响应" title="预览响应，不会发送" disabled>
+              <svg aria-hidden="true" class="icon" width="21" height="21" viewBox="0 0 24 24">
+                <path d="M12 20V4m-7 7 7-7 7 7" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="starters">
+          <button style="--icon: var(--teal)">
+            <svg aria-hidden="true" class="icon" width="19" height="19" viewBox="0 0 24 24">
+              <rect class="wash" x="2.1" y="3.5" width="19.8" height="15.7" rx="4" />
+              <rect x="2.1" y="3.5" width="19.8" height="15.7" rx="4" />
+              <path d="M9.3 21.5h5.4" />
+              <path class="pulse" d="M5.2 11.8h3.1l2.2-4.6 3.1 8 2.1-4.7h3.1" /></svg
+            >巡检主机
+          </button>
+          <button style="--icon: var(--blue)">
+            <svg aria-hidden="true" class="icon" width="19" height="19" viewBox="0 0 24 24">
+              <path d="M11 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8l5 5v2M14 3v5h5M8 8h2.1M8 12h3M8 16h1" />
+              <g class="lens">
+                <circle class="wash" cx="16.2" cy="15.9" r="4.1" />
+                <circle cx="16.2" cy="15.9" r="4.1" />
+                <path d="m19.3 19 2.6 2.6" />
+              </g></svg
+            >排查日志
+          </button>
+          <button style="--icon: var(--gold)">
+            <svg aria-hidden="true" class="icon" width="19" height="19" viewBox="0 0 24 24">
+              <path d="M10 2.6a9.6 9.6 0 1 0 11.4 11.3H10z" />
+              <g class="slice">
+                <path class="wash" d="M13.6 2.4v7.9h7.9a9.4 9.4 0 0 0-7.9-7.9Z" />
+                <path d="M13.6 2.4v7.9h7.9a9.4 9.4 0 0 0-7.9-7.9Z" />
+              </g></svg
+            >分析磁盘
+          </button>
+          <button style="--icon: var(--purple)">
+            <svg aria-hidden="true" class="icon" width="19" height="19" viewBox="0 0 24 24">
+              <g class="ship">
+                <path
+                  class="wash"
+                  d="M7.6 13.8c1-3 3.8-7.5 7.8-9.5 2.2-1.1 4.2-1.3 5.8-1.4-.1 2.8-1 5.7-2.3 7.4-2 2.8-5.6 5.1-8.7 6.1z"
+                />
+                <path
+                  d="M7.6 13.8c1-3 3.8-7.5 7.8-9.5 2.2-1.1 4.2-1.3 5.8-1.4-.1 2.8-1 5.7-2.3 7.4-2 2.8-5.6 5.1-8.7 6.1z"
+                />
+                <circle cx="15.4" cy="8.7" r="1.7" />
+                <path d="M9.6 9.6 6 9.2 2.8 13l5 .8m6.6.6.5 3.6-3.9 3.3-.8-5" />
+              </g>
+              <path class="fire" d="m5.7 16.6-3.1 3.1m5.1-.9-1.8 2" /></svg
+            >部署项目
+          </button>
+        </div>
+
+        <button class="resume">
+          <svg aria-hidden="true" class="icon" width="15" height="15" viewBox="0 0 24 24">
+            <path class="" d="M3 4v5h5M3.4 8.8a9.1 9.1 0 1 1 .2 7.1" />
+            <path class="hands" d="M12 7v5l3.6 2" />
+          </svg>
+          继续对话 <b>排查 Nginx 访问异常</b><time>31 分钟前</time
+          ><svg aria-hidden="true" class="icon" width="14" height="14" viewBox="0 0 24 24">
+            <path class="" d="m9 5 7 7-7 7" />
+          </svg>
+        </button>
+      </section>
+      <div id="msg" role="status"></div>
+      <div class="switcher">
+        <span class="sname">动效原型</span>
+        <nav aria-label="切换首页方案">
+          <button title="1 · 流动的光学玻璃"><small>01</small>琉璃</button>
+          <button title="2 · 极光与大气层"><small>02</small>天光</button>
+          <button title="3 · 光纤与绸缎"><small>03</small>流光</button>
+          <button title="4 · 当前首页的波纹">原版</button>
+        </nav>
+        <i class="divider"></i>
+        <div><button id="pause" class="tool"></button><button id="theme" class="tool"></button></div>
+      </div>
+    </main>
+    <script>
+      'use strict'
+      const $ = (s) => document.querySelector(s)
+      const { sin, cos, PI, sqrt, exp, abs, max, min, pow, floor } = Math,
+        TAU = 2 * PI
+      const sat = (t) => min(1, max(0, t)),
+        mix = (a, b, t) => a + (b - a) * t
+      const smooth = (v) => {
+        const t = sat(v)
+        return t * t * (3 - 2 * t)
+      }
+      function seed(k) {
+        return () => {
+          k = (Math.imul(k, 1664525) + 1013904223) >>> 0
+          return k / 4294967296
+        }
+      }
+      function gradient(c, x, y, a, b, stops) {
+        const g = c.createLinearGradient(x, y, a, b)
+        for (const [u, color] of stops) g.addColorStop(u, color)
+        return g
+      }
+      function glow(c, x, y, w, h, hex, intensity = 1) {
+        c.save()
+        c.translate(x, y)
+        c.scale(w, h)
+        const g = c.createRadialGradient(0, 0, 0, 0, 0, 1)
+        g.addColorStop(0, hex)
+        g.addColorStop(0.48, hex + '70')
+        g.addColorStop(1, hex + '00')
+        c.fillStyle = g
+        c.globalAlpha *= intensity
+        c.fillRect(-1, -1, 2, 2)
+        c.restore()
+      }
+      function dot(c, x, y, r, fill, a = 1) {
+        c.globalAlpha = a
+        c.fillStyle = fill
+        c.beginPath()
+        c.arc(x, y, r, 0, TAU)
+        c.fill()
+      }
+      function stroke(c, color, w = 1, a = 1) {
+        c.globalAlpha = a
+        c.strokeStyle = color
+        c.lineWidth = w
+        c.stroke()
+      }
+      function line(c, x, y, u, v, color, w = 1, a = 1) {
+        c.beginPath()
+        c.moveTo(x, y)
+        c.lineTo(u, v)
+        stroke(c, color, w, a)
+      }
+      function star(c, x, y, s, col, opacity = 1) {
+        c.fillStyle = col
+        c.globalAlpha = opacity
+        c.beginPath()
+        c.moveTo(x, y - s)
+        c.quadraticCurveTo(x, y, x + s * 0.76, y)
+        c.quadraticCurveTo(x, y, x, y + s)
+        c.quadraticCurveTo(x, y, x - s * 0.76, y)
+        c.quadraticCurveTo(x, y, x, y - s)
+        c.fill()
+      }
+
+      // A softly bevelled, translucent four-point star. Compute both surface
+      // normals from the same height field so reflections stay attached in motion.
+      const lens = document.createElement('canvas'),
+        lensCtx = lens.getContext('2d')
+      const N = 286
+      lens.width = lens.height = N
+      const pixels = lensCtx.createImageData(N, N)
+      function spot(q) {
+        return 1 / (1 + q * q)
+      }
+      function material(t, dark, mx, my, k) {
+        const data = pixels.data
+        const a = -0.2 + 0.095 * sin(t * 0.72) + mx * 0.19 + k * 0.15
+        const cs = cos(a),
+          sn = sin(a)
+        const tilt = 0.19 * sin(0.64 * t) + mx * 0.42 - 0.12,
+          roll = 0.14 * cos(0.55 * t) + my * 0.45 - 0.18
+        const shape = 14 + 3 * cos(t * 0.8) - k * 7
+        const shift = 0.17 * sin(t * 0.74) + k * 0.29
+        const cut = dark ? 0.54 : 0.79
+        let i = 0
+        for (let j = 0; j < N; j++) {
+          const v = 2.14 * ((j + 0.5) / N - 0.5)
+          for (let l = 0; l < N; l++, i += 4) {
+            const u = 2.14 * ((l + 0.5) / N - 0.5)
+            const x = (u * cs + v * sn) * (1 + 0.05 * tilt),
+              y = v * cs - u * sn
+            const xx = x * x,
+              yy = y * y,
+              r2 = xx + yy
+            const b = shape * (1.76 - r2)
+            const m = 1 - r2 - b * xx * yy
+            if (m <= 0 || r2 > 1) {
+              data[i + 3] = 0
+              continue
+            }
+            const s = sqrt(m)
+            const gx = x * (1 + b * yy - shape * xx * yy)
+            const gy = y * (1 + b * xx - shape * xx * yy)
+            const w = 0.38 + 0.12 * (u * v) + 0.048 * x + 0.08 * y
+            const nx = ((gx * cs - gy * sn) * w) / s + tilt * 0.47 - 0.2 * m * v
+            const ny = ((gx * sn + gy * cs) * w) / s + roll * 0.42 - 0.2 * m * u
+            const n = 1 / (1 + nx * nx + ny * ny),
+              z = sqrt(n)
+            // Reflected studio lights, then the refracted rear surface.
+            const rx = nx * n * 2,
+              ry = ny * n * 2,
+              rz = 2 * n - 1
+            const bx = u - 0.64 * nx * z + 0.1 * tilt,
+              by = v - 0.64 * ny * z + 0.1 * roll
+            const caustic = by + 0.6 * bx + shift - 0.29 * rx + 0.1 * ry + 0.25 * rz
+            const band = 0.34 * rx + 0.71 * ry + 0.32 * rz - shift - 0.08
+            const light = 0.46 + 0.37 * ry + 0.19 * rx + 0.22 * rz
+            const teal = sat(0.6 - 0.9 * rx - 0.34 * ry + 0.35 * u + 0.08 * k)
+            const violet = sat(0.54 + rx * 0.24 + 0.54 * ry + u * 0.43 + 0.1 * shift)
+            const fringe = spot(15 * (caustic - 0.24)) * 0.64 + spot(30 * (caustic + 0.15)) * 0.45
+            const body = (0.6 + 0.35 * rz) * cut
+            const inner = sat(0.78 - 0.42 * caustic - 0.49 * abs(ry)) * 0.68 * body
+            const rim = spot(10 * (z - 0.41)),
+              edge = spot(16 * (z - 0.21))
+            const shade = 1 - 0.56 * spot(13 * (band - 0.23)) - 0.48 * rim - 0.32 * spot(17 * (caustic - 0.04))
+            const key = spot(41 * (band + 0.4)) * smooth(0.73 - rx) * 1.12 + spot(94 * (band + 0.18)) * 0.78
+            const soft = spot(6.2 * (band + 0.48)) * 0.35 + spot(8 * (rx - 0.51 + ry * 0.32)) * 0.3
+            const strip = spot(100 * (caustic + 0.045)) * 0.52 + spot(25 * (caustic - 0.32)) * 0.22
+            const white =
+              key + soft + 0.63 * edge + strip + spot(96 * (z - 0.63)) * 0.55 + spot(90 * (band + 0.49)) * 0.31
+            const f = 0.36 + light * 0.36 + 0.6 * fringe
+            const bright = shade * (inner + 0.22 * body)
+            const blue = spot(6 * (caustic + 0.1)) * 0.62
+            const glint =
+              spot(9 * (band - 0.1)) * 0.19 + spot(17 * (band + 0.25)) * 0.4 + spot(45 * (z - 0.46)) * 0.38
+            data[i] =
+              255 *
+              (white +
+                shade * f * (0.04 + 0.42 * violet * (1 - teal)) +
+                0.66 * bright +
+                0.13 * fringe +
+                0.24 * glint)
+            data[i + 1] =
+              255 *
+              (white +
+                shade * f * (0.34 + 0.35 * teal + 0.2 * (1 - violet)) +
+                0.78 * bright +
+                0.15 * fringe -
+                0.02 * blue +
+                0.26 * glint)
+            data[i + 2] =
+              255 *
+              (white + shade * f * (0.81 - 0.18 * teal + 0.21 * violet) + 0.75 * bright + 0.22 * blue + glint)
+            data[i + 3] = 255 * sat(m * N * 0.12)
+          }
+        }
+        lensCtx.putImageData(pixels, 0, 0)
+      }
+      function crystal(c, t, dark, mx, my, pulse) {
+        const x = 250 + mx * 12,
+          y = 114 - 4 * sin(t * 1.28) - pulse * 7 + my * 6
+        const size = 143 + 5 * sin(t * 1.28) + pulse * 10
+        const blue = dark ? '#5587ff' : '#518dff',
+          green = dark ? '#51ffcc' : '#14ccab'
+        glow(c, 242, 217, 77, 10, dark ? '#000000' : '#3b578e', dark ? 0.5 : 0.14)
+        glow(c, 236, 214, 48, 4, green, 0.28)
+        glow(c, 273, 215, 32, 3, blue, 0.34)
+        glow(c, x - 11, y + 10, 165, 106, green, dark ? 0.12 : 0.09)
+        glow(c, x + 40, y + 10, 123, 102, blue, dark ? 0.14 : 0.1)
+        material(t, dark, mx, my, pulse)
+        c.imageSmoothingQuality = 'high'
+        c.drawImage(lens, x - size / 2, y - size / 2, size, size)
+        const rng = seed(2)
+        for (let i = 0; i < 52; i++) {
+          const r = 24 + rng() * 63,
+            angle = rng() * TAU + t * 0.04,
+            s = 0.38 + 0.86 * rng()
+          const xx = x + cos(angle) * (r + 62),
+            yy = y + sin(angle) * r
+          const alpha = 0.35 + 0.28 * sin(t * 1.4 + i)
+          dot(c, xx, yy, s, i % 3 ? blue : green, alpha * (dark ? 1 : 0.7))
+        }
+        for (const [a, b, r] of [
+          [-98, 20, 6.3],
+          [84, -35, 9],
+          [112, 13, 3.4],
+          [-66, -37, 2.7],
+        ]) {
+          const u = 250 + a + 6 * sin(a + t * 0.83) + mx * 20,
+            v = y + b + 6 * cos(a + t * 0.95) + my * 10
+          const g = c.createRadialGradient(u - 0.3 * r, v - 0.43 * r, 0, u, v, r)
+          ;[
+            '#ffffff',
+            dark ? '#9efbec' : '#b2f5f6',
+            a < 0 ? '#16bba6' : '#6d9cfb',
+            '#4857a8',
+            '#d0f8ff',
+          ].forEach((col, i) => g.addColorStop([0, 0.29, 0.62, 0.86, 1][i], col))
+          dot(c, u, v, r, g, 0.96)
+          dot(c, u - r * 0.33, v - r * 0.33, r * 0.21, '#fff')
+        }
+        for (const [a, b, r] of [
+          [48, -13, 8],
+          [-36, 20, 5],
+        ]) {
+          const u = x + a,
+            v = y + b + 3 * sin(a + t),
+            alpha = 0.16 + 0.82 * pow(0.5 + 0.5 * sin(a + t * 1.5), 4)
+          c.globalAlpha = alpha
+          glow(c, u, v, 20, 20, '#ffffff', 0.86)
+          star(c, u, v, r * alpha + 3, '#fff', alpha)
+        }
+      }
+
+      // The horizon and its atmosphere share a radius. A material grain is
+      // sampled once and remains stable while the lights move beneath it.
+      let grain
+      function texture() {
+        if (grain) return grain
+        grain = document.createElement('canvas')
+        grain.width = grain.height = 180
+        const g = grain.getContext('2d'),
+          data = g.createImageData(180, 180),
+          rnd = seed(193)
+        for (let i = 0; i < data.data.length; i += 4) {
+          const value = rnd() * 255
+          data.data[i] = data.data[i + 1] = data.data[i + 2] = value
+          data.data[i + 3] = 255
+        }
+        g.putImageData(data, 0, 0)
+        return grain
+      }
+      function sky(c, t, dark, mx, my, pulse) {
+        const rnd = seed(36)
+        const R = 1180,
+          center = 600 + mx * 18,
+          y0 = 227 + my * 7 + sin(t * 0.48) * 2
+        const light = 600 + sin(t * 0.26) * 57 + mx * 137
+        const surface = (x) => y0 + R - sqrt(R * R - (x - center) * (x - center))
+        const horizon = surface(light)
+        const main = dark ? '#6beaca' : '#ffbf89'
+        const blue = dark ? '#416eeb' : '#6595ff',
+          green = dark ? '#31efc3' : '#66dad9'
+        const area = c.createRadialGradient(center, y0 + R, R - 155, center, y0 + R, R + 205)
+        const stops = dark
+          ? [
+              [-155, '#14171b00'],
+              [-90, '#16192700'],
+              [-42, '#223e5530'],
+              [-14, '#2763965c'],
+              [-5, '#58c5da8a'],
+              [0, '#c3fafff7'],
+              [2, '#7fd3f9ed'],
+              [6, '#438ce8bd'],
+              [19, '#3365d068'],
+              [47, '#454fb03b'],
+              [93, '#394b9c19'],
+              [205, '#292e8100'],
+            ]
+          : [
+              [-155, '#fafbfc00'],
+              [-75, '#fafbfc00'],
+              [-31, '#cedefa2e'],
+              [-8, '#a8ccfc80'],
+              [-2, '#95bffefc'],
+              [0, '#ffffff'],
+              [4, '#e0ecff'],
+              [19, '#a1c4ffcf'],
+              [56, '#879cff73'],
+              [104, '#a9bcff2d'],
+              [205, '#8dbcff00'],
+            ]
+        for (const [d, col] of stops) area.addColorStop((d + 155) / 360, col)
+        c.fillStyle = area
+        c.fillRect(0, 0, 1200, 490)
+        // Silky vertical shafts, bent along the limb of the planet.
+        c.save()
+        c.beginPath()
+        c.moveTo(0, 0)
+        c.lineTo(1200, 0)
+        for (let x = 1200; x >= 0; x -= 3) c.lineTo(x, surface(x))
+        c.closePath()
+        c.clip()
+        glow(c, light - 215, horizon - 17, 233, 132, green, dark ? 0.3 : 0.5)
+        glow(c, light + 196, horizon - 4, 332, 192, dark ? '#7452eb' : '#bd8ef7', dark ? 0.25 : 0.38)
+        if (!dark) {
+          glow(c, light, horizon, 272, 162, '#fff0ef', 0.94)
+          glow(c, light + 60, horizon - 51, 196, 94, '#ffa8b6', 0.48)
+        }
+        glow(c, light, horizon, 217, 114, main, dark ? 0.39 : 0.86)
+        c.globalCompositeOperation = dark ? 'lighter' : 'source-over'
+        for (let i = 0; i < 240; i++) {
+          const x = 280 + rnd() * 640
+          const y = surface(x)
+          const s = sin(x * 0.023 + t * 0.35) + 0.67 * cos(x * 0.061 - t * 0.56)
+          const h = (0.55 + 0.18 * s) * (0.4 + rnd()) * 132
+          const a = (0.7 + 0.3 * cos(t + x)) * rnd() * (1 - abs(x - 600) / 340)
+          const tint = x < 500 ? green : x > 702 ? blue : main
+          const off = ((x - 600) * h) / 580
+          c.beginPath()
+          c.moveTo(x, y + 1)
+          c.lineTo(x + off, y - h)
+          stroke(
+            c,
+            gradient(c, x, y, x + off, y - h, [
+              [0, tint],
+              [1, tint + '00'],
+            ]),
+            1 + rnd() * 7,
+            a * (dark ? 0.08 : 0.13),
+          )
+        }
+        c.globalAlpha = 1
+        c.globalCompositeOperation = 'source-over'
+        glow(c, light, horizon, 172, 114, dark ? '#75ffcc' : '#ffb264', 0.56)
+        glow(c, light, horizon, 100, 62, dark ? '#cbffe6' : '#fff1ce', dark ? 0.48 : 0.62)
+        glow(c, light, horizon, 64, 46, '#ffffff', dark ? 0.46 : 0.68)
+        const sunRadius = 27 + 1.1 * sin(t * 0.82) + pulse * 8
+        dot(c, light, horizon + 4, sunRadius, dark ? '#e1fff7' : '#fffffc')
+        c.restore()
+        // Faint stars set at different depths.
+        for (let i = 0; i < 293; i++) {
+          const rx = rnd() * 2 - 1,
+            ry = rnd(),
+            d = rnd()
+          const x = 600 + rx * 508 + mx * 12 * d,
+            y = surface(x) - 3 - 185 * ry + sin(t * 0.21 + i) * 4
+          const a = (1 - abs(rx)) * (1 - ry * ry) * (0.63 + 0.37 * sin(t * 0.73 + i))
+          const col = dark || ry < 0.54 ? '#fff' : i % 2 ? '#6f98ef' : '#9694f9'
+          if (i % 19 === 0) star(c, x, y, (1 + d) * 3, col, a)
+          else dot(c, x, y, 0.4 + pow(d, 3) * 1.1, col, a)
+        }
+        // Two slow orbital paths, with small glints rather than a static outline.
+        for (let k = 0; k < 2; k++) {
+          const x0 = k ? 788 : 421,
+            y = k ? 129 : 158
+          const q = (x) => y + 0.00037 * (x - x0) * (x - x0) + (k ? -0.13 : 0.14) * (x - x0)
+          const tint = dark ? '#b4e4ff' : '#ffffff'
+          c.beginPath()
+          for (let x = x0 - 204; x <= x0 + 205; x += 3) c.lineTo(x, q(x))
+          stroke(
+            c,
+            gradient(c, x0 - 200, 0, x0 + 200, 0, [
+              [0, tint + '00'],
+              [0.52, tint],
+              [1, tint + '00'],
+            ]),
+            0.75,
+            dark ? 0.18 : 0.62,
+          )
+          const x = x0 + 128 * sin(t * 0.17 + 2.7 * k)
+          const alpha = 0.43 + 0.42 * cos(1.4 * t + k)
+          c.globalAlpha = alpha
+          glow(c, x, q(x), 13, 13, blue, 0.74)
+          dot(c, x, q(x), 2, tint, alpha)
+        }
+        c.globalAlpha = 1
+        const flare = dark ? '#b6fff0' : '#fff3d3'
+        glow(c, light, horizon, 226, 14, flare, 0.66)
+        glow(c, light, horizon + 3, 108, 20, flare, 0.58)
+        glow(c, light, horizon + 1, 356, 2, '#ffffff', 0.9)
+        glow(c, light, horizon, 60 + 68 * pulse, 21, '#ffffff', 0.76)
+        // Avoid hard boundaries at every viewport width.
+        c.globalCompositeOperation = 'source-atop'
+        c.globalAlpha = dark ? 0.031 : 0.043
+        c.fillStyle = c.createPattern(texture(), 'repeat')
+        c.fillRect(0, 0, 1200, 490)
+        c.globalAlpha = 1
+        c.globalCompositeOperation = 'destination-in'
+        c.fillStyle = gradient(c, 68, 0, 1132, 0, [
+          [0, '#0000'],
+          [0.13, '#0002'],
+          [0.24, '#0009'],
+          [0.38, '#000'],
+          [0.62, '#000'],
+          [0.76, '#0009'],
+          [0.87, '#0002'],
+          [1, '#0000'],
+        ])
+        c.fillRect(0, 0, 1200, 490)
+        c.fillStyle = gradient(c, 0, 0, 0, 450, [
+          [0, '#0000'],
+          [0.22, '#000'],
+          [0.69, '#000'],
+          [1, '#0000'],
+        ])
+        c.fillRect(0, 0, 1200, 490)
+        c.globalCompositeOperation = 'source-over'
+      }
+
+      // Twisting fibre-optic ribbons. Each strand is a longitudinal sample
+      // of a rotating strip. Sharper specular ridges travel over the weave.
+      function fiber(c, t, dark, mx, my, pulse) {
+        c.lineJoin = 'miter'
+        const a = t * 0.48,
+          shift = mx * 78 + 31 * sin(a * 0.81),
+          lift = my * 13
+        const rnd = seed(37)
+        const mint = dark ? '#44fac3' : '#00a989',
+          ice = dark ? '#4adaff' : '#009de3'
+        const iris = dark ? '#7271ff' : '#605ce4',
+          pink = dark ? '#d798ff' : '#a16cec'
+        const clear = '#ffffff'
+        glow(c, 344 + shift * 0.5, 121, 245, 107, mint, dark ? 0.145 : 0.125)
+        glow(c, 533 + shift * 0.5, 162, 247, 121, iris, dark ? 0.22 : 0.135)
+        glow(c, 453 + shift * 0.5, 161, 243, 125, ice, dark ? 0.12 : 0.1)
+        // Floating specks in the volume around the main fabric.
+        for (let k = 0; k < 185; k++) {
+          const u = rnd() * 2 - 1,
+            v = rnd() * 2 - 1,
+            f = rnd(),
+            s = cos(k + t * 0.74)
+          const alpha = (1 - u * u) * (1 - v * v) * (0.58 + 0.36 * sin(k + t * 1.2))
+          const x = 450 + u * 362 + sin(t * 0.29 + k) * 8 + shift * 0.16,
+            y = 143 + v * 120 + s * 4
+          if (f < 0.035) star(c, x, y, 3 + 75 * f, dark ? '#a1ffe4' : '#75bcf6', alpha)
+          else dot(c, x, y, 0.35 + 0.93 * f, k % 2 ? ice : mint, alpha * 0.56)
+        }
+        const bands = [
+          [iris, pink, ice, iris, 0.48],
+          [mint, ice, iris, pink, 0.83],
+          [ice, mint, ice, iris, 1],
+        ]
+        const count = 140
+        for (let layer = 0; layer < 3; layer++) {
+          const [left, first, middle, right, strength] = bands[layer]
+          const col = gradient(c, 60 + shift, 0, 820 + shift, 0, [
+            [0, left],
+            [0.14, left],
+            [0.38, first],
+            [0.64, middle],
+            [0.88, right],
+            [1, right],
+          ])
+          const gleam = gradient(c, 175 + shift, 0, 700 + shift, 0, [
+            [0, ice],
+            [0.2, '#eefcff'],
+            [0.35, '#f8ffff'],
+            [0.54, '#99f7ff'],
+            [0.78, '#fff'],
+            [1, '#b7afff'],
+          ])
+          const points = []
+          for (let i = 0; i <= count; i++) {
+            const x = 28 + (i / count) * 844
+            const u = (x - 450 - shift * 0.32) / 127
+            const env = exp(-0.33 * u * u)
+            const swing = sin(0.68 * a + u * 0.81 + layer * 2.44)
+            const y =
+              142 +
+              env *
+                (lift +
+                  (0.2 + pulse) * swing * 8 +
+                  (40 + 5 * cos(a)) * sin(2.19 * u + a * 0.47 + layer * 2.03 - 3.53)) +
+              4 * cos(x * 0.031 - layer + a)
+            const twist = 1.34 * u + 0.37 * a + layer * 1.51 + 0.3 * swing
+            const width = (42 + 10 * sin(1.74 * u - a * 0.53 + layer) + pulse * 5) * env + 1
+            const dy = cos(twist) * width
+            const bend = sin(twist) * width * 0.54
+            points.push({ x, y, dy, bend, env })
+          }
+          function trace(i, q, displace) {
+            const p = points[i]
+            return p.y + q * p.dy + (q * q - 0.5) * p.bend + displace * p.env
+          }
+          function strand(q, d = 0, start = 0, end = count) {
+            c.beginPath()
+            for (let i = start; i <= end; i++) c.lineTo(points[i].x, trace(i, q, d))
+          }
+          // Underpainting, back-lit core and two specular edges.
+          const n = layer === 0 ? 25 : 48
+          c.globalCompositeOperation = 'source-over'
+          for (let k = 0; k <= n; k++) {
+            const q = (2 * k) / n - 1
+            const raised = cos(5 * q + layer + a * 0.25),
+              line = pow(0.5 + 0.5 * raised, 4)
+            const fade = pow(abs(q), 4)
+            const dispersion = pow(rnd(), 6) * 8 * (k % 2 ? 1 : -1)
+            strand(q)
+            stroke(c, col, 2.5, (0.145 + 0.31 * line + 0.21 * fade) * strength * (dark ? 0.63 : 1))
+            if (k % 2 === 0) {
+              strand(q, dispersion)
+              stroke(
+                c,
+                k % 4 === 0 ? gleam : col,
+                0.46 + rnd() * 0.46,
+                (0.12 + rnd() * 0.32) * strength * (dark ? 0.56 : 1),
+              )
+            }
+          }
+          for (const q of [-1, 1]) {
+            strand(q)
+            stroke(c, col, 9, (dark ? 0.036 : 0.052) * strength)
+            stroke(c, col, 3, (dark ? 0.19 : 0.29) * strength)
+            stroke(c, col, 1.45, 0.82 * strength)
+            stroke(c, gleam, 0.68, 0.94 * strength)
+          }
+          for (let k = 0; k < 6; k++) {
+            const q = (1.03 + rnd() * 0.24) * (k % 2 ? 1 : -1)
+            strand(q, rnd() * 7 - 3)
+            stroke(c, col, 0.54, (0.17 + 0.3 * rnd()) * strength)
+          }
+          // A soft, moving specular streak on each face.
+          c.globalCompositeOperation = 'source-over'
+          for (let k = 0; k < 3; k++) {
+            const q = k === 0 ? -0.99 : k === 1 ? 0.98 : 0.14 + 0.36 * sin(a + layer)
+            const f = (t * 0.108 + 0.22 * layer + 0.37 * k + 0.27) % 1
+            const mid = f * count,
+              x = 28 + f * 844,
+              alpha = pow(sin(PI * f), 2)
+            const i = floor(mid)
+            const y = mix(trace(i, q, 0), trace(i + 1, q, 0), mid - i)
+            const g = gradient(c, x - 140, 0, x + 66, 0, [
+              [0, '#ffffff00'],
+              [0.55, '#ffffff4d'],
+              [0.68, '#ffffff'],
+              [1, '#ffffff00'],
+            ])
+            strand(q, 0, max(0, i - 35), min(count, i + 17))
+            stroke(c, g, 4, 0.37 * alpha)
+            stroke(c, g, 1.25, 0.97 * alpha)
+            c.globalAlpha = alpha
+            glow(c, x, y, 21, 15, clear, 0.66)
+            dot(c, x, y, 1.48, clear, alpha)
+          }
+        }
+        c.globalAlpha = 1
+        c.globalCompositeOperation = 'destination-in'
+        c.fillStyle = gradient(c, 35, 0, 865, 0, [
+          [0, '#0000'],
+          [0.08, '#0001'],
+          [0.19, '#0007'],
+          [0.36, '#000'],
+          [0.64, '#000'],
+          [0.81, '#0007'],
+          [0.92, '#0001'],
+          [1, '#0000'],
+        ])
+        c.fillRect(0, 0, 900, 286)
+        c.fillStyle = gradient(c, 0, 0, 0, 286, [
+          [0, '#0000'],
+          [0.09, '#000'],
+          [0.91, '#000'],
+          [1, '#0000'],
+        ])
+        c.fillRect(0, 0, 900, 286)
+        c.globalCompositeOperation = 'source-over'
+      }
+
+      // 06 · Current homepage for comparison.
+      function original(ctx, t, dark) {
+        const light = !dark,
+          w = 820,
+          h = 180
+        const rgb = light ? '10,157,158' : '105,241,184'
+        const sky = light ? '63,129,197' : '98,200,224'
+        const ink = (c, a) => `rgba(${c},${a})`
+        t *= 0.52
+        ctx.save()
+        ctx.scale(w / 740, h / 166)
+        const glow = ctx.createRadialGradient(370, 86, 1, 370, 86, 205)
+        glow.addColorStop(0, ink(rgb, light ? 0.065 : 0.09))
+        glow.addColorStop(1, ink(rgb, 0))
+        ctx.save()
+        ctx.translate(0, 46)
+        ctx.scale(1, 0.45)
+        ctx.fillStyle = glow
+        ctx.fillRect(0, -100, 740, 390)
+        ctx.restore()
+        const fade = ctx.createLinearGradient(42, 0, 698, 0)
+        ;[0, 0.15, 0.37, 0.58, 0.81, 1].forEach((p, i) =>
+          fade.addColorStop(p, ink(i < 2 || i === 4 ? sky : rgb, [0, 0.34, 0.96, 1, 0.4, 0][i])),
+        )
+        ctx.strokeStyle = fade
+        const point = (x, j, b) => {
+          const u = (x - 370) / 100
+          const m = Math.exp(-u * u * 0.44)
+          const a = 1.7 * u + (b ? 1.5 : -0.8) + j * 2.2 + 0.24 * Math.sin(t * 0.82 + u * 1.7)
+          return (
+            87 +
+            Math.sin(a) * m * (b ? 22 : 36) +
+            Math.cos(u * 2.8 - j * 1.2 + t * 0.32) * m * 7 +
+            (j - 0.5) * 21 * (0.5 + m) +
+            Math.sin(u * 3 + j + t * 0.55) * 5
+          )
+        }
+        for (let b = 0; b < 2; b++) {
+          for (let i = 0; i <= 20; i++) {
+            const j = i / 20
+            ctx.beginPath()
+            for (let x = 42; x <= 698; x += 2) ctx.lineTo(x, point(x, j, b))
+            ctx.lineWidth = i === 20 || !i ? 1.18 : 0.73
+            ctx.globalAlpha = (i === 20 || !i ? 0.75 : 0.13 + 0.24 * j) * (b ? 0.6 : 1)
+            ctx.stroke()
+          }
+        }
+        ctx.globalAlpha = 1
+        for (let k = 0; k < 245; k++) {
+          const x = 65 + ((k * 97.311) % 604),
+            y = 81 + Math.cos(k * 54.2) * ((k * 32.8) % 74)
+          const alpha = (1 - Math.abs(x - 370) / 310) * (1 - Math.abs(y - 82) / 80)
+          ctx.fillStyle = ink(k % 4 ? rgb : sky, alpha * (0.28 + 0.25 * Math.sin(t + k)))
+          ctx.fillRect(x, y, 1.3, 1.3)
+        }
+        for (const [x, j, b, r] of [
+          [215, 0.8, 0, 2.1],
+          [385, 0.05, 1, 2.3],
+          [512, 1, 0, 1.8],
+          [289, 0, 0, 1.5],
+        ]) {
+          const u = x + 10 * Math.sin(t * 0.58 + x),
+            v = point(u, j, b)
+          ctx.fillStyle = ink(rgb, 0.85)
+          ctx.beginPath()
+          ctx.arc(u, v, r, 0, Math.PI * 2)
+          ctx.fill()
+          ctx.strokeStyle = ink(rgb, 0.22)
+          ctx.lineWidth = 1
+          ctx.beginPath()
+          ctx.arc(u, v, r + 3, 0, Math.PI * 2)
+          ctx.stroke()
+        }
+        ctx.restore()
+      }
+      const controls = {
+        play: '<svg aria-hidden="true" class="icon" width="17" height="17" viewBox="0 0 24 24"><path d="M6 4 20 12 6 20Z" fill="currentColor"/></svg>',
+        pause:
+          '<svg aria-hidden="true" class="icon" width="17" height="17" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3.3"/></svg>',
+        moon: '<svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24"><path d="M20.9 14.6A9.3 9.3 0 0 1 9.5 3.2 9.2 9.2 0 1 0 20.9 14.6Z"/><path class="lit twinkle" d="M16 1.9Q16.6 7 21.9 7.8Q16.6 8.6 16 13.7Q15.1 8.5 10.1 7.8Q15.1 7 16 1.9Z"/></svg>',
+        sun: '<svg aria-hidden="true" class="icon" width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.35"/><path d="M12 1.5V4m0 16v2.5m7.5-18-1.8 1.8M6.3 17.7l-1.8 1.8M1.5 12H4m16 0h2.5m-18-7.5 1.8 1.8m11.4 11.4 1.8 1.8"/></svg>',
+      }
+
+      const modes = [
+        ['glass', 500, 250, crystal],
+        ['sky', 1200, 490, sky],
+        ['fiber', 900, 286, fiber],
+        ['original', 820, 180, original],
+      ]
+      const tabs = [...document.querySelectorAll('.switcher nav button')]
+      const input = $('#prompt'),
+        send = $('#send')
+      const motion = matchMedia('(prefers-reduced-motion: reduce)')
+      const hash = location.hash.slice(1).split('-')
+      let dark = hash.includes('dark'),
+        playing = !motion.matches && !hash.includes('still')
+      let index = 0,
+        time = 0.76,
+        frame = 0,
+        previous = 0,
+        dx = 0,
+        dy = 0,
+        mx = 0,
+        my = 0,
+        pulse = 0,
+        energy = 0,
+        task = -1
+      const views = modes.map(([id, w, h, draw]) => {
+        const canvas = $('#' + id)
+        return { canvas, ctx: canvas.getContext('2d', { willReadFrequently: true }), draw, w, h }
+      })
+      function paint() {
+        const { canvas, ctx, w, h, draw } = views[index]
+        const rect = canvas.getBoundingClientRect()
+        const factor = index === 1 ? 1 : index === 2 ? 1.3 : min(2.2, max(1.5, devicePixelRatio))
+        const ww = Math.round(rect.width * factor),
+          hh = Math.round(rect.height * factor)
+        if (!ww || !hh) return
+        if (canvas.width !== ww || canvas.height !== hh) {
+          canvas.width = ww
+          canvas.height = hh
+        }
+        ctx.setTransform(ww / w, 0, 0, hh / h, 0, 0)
+        ctx.clearRect(0, 0, w, h)
+        ctx.save()
+        ctx.lineCap = 'round'
+        ctx.lineJoin = 'round'
+        draw(ctx, time, dark, mx, my, pulse)
+        ctx.restore()
+      }
+      function loop(ms) {
+        if (!playing || document.hidden) return
+        frame = requestAnimationFrame(loop)
+        if (previous && ms - previous < 1000 / (index === 0 ? 60 : 30) - 1) return
+        const dt = previous ? min(0.08, (ms - previous) / 1000) : 0
+        previous = ms
+        time += dt
+        const follow = 1 - exp(-dt * 4.7)
+        mx = mix(mx, task >= 0 ? (task - 1.5) * 0.46 : dx, follow)
+        my = mix(my, task >= 0 ? -0.28 : dy, follow)
+        pulse = mix(pulse, energy, 1 - exp(-dt * 14))
+        energy *= exp(-dt * 3.5)
+        paint()
+      }
+      function setIcon(el, name, label) {
+        el.innerHTML = controls[name]
+        el.setAttribute('aria-label', label)
+        el.title = label
+      }
+      function update() {
+        cancelAnimationFrame(frame)
+        previous = 0
+        document.documentElement.toggleAttribute('data-dark', dark)
+        document.body.dataset.mode = index
+        for (const id of ['#tone', '#theme'])
+          setIcon($(id), dark ? 'sun' : 'moon', dark ? '浅色模式' : '深色模式')
+        setIcon($('#pause'), playing ? 'pause' : 'play', playing ? '暂停动效' : '播放动效')
+        views.forEach(({ canvas }, i) => {
+          tabs[i].setAttribute('aria-pressed', index === i)
+          canvas.hidden = index !== i
+        })
+        document.title = 'aye-aye · ' + tabs[index].lastChild.textContent
+        history.replaceState(null, '', '#' + (index + 1) + (dark ? '-dark' : '') + (playing ? '' : '-still'))
+        if (!document.hidden) {
+          paint()
+          if (playing) frame = requestAnimationFrame(loop)
+        }
+      }
+      function show(i) {
+        index = i
+        time = 0.76
+        pulse = energy = 0
+        task = -1
+        mx = my = dx = dy = 0
+        update()
+      }
+      const resize = new ResizeObserver(paint)
+      views.forEach(({ canvas }) => resize.observe(canvas))
+      tabs.forEach((tab, i) => (tab.onclick = () => show(i)))
+      $('#theme').onclick = $('#tone').onclick = () => {
+        dark = !dark
+        update()
+      }
+      $('#pause').onclick = () => {
+        playing = !playing
+        update()
+      }
+      $('#fold').onclick = () => {
+        const slim = document.body.classList.toggle('slim')
+        $('#fold').setAttribute('aria-label', slim ? '展开侧栏' : '收起侧栏')
+      }
+      $('.hero').onpointermove = (e) => {
+        const r = e.currentTarget.getBoundingClientRect()
+        dx = sat((e.clientX - r.x) / r.width) * 2 - 1
+        dy = sat((e.clientY - r.y) / r.height) * 2 - 1
+      }
+      $('.hero').onpointerleave = () => {
+        dx = dy = 0
+      }
+      $('.hero').onpointerdown = () => {
+        if (playing) energy = 1.35
+      }
+      const hour = new Date().getHours()
+      $('h1').textContent =
+        (hour < 6 || hour >= 18 ? '晚上好' : hour < 11 ? '早上好' : hour < 14 ? '中午好' : '下午好') +
+        '，从哪里开始？'
+      let toast
+      function say(text) {
+        const msg = $('#msg')
+        msg.innerHTML = '<span></span>'
+        msg.firstChild.textContent = text
+        clearTimeout(toast)
+        toast = setTimeout(() => msg.replaceChildren(), 2800)
+      }
+      $('#keys').onclick = () => say('1 – 4 切换方案　 T 切换主题　 空格播放或暂停')
+      const prompts = [
+        '巡检这台主机，汇总 CPU、内存和磁盘占用，以及主要服务状态。',
+        '查看最近的报错日志，按服务归类并分析可能的原因。',
+        '找出磁盘占用最高的目录，给出清理建议。',
+        '部署当前项目，先列出操作步骤。',
+      ]
+      const placeholder = input.placeholder,
+        cmd = $('#cmd')
+      let active = 0
+      function mark(i) {
+        task = i
+        input.placeholder = i < 0 ? placeholder : prompts[i]
+      }
+      function fill(text) {
+        input.value = text
+        mark(-1)
+        input.focus()
+        input.oninput()
+        if (playing) energy = 1.25
+      }
+      function selectCmd(i) {
+        active = i
+        Array.from(cmd.children).forEach((b, k) => b.classList.toggle('active', k === i))
+        mark(i)
+      }
+      document.querySelectorAll('.starters button').forEach((b, i) => {
+        const item = b.cloneNode(true)
+        cmd.append(item)
+        item.onclick = b.onclick = () => fill(prompts[i])
+        item.onpointerenter = () => selectCmd(i)
+        b.onpointerenter = b.onfocus = () => mark(i)
+        b.onpointerleave = b.onblur = () => mark(-1)
+      })
+      $('.resume').onclick = () => fill('继续排查 Nginx 访问异常，先回顾上次的结果。')
+      input.oninput = () => {
+        if (playing) energy = min(1.3, energy + 0.44)
+        cmd.hidden = input.value !== '/'
+        if (!cmd.hidden) selectCmd(0)
+        else mark(-1)
+        send.disabled = !input.value.trim() || !cmd.hidden
+      }
+      send.onclick = () => {
+        if (playing) energy = 1.72
+        say('动效预览 · 未发送消息或执行任务')
+      }
+      document.addEventListener('pointerdown', (event) => {
+        if (!cmd.contains(event.target) && event.target !== input) {
+          cmd.hidden = true
+          mark(-1)
+        }
+      })
+      document.addEventListener('keydown', (e) => {
+        if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return
+        if (e.target === input) {
+          if (e.key === 'Escape') {
+            if (!cmd.hidden) {
+              cmd.hidden = true
+              mark(-1)
+            } else input.blur()
+          }
+          if (!cmd.hidden && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+            e.preventDefault()
+            selectCmd((active + (e.key === 'ArrowDown' ? 1 : 3)) % 4)
+          }
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault()
+            if (!cmd.hidden) fill(prompts[active])
+            else send.click()
+          }
+          return
+        }
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          e.preventDefault()
+          show((index + (e.key === 'ArrowRight' ? 1 : 3)) % 4)
+        }
+        if (e.key.toLowerCase() === 't') $('#theme').click()
+        if (e.code === 'Space' && e.target.tagName !== 'BUTTON') {
+          e.preventDefault()
+          $('#pause').click()
+        }
+        if (/^[1-4]$/.test(e.key)) show(Number(e.key) - 1)
+      })
+      document.addEventListener('visibilitychange', update)
+      motion.addEventListener('change', () => {
+        playing = !motion.matches
+        update()
+      })
+      show(/^[1-4]$/.test(hash[0]) ? Number(hash[0]) - 1 : 0)
+    </script>
+  </body>
+</html>

@@ -3,6 +3,8 @@ package com.aye.server.deploy;
 import com.aye.server.storage.Database;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import java.nio.file.Path;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -11,10 +13,11 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class DeployRunStoreTest {
 
+    @TempDir Path tmp;
     private final List<Database> dbs = new ArrayList<>();
 
     private DeployRunStore store() {
-        Database db = new Database("target/deploy-store-test-" + dbs.size());
+        Database db = new Database(tmp.resolve("db-" + dbs.size()).toString());
         dbs.add(db);
         return new DeployRunStore(db);
     }
@@ -90,5 +93,28 @@ class DeployRunStoreTest {
         assertEquals(10, store.latestBySession("sess-x").hostId());
         assertEquals(20, store.latestBySession("sess-y").hostId());
         assertNull(store.latestBySession("sess-z"));
+    }
+
+    @Test
+    void historyKeepsUploadAndVerificationTogetherAcrossRedeploys() {
+        DeployRunStore store = store();
+        long first = store.recordStage(7, "same", DeployStage.UPLOAD, StageState.of("running", "")).id();
+        store.setHostId(first, 8);
+        store.setArtifact(first, "dist.zip", 150);
+        store.recordStage(7, "same", DeployStage.UPLOAD, StageState.of("done", ""));
+        store.recordStage(7, "same", DeployStage.VERIFY, StageState.of("done", "OK"));
+        assertEquals(1, store.history().size());
+        long second = store.recordStage(7, "same", DeployStage.SELECT, StageState.of("running", "")).id();
+        var history = store.history();
+        assertEquals(2, history.size());
+        assertEquals(second, history.get(0).run().id());
+        assertNull(history.get(0).run().artifact());
+        var previous = history.get(1);
+        assertEquals(first, previous.run().id());
+        assertEquals("done", previous.run().stages().get("verify").status());
+        assertEquals(8, previous.run().hostId());
+        assertEquals(150, previous.run().artifact().size());
+        assertFalse(previous.hasSession());
+        assertTrue(previous.updatedAt() >= previous.createdAt());
     }
 }

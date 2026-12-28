@@ -1,5 +1,6 @@
+import { AyeIcon } from '@/components/AyeIcon'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { Check, ChevronDown, ShieldCheck, ShieldQuestion, ShieldAlert } from 'lucide-react'
+import { Check, ChevronDown, ShieldQuestion, ShieldAlert } from 'lucide-react'
 import type { ExecutionMode } from '@/api/agentApi'
 
 /**
@@ -17,7 +18,7 @@ interface ModeMeta {
 }
 
 const PERMISSION_MODES: ModeMeta[] = [
-  { value: 'readonly', label: '只读', desc: '禁止写操作，仅允许读取/查询类工具', glyph: <ShieldCheck size={15} /> },
+  { value: 'readonly', label: '只读', desc: '禁止写操作，仅允许读取/查询类工具', glyph: <AyeIcon name="shield" size={16} /> },
   { value: 'write_confirm', label: '写操作确认', desc: '写操作需确认，读取自动执行（默认）', glyph: <ShieldQuestion size={15} /> },
   { value: 'all_confirm', label: '全部确认', desc: '所有工具调用都需手动确认', glyph: <ShieldAlert size={15} /> },
 ]
@@ -90,6 +91,7 @@ export default function PermissionModeSelect({ value, onChange, disabled, disabl
         type="button"
         ref={triggerRef}
         className="pm-trigger"
+        aria-label={'执行模式，' + current.label}
         disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={open}

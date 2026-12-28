@@ -130,6 +130,9 @@ public final class DeployUploadTool implements Tool {
         // 同步部署账本：补填目标主机、登记产物（本地路径+大小）与远程目录
         DeployRunStore.DeployRun run = runs.latestBySession(ctx.sessionId());
         if (run != null) {
+            if (run.hostId() != 0L && run.hostId() != hostId) {
+                run = runs.createOrGet(run.workspaceId(), ctx.sessionId(), hostId);
+            }
             if (run.hostId() == 0L) runs.setHostId(run.id(), hostId);
             runs.setArtifact(run.id(), local.toString(), monitor.expected());
             runs.setRemoteAppDir(run.id(), remoteDir);

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { message as antdMessage } from 'antd'
-import { Folder, FolderOpen, Rocket, Server, X } from 'lucide-react'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { App, type MenuProps } from 'antd'
+import { useWorkspaceTools } from '@/components/layout/WorkspaceBar'
+import { AyeIcon } from '@/components/AyeIcon'
+import { ChevronDown, Rocket, X } from 'lucide-react'
 import type { CharacterState } from '@/components/ai-character/characterState'
 import { getCharacterState } from '@/components/ai-character/characterState'
 import ModelSelect, { type ModelSelection, type ModelSelectGroup } from '@/components/chat/ModelSelect'
@@ -31,11 +33,11 @@ import {
 import type { LiveTurnView } from '@/lib/liveTurnProjector'
 import { getStoredModelSelection, setStoredModelSelection } from '@/lib/modelSelection'
 import { getLastSessionId, setLastSessionId } from '@/lib/prefs'
-import { openHostConnections } from '@/lib/hostConnections'
+import { hostStatusLabels, openHostConnections } from '@/lib/hostConnections'
 import { buildTurns, findRow, ledgerOf, type HostResolver } from '@/lib/turnModel'
 import WorkspacePicker from '@/components/deploy/WorkspacePicker'
+import { NewDeployment } from './deployments/SiteDialogs'
 import { DeployDock, standingDeployFromMessages, deployIsFinished } from '@/components/deploy/DeployDock'
-import { DeployRocketIcon } from '@/components/deploy/DeployRocketIcon'
 import { TodoDock, standingTodoFromMessages } from '@/components/chat/TodoDock'
 import { getBoundWorkspace, type Workspace } from '@/api/deployApi'
 
@@ -79,6 +81,7 @@ const STATE_WORDS: Record<CharacterState, string> = {
 }
 
 const nextId = (prefix: string): string => `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+const deploymentPrompt = '请部署当前项目，先检查环境和构建方式，上传前让我确认部署计划。'
 
 /** 乐观用户行：__optSid 为发送时所属会话（新会话首条消息在 startTurn 返回前为 null）。 */
 type OptimisticMessage = ChatMessage & { __optSid: string | null }
@@ -252,6 +255,7 @@ function endNoteMessage(view: LiveTurnView): ChatMessage | null {
 }
 
 export default function ConversationPage() {
+  const { message: antdMessage } = App.useApp()
   const navigate = useNavigate()
   const { sessionId } = useParams<{ sessionId?: string }>()
   /**
@@ -259,11 +263,23 @@ export default function ConversationPage() {
    * 因此新会话按钮带该参数；进入空白态后立即用 replace 抹掉（不污染后退栈）。
    */
   const [searchParams, setSearchParams] = useSearchParams()
+  const location = useLocation()
+  const { open: openWorkspaceTool, dialog: workspaceToolDialog } = useWorkspaceTools(true)
 
   const [draft, setDraft] = useState('')
+  const [diagnosisOrigin, setDiagnosisOrigin] = useState('')
+  const [preview, setPreview] = useState('')
   const composerRef = useRef<InputBarHandle>(null)
+  const suggestedDraft = useRef('')
+  const editDraft = useCallback((value: string) => {
+    suggestedDraft.current = ''
+    setDraft(value)
+  }, [])
   const draftTask = useCallback((prompt: string) => {
-    setDraft(value => value.trim() ? `${value.trimEnd()}\n${prompt}` : prompt)
+    // 尚未编辑的快捷任务可以直接切换，用户写过的内容则保留。
+    const previous = suggestedDraft.current
+    suggestedDraft.current = prompt
+    setDraft(value => value.trim() && value !== previous ? `${value.trimEnd()}\n${prompt}` : prompt)
     composerRef.current?.focusComposer()
   }, [])
   /** 历史基线消息（GET messages，仅挂载/sessionId 变化时拉取；turn 结束后不重拉）。 */
@@ -297,6 +313,7 @@ export default function ConversationPage() {
   /** 当前选中的项目（工作区）：一键部署流程的前提。 */
   const [workspace, setWorkspace] = useState<Workspace | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [newDeployment, setNewDeployment] = useState(false)
 
   /**
    * 部署模式（显式开启：火箭钮 / 输入 /部署 / 一键部署建议条）。
@@ -306,16 +323,26 @@ export default function ConversationPage() {
   const [deployMode, setDeployMode] = useState(false)
   /** B 方案：显式选中项目后出现一次的「一键部署」建议条；用掉/关掉后不再出现。 */
   const [deployHint, setDeployHint] = useState(false)
+  /** startTurn 回填新会话 ID 时保留当前项目、部署模式与消息。 */
+  const selfNavigatedRef = useRef(false)
 
   // 切会话复位部署态（绑定项目由下方 effect 从后端回填，回填不弹建议条）。
   useEffect(() => {
+    if (selfNavigatedRef.current) return
     setDeployMode(false)
     setDeployHint(false)
+    suggestedDraft.current = ''
+    setDiagnosisOrigin('')
+    setPreview('')
+    setDraft('')
+    composerRef.current?.reset()
+    setPickerOpen(false)
   }, [sessionId])
 
   // 工作区绑定：切换会话先清空旧选择（避免新会话瞬间显示上个会话的项目），
   // 再从后端回填该会话持久化的绑定（刷新/重启后仍在）。
   useEffect(() => {
+    if (selfNavigatedRef.current) return
     if (!sessionId) {
       setWorkspace(null)
       return
@@ -368,7 +395,17 @@ export default function ConversationPage() {
 
   /** 当前选中的服务器：每轮请求带它的 id，AI 据此通过 SFTP/SSH 工具操作远程。 */
   const currentHost = useHostStore(selectCurrentHost)
+  const hostStatus = useHostStore(s => currentHost?.id ? s.serverStates[currentHost.id]?.status ?? 'disconnected' : null)
   const hosts = useHostStore((s) => s.hosts)
+  const hostsLoaded = useHostStore(s => s.loaded)
+  const targetHostId = location.state?.targetHostId
+  // 站点和主机详情携带实际目标。只在导航时选择，允许用户随后手动切换。
+  useLayoutEffect(() => {
+    if (!sessionId || typeof targetHostId !== 'number' || !hostsLoaded) return
+    const store = useHostStore.getState()
+    const target = targetHostId || useSessionsStore.getState().sessions.find(s => s.id === sessionId)?.hostId
+    store.selectHost(target && store.hosts.some(h => h.id === target) ? target : null)
+  }, [sessionId, targetHostId, hostsLoaded, location.key])
 
   // 厂商目录数据 + 加载态
   const [providers, setProviders] = useState<ProviderProfile[]>([])
@@ -398,8 +435,6 @@ export default function ConversationPage() {
   }, [])
   /** 项目入口按钮，WorkspacePicker 弹层锚定它向上展开。 */
   const wsTriggerRef = useRef<HTMLButtonElement | null>(null)
-  /** 标记本次 URL 变更是由 startTurn 返回后回填 sessionId 触发的，跳过一次基线加载（避免空态闪烁）。 */
-  const selfNavigatedRef = useRef(false)
   /**
    * 用户显式点了「新会话」：停留在空白态。参数 ?new=1 抹除后本 effect 会再跑一次，
    * 用该标记拦住「恢复上次会话」分支；进入具体会话（sessionId 出现）后复位。
@@ -409,6 +444,11 @@ export default function ConversationPage() {
   // 挂载时拉取已配置厂商（Settings → Models 页写入的真数据）。
   useEffect(() => {
     let cancelled = false
+    const syncProviders = (event: Event) => {
+      defaultAdjustedRef.current = false
+      setProviders((event as CustomEvent<ProviderProfile[]>).detail)
+    }
+    window.addEventListener('aye:providers', syncProviders)
     ;(async (): Promise<void> => {
       setProvidersLoading(true)
       try {
@@ -427,7 +467,10 @@ export default function ConversationPage() {
         if (!cancelled) setProvidersLoading(false)
       }
     })()
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+      window.removeEventListener('aye:providers', syncProviders)
+    }
   }, [])
 
   // 目录：providers → groups（跟随 providers loading 完成后稳定）。
@@ -464,7 +507,7 @@ export default function ConversationPage() {
     setCurrent(fallbackSelection)
     setStoredModelSelection(fallbackSelection)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [providersLoading])
+  }, [providersLoading, groups])
 
   // 新消息 / 生成中自动滚到底部（依赖拼接后的展示列表）。
   const displayMessages = useMemo<ChatMessage[]>(() => {
@@ -493,11 +536,18 @@ export default function ConversationPage() {
 
   /** 右栏：页签 + Inspect 选中的那一行。 */
   const [rightTab, setRightTab] = useState<RightTab>('ledger')
+  const [panelOpen, setPanelOpen] = useState(false)
+  useEffect(() => {
+    setPanelOpen(false)
+    setInspectedKey(null)
+    setRightTab('ledger')
+  }, [sessionId])
   const [inspectedKey, setInspectedKey] = useState<string | null>(null)
   const inspectedRow = useMemo(() => findRow(turns, inspectedKey), [turns, inspectedKey])
   const handleInspect = useCallback((key: string): void => {
     setInspectedKey(key)
     setRightTab('detail')
+    setPanelOpen(true)
   }, [])
 
   /**
@@ -519,9 +569,10 @@ export default function ConversationPage() {
   )
 
   // verify 完成 → 自动退出部署模式（失败不退出，留在模式内修复重试）。
+  const finished = deployIsFinished(standingDeploy)
   useEffect(() => {
-    if (deployMode && deployIsFinished(standingDeploy)) setDeployMode(false)
-  }, [deployMode, standingDeploy])
+    if (finished) setDeployMode(false)
+  }, [finished])
 
   // 新内容到达：仅在贴底时跟随滚动（用户上翻阅读时保持原位；合流后最多每帧一次）。
   useEffect(() => {
@@ -677,25 +728,43 @@ export default function ConversationPage() {
    *  - 带 ?new=1（点了「新会话」）→ 停留空白态，replace 抹掉参数；
    *  - 否则恢复上次打开的会话（localStorage 记录，且必须仍存在于历史列表）；
    *  - 没有上次会话 / 历史已删除 → 停留空白态。
-   * 这样刷新 / 点侧栏「对话」标签 / 重开浏览器都能回到原会话继续聊。
+   * 刷新和重开应用可以继续上次会话。侧栏「AI 对话」显式打开起始页。
    */
   useEffect(() => {
     if (sessionId) {
       // 已进入具体会话（含新会话发出首条消息后回填 ID）：解除「显式新开」锁定。
+      setLastSessionId(sessionId)
       freshSessionRef.current = false
       return
     }
-    if (sessionsLoading) return
     if (searchParams.get('new') === '1') {
+      setNewDeployment(false)
       setMessages([])
+      composerRef.current?.reset()
+      const project = location.state?.deployWorkspace as Workspace | undefined
+      setWorkspace(project ?? null)
+      setDeployHint(false)
+      setDeployMode(!!project)
+      const directory = location.state?.deployDirectory
+      const destination = typeof directory === 'string' && directory
+        ? ' 上次部署目录是 ' + JSON.stringify(directory) + '，请先核对目标目录和受影响的服务。' : ''
+      const diagnosis = location.state?.diagnosis
+      const troubleshooting = !project && typeof diagnosis?.draft === 'string'
+        && typeof diagnosis.origin === 'string' && diagnosis.origin.startsWith('/deployments/')
+      if (troubleshooting) {
+        const store = useHostStore.getState()
+        store.selectHost(store.hosts.some(h => h.id === diagnosis.hostId) ? diagnosis.hostId : null)
+      }
+      setDiagnosisOrigin(troubleshooting ? diagnosis.origin : '')
+      setDraft(project ? deploymentPrompt + destination : troubleshooting ? diagnosis.draft : '')
       freshSessionRef.current = true
       const next = new URLSearchParams(searchParams)
       next.delete('new')
-      setSearchParams(next, { replace: true })
+      setSearchParams(next, { replace: true, state: null })
       return
     }
     // 本次空白态是用户显式新开的（参数刚被抹除，effect 重跑会走到这里）：保持空白。
-    if (freshSessionRef.current) return
+    if (sessionsLoading || freshSessionRef.current) return
     const lastId = getLastSessionId()
     if (lastId && sessions.some((s) => s.id === lastId)) {
       navigate(`/chat/${lastId}`, { replace: true })
@@ -722,23 +791,15 @@ export default function ConversationPage() {
   const send = (
     payload: ComposerSubmitPayload,
     opts?: { deploy?: boolean },
-  ): void => {
+  ): void | false => {
     const rawText = payload.text.trim()
 
-    if (running || startingTurn || modeLoading) return
+    if (running || startingTurn || modeLoading) return false
 
     // 特殊操作：/部署（/deploy）斜杠命令只切换部署模式，不产生对话消息。
     // InputBar 在 onSubmit 后会自行清空输入框。
     if (rawText === '/部署' || rawText === '/deploy') {
-      if (deployMode) {
-        setDeployMode(false)
-      } else if (!workspace) {
-        antdMessage.warning('请先选择项目，再进入部署模式')
-        setPickerOpen(true)
-      } else {
-        setDeployHint(false)
-        setDeployMode(true)
-      }
+      chooseDeployment()
       return
     }
 
@@ -749,6 +810,15 @@ export default function ConversationPage() {
     const hasAnything = finalText.length > 0 || payload.attachments.length > 0
     if (!hasAnything) return
 
+    if (providersLoading) {
+      void antdMessage.info('正在读取模型配置，请稍后发送')
+      return false
+    }
+    if (groups.length === 0) {
+      void antdMessage.info('请先添加模型，再返回对话发送。草稿已保留。')
+      navigate('/settings/models', { state: { background: location } })
+      return false
+    }
     const modelRef = `${current.provider}::${current.model}`
     const preSid = sessionId ?? null
     const userMsg: OptimisticMessage = {
@@ -779,7 +849,6 @@ export default function ConversationPage() {
         if (!sessionId) {
           setOptimistic(prev => prev.map(o => o.id === userMsg.id ? { ...o, __optSid: res.sessionId } : o))
           selfNavigatedRef.current = true
-          setLastSessionId(res.sessionId)
           navigate(`/chat/${res.sessionId}`, { replace: true })
           void loadSessions(true)
         }
@@ -787,6 +856,7 @@ export default function ConversationPage() {
         // 启动失败：回滚乐观行，展示后端错误（409 会话忙/422 模型未配置/503 执行池满等）。
         antdMessage.error(e?.message ? String(e.message) : '启动失败，请重试')
         setFailedStart({ sessionId, at: Date.now() })
+        if (activeSessionRef.current === preSid) setDraft(previous => previous || rawText)
         setOptimistic(prev => prev.filter(o => o.id !== userMsg.id))
       } finally {
         setStartingTurn(false)
@@ -800,11 +870,11 @@ export default function ConversationPage() {
    * 保持永久稳定——否则这些内联闭包会击穿所有历史消息的 memo，流式期间每个
    * token 都把整页 Markdown 重新解析一遍（页面卡死的主因之一）。
    */
+  const activeSessionRef = useRef<string | null>(null)
+  activeSessionRef.current = sessionId ?? null
   const sendRef = useRef(send)
   sendRef.current = send
-  const handleSubmit = useCallback((payload: ComposerSubmitPayload): void => {
-    sendRef.current(payload)
-  }, [])
+  const handleSubmit = useCallback((payload: ComposerSubmitPayload) => sendRef.current(payload), [])
   const handleResumeTurn = useCallback((): void => {
     sendRef.current({ text: '已连接，请继续刚才的任务', attachments: [], fileTags: [] })
   }, [])
@@ -854,19 +924,25 @@ export default function ConversationPage() {
     })
   }, [sessionId])
 
-  /** 顶栏主机名 → 这台主机的详情；没有任务主机时打开主机选择。 */
-  const openHost = useCallback((): void => {
-    if (currentHost) navigate(`/hosts/${currentHost.id}`)
-    else openHostConnections()
-  }, [currentHost, navigate])
-
   // 空态 = 无历史基线、无乐观用户行、无 live 草稿（发送瞬间即离开空态）。
   const empty = displayMessages.length === 0
+  // 斜杠指令和首页任务使用同一个选择项目、主机和生成草稿的流程。
+  const chooseDeployment = useCallback(() => {
+    if (empty && !workspace) setNewDeployment(true)
+    else toggleDeployMode()
+  }, [empty, workspace, toggleDeployMode])
+  // 仅在新对话初次就绪时聚焦，避免抢走弹窗或侧栏搜索框的焦点。
+  useEffect(() => {
+    const focus = document.activeElement
+    if (!sessionId && !modeLoading && !restoring &&
+      (focus === document.body || focus?.matches('[aria-label="AI 对话"],[aria-label="新建对话"]'))) {
+      composerRef.current?.focusComposer()
+    }
+  }, [sessionId, modeLoading, restoring])
   const conversationTitle = sessionId
     ? sessions.find(session => session.id === sessionId)?.title?.trim() || displayMessages.find(message => message.role === 'user')?.text.trim()
     : undefined
-  const modelLabel = groups.find(g => g.id === current.provider)?.models.find(m => m.id === current.model)?.name
-    ?? current.model
+
 
   /**
    * 当前等待用户处理的交互：单一真值来自 live 投影。
@@ -892,66 +968,46 @@ export default function ConversationPage() {
   /**
    * 输入框插槽用 useMemo 钉住引用：InputBar 是 memo 组件，
    * 内联新建的元素对象每帧引用都不同，会击穿 memo 让整条输入栏随流式重渲染。
-   * 右下工具槽：任务主机（点击切换）+ 权限模式 + 模型。
+   * 新对话将目标主机放在附件旁，右边只保留模型和发送按钮。
    */
+  const hostButton = useMemo(() => {
+    const description = currentHost && hostStatus
+      ? currentHost.name + ' · ' + hostStatusLabels[hostStatus] : '选择任务主机'
+    return <button type="button" className="ag-chip composer-host" data-status={hostStatus}
+      title={description + ' (Ctrl+K)'} aria-label={'切换任务主机，' + description}
+      onMouseDown={e => e.preventDefault()} onClick={() => openHostConnections(currentHost?.id)}>
+      {hostStatus ? <i /> : <AyeIcon name="server" size={15} />}
+      <span>{currentHost?.name ?? '选择主机'}</span><ChevronDown size={13} />
+    </button>
+  }, [currentHost, hostStatus])
+  const permissionButton = useMemo(() =>
+    <PermissionModeSelect value={activeMode} onChange={setMode}
+      disabled={modelSelectDimmed || modeLoading || running || startingTurn}
+      disabledReason={running || startingTurn ? '任务运行期间不能切换权限模式；请先停止任务' : undefined} />,
+    [activeMode, setMode, modelSelectDimmed, modeLoading, running, startingTurn])
+
   const composerTrailing = useMemo(
-    () => (
-      <div className="conv-trailing" style={{ opacity: modelSelectDimmed ? 0.6 : 1, pointerEvents: modelSelectDimmed ? 'none' : 'auto' }}>
-        <button
-          type="button"
-          className="ag-chip"
-          title="切换任务主机"
-          onMouseDown={(e) => { e.preventDefault() }}
-          onClick={() => openHostConnections(currentHost?.id)}
-        >
-          <Server size={13} strokeWidth={1.6} aria-hidden="true" />
-          <span>{currentHost?.name ?? '未指定主机'}</span>
-        </button>
-        <PermissionModeSelect value={activeMode} onChange={setMode}
-          disabled={modelSelectDimmed || modeLoading || running || startingTurn}
-          disabledReason={running || startingTurn ? '任务运行期间不能切换权限模式；请先停止任务' : undefined} />
-        <ModelSelect groups={groups} current={current} select={selectModel} />
-      </div>
-    ),
-    [modelSelectDimmed, modeLoading, running, startingTurn, activeMode, groups, current, selectModel, currentHost],
+    () => <div className="conv-trailing">
+      {!providersLoading && groups.length === 0
+        ? <button type="button" className="ag-chip setup-model"
+            onClick={() => navigate('/settings/models', { state: { background: location } })}>配置模型</button>
+        : <ModelSelect groups={groups} current={current} select={selectModel} locked={providersLoading} />}
+    </div>,
+    [providersLoading, groups, current, selectModel, navigate, location],
   )
 
-  /**
-   * 左下工具槽：部署模式火箭钮 + 项目入口（选择 / 切换 / 解绑）。useMemo 钉引用，
-   * 避免击穿 InputBar memo。
-   */
-  const composerTools = useMemo(
-    () => (
-      <>
-        <button
-          type="button"
-          className={`inp-deploy${deployMode ? ' is-active' : ''}${deployRunning ? ' is-deploying' : ''}`}
-          aria-label="部署模式"
-          aria-pressed={deployMode}
-          title={deployRunning ? '部署进行中…' : '部署模式（也可直接输入 /部署）'}
-          onMouseDown={(e) => { e.preventDefault() }}
-          onClick={toggleDeployMode}
-        >
-          <DeployRocketIcon size={14} />
-        </button>
-        <button
-          ref={wsTriggerRef}
-          type="button"
-          className={`wp-mini${pickerOpen ? ' is-open' : ''}`}
-          aria-haspopup="menu"
-          aria-expanded={pickerOpen}
-          title={workspace ? `项目：${workspace.canonical_path}（点击切换或解绑）` : '选择项目（一键部署）'}
-          onMouseDown={(e) => { e.preventDefault() }}
-          onClick={() => setPickerOpen(true)}
-        >
-          {workspace
-            ? <FolderOpen size={15} strokeWidth={1.8} />
-            : <Folder size={15} strokeWidth={1.8} />}
-        </button>
-      </>
-    ),
-    [deployMode, deployRunning, workspace, pickerOpen, toggleDeployMode],
-  )
+  const composerTools = useMemo(() => <>{hostButton}{permissionButton}</>, [hostButton, permissionButton])
+  const composerMenu = useMemo<MenuProps['items']>(() => [
+    { key: 'project', icon: <AyeIcon name="folder" size={16} />,
+      label: workspace ? <span className="chat-menu-project" title={workspace.canonical_path}>切换项目 · {workspace.title}</span> : '选择项目',
+      disabled: running || startingTurn, onClick: () => setPickerOpen(true) },
+    { key: 'deploy', icon: <AyeIcon name="rocket" size={16} />,
+      label: deployMode ? '退出部署模式' : '部署项目',
+      disabled: running || startingTurn, onClick: chooseDeployment },
+    { type: 'divider' },
+    { key: 'terminal', icon: <AyeIcon name="terminal" size={16} />, label: '终端', onClick: () => openWorkspaceTool('terminal') },
+    { key: 'files', icon: <AyeIcon name="folder" size={16} />, label: '主机文件', onClick: () => openWorkspaceTool('folder') },
+  ], [workspace, running, startingTurn, deployMode, chooseDeployment, openWorkspaceTool])
 
   /** 输入座上方的随动条：部署模式条 / 一键部署建议 / 部署阶段卡 / 待办码头 / 空态任务起点。 */
   const aboveSeat = activeInteraction !== null || (restoring && empty) ? null : (
@@ -999,30 +1055,33 @@ export default function ConversationPage() {
       ) : null}
 
       {/* 部署阶段卡：回放 deploy_stage 事件的固定 7 阶段，全会话唯一实例。 */}
-      <DeployDock key={`deploy-${sessionId ?? 'new'}`} stages={standingDeploy} />
+      <DeployDock key={`deploy-${sessionId ?? 'new'}`} stages={standingDeploy} sessionId={sessionId} />
 
       {/* 待办码头：全会话唯一实例；全部完成后自动收口为可点开的极简摘要。key 绑会话：切会话折叠态重建。 */}
       <TodoDock key={sessionId ?? 'new'} items={standingTodo} />
 
-      {empty && <OrbitTaskStarters onChoose={draftTask} />}
     </>
   )
 
   /** 输入座：等待审批/提问期间由卡片整体接管，否则是常驻的胶囊输入框。 */
-  const seat = restoring && empty ? null : activeInteraction === null ? (
+  const seat = restoring && empty ? null : (
     <InputBar
       ref={composerRef}
-      placeholder={running ? '它在执行，可以补充要求…' : empty ? '描述你要完成的任务…' : '给它一个任务…'}
+      placeholder={running ? '任务执行中，可以补充要求…' : empty ? preview || '说说你的想法，或者把报错贴在这里…' : '接着说，或者开始一件新事情…'}
       value={draft}
-      onChange={setDraft}
+      onChange={editDraft}
+      onDeployCommand={chooseDeployment}
       onSubmit={handleSubmit}
       onStop={stop}
       running={running}
-      disabled={startingTurn || modeLoading}
+      disabled={startingTurn || modeLoading || activeInteraction !== null}
       tools={composerTools}
+      menuItems={composerMenu}
+      menuAnchorRef={wsTriggerRef}
       trailing={composerTrailing}
     />
-  ) : activeInteraction.kind === 'confirm' ? (
+  )
+  const interactionCard = activeInteraction === null ? null : activeInteraction.kind === 'confirm' ? (
     <ComposerApprovalCard
       key={activeInteraction.id}
       data={activeInteraction.data}
@@ -1043,16 +1102,18 @@ export default function ConversationPage() {
   return (
     <>
       <ChatView
-        title={conversationTitle || (empty ? '新会话' : '当前会话')}
-        hostName={currentHost?.name ?? null}
-        onOpenHost={openHost}
-        modeLabel={MODE_LABELS[activeMode]}
-        modelLabel={modelLabel}
+        sessionId={sessionId}
+        diagnosisOrigin={diagnosisOrigin}
+        title={conversationTitle || (empty ? '新对话' : '当前会话')}
+        onOpenShortcuts={() => openWorkspaceTool('keys')}
+        interaction={interactionCard}
         changes={ledger.length}
         character={characterState}
         stateWord={stateWord}
         turns={turns}
-        inspectedKey={inspectedKey}
+        inspectedKey={panelOpen ? inspectedKey : null}
+        panelOpen={panelOpen}
+        onPanelOpen={setPanelOpen}
         inspectedRow={inspectedRow}
         onInspect={handleInspect}
         rightTab={rightTab}
@@ -1066,11 +1127,21 @@ export default function ConversationPage() {
         onFlowScroll={handleFlowScroll}
         restoring={restoring}
         empty={empty}
-        welcome={<OrbitWelcome />}
+        welcome={<OrbitWelcome diagnosing={!!diagnosisOrigin} project={deployMode ? workspace?.title : undefined} />}
+        starters={!deployMode && !workspace && !diagnosisOrigin && <OrbitTaskStarters draft={draft}
+          onChoose={(value, focus) => { editDraft(value); if (focus) composerRef.current?.focusComposer() }}
+          onPreview={setPreview} onDeploy={chooseDeployment} />}
         aboveSeat={aboveSeat}
         seat={seat}
       />
 
+      {workspaceToolDialog}
+      {newDeployment && <NewDeployment onClose={() => setNewDeployment(false)} onChoose={(project) => {
+        setWorkspace(project)
+        setDeployHint(false)
+        setDeployMode(true)
+        draftTask(deploymentPrompt)
+      }} />}
       <WorkspacePicker
         open={pickerOpen}
         anchorRef={wsTriggerRef}
@@ -1079,6 +1150,7 @@ export default function ConversationPage() {
         onClose={() => setPickerOpen(false)}
         onSelect={(ws) => {
           setWorkspace(ws)
+          if (!ws) setDeployMode(false)
           // 仅用户在选择器内显式选中（或新建/拉取）时给一次性建议；
           // 会话绑定回填走 getBoundWorkspace effect，不经过这里，不会弹建议。
           setDeployHint(ws !== null)

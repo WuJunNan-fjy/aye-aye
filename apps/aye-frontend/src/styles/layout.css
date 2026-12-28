@@ -162,23 +162,19 @@ button.backend-badge:hover { background: var(--dsw-alias-interactive-bg-hover); 
   transition: background .15s ease, border-color .15s ease, opacity .15s ease;
 }
 .tm-update-btn.ghost {
-  border: 1px solid var(--dsw-alias-line-base, rgba(0,0,0,.12));
-  background: transparent;
-  color: var(--dsw-alias-label-secondary, #555);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-primary);
 }
-.tm-update-btn.ghost:hover { background: var(--dsw-alias-interactive-bg-hover, rgba(0,0,0,.04)); }
+.tm-update-btn.ghost:hover { background: var(--hover); }
 .tm-update-btn.primary {
-  border: 1px solid #0f1115;
-  background: #0f1115;
-  color: #fff;
+  border: 1px solid var(--brand-action);
+  background: var(--brand-action);
+  color: var(--on-accent);
+  font-weight: 600;
 }
-.tm-update-btn.primary:hover { opacity: .86; }
+.tm-update-btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 .tm-update-btn.primary:disabled { opacity: .5; cursor: default; }
-body[data-ds-dark-theme] .tm-update-btn.primary {
-  border-color: #f9fafb;
-  background: #f9fafb;
-  color: #0f1115;
-}
 .tm-update-notes {
   font-size: 13px;
   line-height: 1.7;

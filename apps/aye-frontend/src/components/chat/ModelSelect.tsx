@@ -1,3 +1,4 @@
+import { AyeIcon } from '@/components/AyeIcon'
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type FocusEvent } from 'react'
 import { Check, ChevronDown, ChevronRight, TriangleAlert } from 'lucide-react'
 
@@ -242,6 +243,7 @@ export default function ModelSelect({ groups, current, locked, select, load }: M
         title={triggerLabel}
         onClick={() => { if (open) close(); else show() }}
       >
+        <AyeIcon name="model" size={18} />
         <span className="ms-triggerLabel">{modelLabel}</span>
         {effortLabel !== undefined && <span className="ms-triggerEffort">{effortLabel}</span>}
         <ChevronDown className={`ms-chevron ${open ? 'ms-chevronOpen' : ''}`} style={{ fontSize: 12 }} />

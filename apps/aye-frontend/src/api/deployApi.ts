@@ -1,10 +1,48 @@
 /**
- * 部署数据层：工作区 CRUD / 绑定。
- *
- * 对应后端 /api/workspaces。
+ * 部署历史 /api/deploy/runs 与项目选择、绑定 /api/workspaces。
  */
 
 import request from '@/api/request'
+
+export type DeployStageStatus = 'pending' | 'running' | 'done' | 'failed' | 'skipped'
+
+export interface DeployRun {
+  id: number
+  project: string | null
+  workspaceId: number
+  sessionId: string
+  hasSession: boolean
+  active: boolean
+  hostId: number
+  currentStage: string
+  stages: Record<string, {
+    status: DeployStageStatus
+    ts: number
+    command?: string | null
+    purpose?: string | null
+    summary?: string | null
+  }>
+  artifact?: { localPath: string; size: number }
+  remoteAppDir: string | null
+  remotePid: number | null
+  createdAt: number
+  updatedAt: number
+}
+
+export async function listDeployRuns(signal?: AbortSignal): Promise<DeployRun[]> {
+  const data = (await request.get('/deploy/runs', { signal })) as { runs: DeployRun[] }
+  return data.runs
+}
+
+export const deployStages = [
+  { id: 'select', title: '选择项目' },
+  { id: 'detect', title: '识别项目' },
+  { id: 'prepare', title: '准备环境' },
+  { id: 'build', title: '构建打包' },
+  { id: 'confirm', title: '确认产物' },
+  { id: 'upload', title: '上传服务器' },
+  { id: 'verify', title: '启动与验证' },
+]
 
 export interface Workspace {
   id: number

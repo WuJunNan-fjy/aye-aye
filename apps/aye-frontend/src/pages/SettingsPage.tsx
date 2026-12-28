@@ -21,7 +21,7 @@ export default function SettingsPage() {
     <SettingsModal
       section={active}
       onSelect={(id) => navigate(`/settings/${id}`, { replace: true, state: location.state })}
-      onClose={() => navigate(closeTo, { replace: true })}
+      onClose={() => location.state?.background ? navigate(-1) : navigate(closeTo, { replace: true })}
     />
   )
 }

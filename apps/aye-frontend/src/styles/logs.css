@@ -63,7 +63,7 @@
 }
 
 .logs-select:focus {
-  border-color: var(--dsw-alias-brand-primary);
+  border-color: var(--focus);
 }
 
 .logs-select option {

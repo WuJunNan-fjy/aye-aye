@@ -227,7 +227,7 @@
 }
 
 .wp-input:focus {
-  border-color: var(--dsw-alias-brand-primary);
+  border-color: var(--focus);
 }
 
 .wp-input::placeholder {

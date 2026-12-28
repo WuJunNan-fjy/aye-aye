@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import type { HostMetricsSample } from '@/api/hostMetricsApi'
 
 /**
@@ -45,6 +45,7 @@ function fmtTick(v: number, unit?: string): string {
 
 function Chart({ label, value, samples, lines, fixedMax, unit, wide, legend }: ChartProps) {
   const gradId = useId()
+  const [position, setPosition] = useState<number | null>(null)
   const W = 360
   const H = 110
   const L = 30
@@ -64,7 +65,7 @@ function Chart({ label, value, samples, lines, fixedMax, unit, wide, legend }: C
     return (
       <div className={`ag-chart${wide ? ' is-wide' : ''}`}>
         <div className="ag-chart-head"><span>{label}</span><b>{value}</b></div>
-        <div className="ag-chart-empty">还没有采到样本</div>
+        <div className="ag-chart-empty">{values.length ? '等待更多采样' : '当前时段暂无采样'}</div>
       </div>
     )
   }
@@ -91,13 +92,27 @@ function Chart({ label, value, samples, lines, fixedMax, unit, wide, legend }: C
   }
   const first = lines[0]
   const area = `${pathOf(first)} L${x(maxTs).toFixed(1)} ${H - B} L${x(minTs).toFixed(1)} ${H - B} Z`
+  const point = position === null ? null : samples.reduce((closest, sample) =>
+    Math.abs(x(sample.ts) - position) < Math.abs(x(closest.ts) - position) ? sample : closest)
   const ticks = [0, max / 2, max]
   const midTs = minTs + Math.round((maxTs - minTs) / 2)
 
   return (
     <div className={`ag-chart${wide ? ' is-wide' : ''}`}>
       <div className="ag-chart-head"><span>{label}</span><b>{value}</b></div>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${label}曲线`}>
+      {point && <div className="ag-chart-tip">
+        <b>{clock(point.ts)}</b>
+        {lines.map(line => {
+          const n = line.pick(point)
+          return <span key={line.name}>{line.name} {n == null ? '—' : fmtTick(n, unit ?? '')}</span>
+        })}
+      </div>}
+      <svg viewBox={`0 0 ${W} ${H}`} role="img"
+        onPointerMove={event => {
+          const bounds = event.currentTarget.getBoundingClientRect()
+          setPosition((event.clientX - bounds.left) / bounds.width * W)
+        }}
+        onPointerLeave={() => setPosition(null)} aria-label={`${label}曲线`}>
         <defs>
           <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="currentColor" stopOpacity="0.28" />
@@ -114,6 +129,7 @@ function Chart({ label, value, samples, lines, fixedMax, unit, wide, legend }: C
         {lines.map((line) => (
           <path key={line.name} d={pathOf(line)} className={`ag-chart-line ${line.className}`} />
         ))}
+        {point && <line x1={x(point.ts)} x2={x(point.ts)} y1={T} y2={H - B} stroke="currentColor" strokeDasharray="3 2" />}
         <text x={L} y={H - 4} className="ag-chart-tick" textAnchor="start">{clock(minTs)}</text>
         <text x={(L + W - R) / 2} y={H - 4} className="ag-chart-tick" textAnchor="middle">{clock(midTs)}</text>
         <text x={W - R} y={H - 4} className="ag-chart-tick" textAnchor="end">{clock(maxTs)}</text>

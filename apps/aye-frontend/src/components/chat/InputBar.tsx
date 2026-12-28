@@ -8,8 +8,10 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react'
-import { message } from 'antd'
-import { Paperclip, ArrowUp, CircleStop } from 'lucide-react'
+import { Dropdown, message, type MenuProps } from 'antd'
+import { CircleStop } from 'lucide-react'
+import { AyeIcon } from '@/components/AyeIcon'
+import { suggestions } from './taskGuides'
 import { uploadAttachment, type ChatAttachment } from '@/api/agentApi'
 import { getFileIcon } from '@/utils/fileIcons'
 import FolderDropChoice, { getFolderChoice, resetFolderChoice, type FolderChoice } from './FolderDropChoice'
@@ -71,7 +73,9 @@ interface LocalAttachment {
 interface InputBarProps {
   value: string
   onChange: (next: string) => void
-  onSubmit: (payload: ComposerSubmitPayload) => void
+  onDeployCommand?: () => void
+  /** 返回 false 时保留草稿和附件，例如需要先配置模型。 */
+  onSubmit: (payload: ComposerSubmitPayload) => void | false
   onStop?: () => void
   /** 会话运行中：主按钮变停止 */
   running?: boolean
@@ -86,6 +90,9 @@ interface InputBarProps {
   trailing?: ReactNode
   /** 左下角工具槽：命令菜单等 */
   tools?: ReactNode
+  /** 附件菜单中的项目与工作区操作。 */
+  menuItems?: MenuProps['items']
+  menuAnchorRef?: React.RefObject<HTMLButtonElement | null>
   notice?: { text: string; error?: boolean } | null
 }
 
@@ -112,15 +119,16 @@ const desktopApi = getDesktopPathApi()
 
 // memo：流式期间父页面每帧重渲染，输入条 props（value/回调/插槽）稳定时无需跟随。
 const InputBar = memo(forwardRef<InputBarHandle, InputBarProps>(function InputBar({
-  value, onChange, onSubmit, onStop, running = false,
+  value, onChange, onDeployCommand, onSubmit, onStop, running = false,
   placeholder = '输入消息，Enter 发送，Shift+Enter 换行…（可直接拖入本地文件或服务器文件）',
-  disabled = false, variant = 'composer', trailing, tools, notice,
+  disabled = false, variant = 'composer', trailing, tools, notice, menuItems, menuAnchorRef,
 }, ref) {
   const inputRef = useRef<HTMLTextAreaElement | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const [atts, setAtts] = useState<LocalAttachment[]>([])
   const [tags, setTags] = useState<FileTag[]>([])
   const [dragging, setDragging] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
   /**
    * 等待用户二选一的文件夹队列（同时保留原始 entry，File 无法反查 entry）。
    * 一次拖入多个文件夹时逐个弹卡，不能只留最后一个。
@@ -240,11 +248,46 @@ const InputBar = memo(forwardRef<InputBarHandle, InputBarProps>(function InputBa
     setTags((prev) => (prev.some((t) => t.path === tag.path) ? prev : [...prev, tag]))
   }
 
+  const [editing, setEditing] = useState(false)
+  const [dismissed, setDismissed] = useState(false)
+  const [selection, setSelection] = useState(0)
+  // Only match standalone commands. Pasted absolute paths and multiline text remain ordinary input.
+  const keyword = value.slice(1).toLowerCase()
+  const commands = editing && !dismissed && !running && !disabled && value.startsWith('/')
+    ? suggestions.filter(item => item.title.includes(keyword) || item.label.includes(keyword) || item.alias.startsWith(keyword))
+    : []
+  const selected = Math.min(selection, commands.length - 1)
+  const choose = (index: number) => {
+    const item = commands[index]
+    if (!item) return
+    setSelection(0)
+    onChange(item.prompt)
+    if (item.alias === 'deploy') onDeployCommand?.()
+    else inputRef.current?.focus()
+  }
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>): void => {
+    if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return
+    if (commands.length && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        setDismissed(true)
+        return
+      }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault()
+        const index = (selected + (e.key === 'ArrowDown' ? 1 : -1) + commands.length) % commands.length
+        setSelection(index)
+        document.getElementById('task-command-' + index)?.scrollIntoView({ block: 'nearest' })
+        return
+      }
+      if (e.key === 'Enter' || e.key === 'Tab') {
+        e.preventDefault()
+        if (!e.repeat) choose(selected)
+        return
+      }
+    }
     if (e.key === 'Enter' && e.shiftKey) return // Shift+Enter 无条件换行
     if (e.key === 'Enter') {
-      // IME 组合 Enter 是选词，不发送。
-      if (e.nativeEvent.isComposing || (e.nativeEvent as { keyCode?: number }).keyCode === 229) return
       e.preventDefault()
       if (e.repeat) return
       if (disabled || uploading || running) return
@@ -265,7 +308,7 @@ const InputBar = memo(forwardRef<InputBarHandle, InputBarProps>(function InputBa
         ...(a.pathToken ? { pathToken: a.pathToken } : {}),
       }))
     if (!text && readyAtts.length === 0 && tags.length === 0) return
-    onSubmit({ text, attachments: readyAtts, fileTags: tags })
+    if (onSubmit({ text, attachments: readyAtts, fileTags: tags }) === false) return
     onChange('')
     setAtts([])
     setTags([])
@@ -274,6 +317,10 @@ const InputBar = memo(forwardRef<InputBarHandle, InputBarProps>(function InputBa
   const onPrimary = (): void => {
     if (primaryStops) {
       onStop?.()
+      return
+    }
+    if (commands.length) {
+      choose(selected)
       return
     }
     if (!disabled && !uploading && !running) handleSend()
@@ -443,48 +490,66 @@ const InputBar = memo(forwardRef<InputBarHandle, InputBarProps>(function InputBa
           </div>
         )}
 
+        {commands.length > 0 && <div id="task-commands" className="task-commands" role="listbox" aria-label="快捷指令">
+          {commands.map((item, index) =>
+            <button type="button" tabIndex={-1} role="option" aria-selected={index === selected}
+              id={'task-command-' + index} key={item.alias} onMouseDown={e => e.preventDefault()}
+              onPointerMove={() => setSelection(index)} onClick={() => choose(index)}>
+              <AyeIcon name={item.icon} size={17} />{item.title}<span>/{item.alias}</span>
+            </button>)}
+        </div>}
         <textarea
           ref={inputRef}
           className="inp-textarea"
+          aria-label="对话输入"
           value={value}
           placeholder={placeholder}
           rows={2}
           disabled={disabled}
-          onChange={(e) => { onChange(e.target.value) }}
+          onChange={e => { setDismissed(false); setSelection(0); onChange(e.target.value) }}
+          onFocus={() => setEditing(true)}
+          onBlur={() => setEditing(false)}
+          aria-controls={commands.length ? 'task-commands' : undefined}
+          aria-autocomplete="list"
+          aria-activedescendant={commands.length ? 'task-command-' + selected : undefined}
           onKeyDown={onKeyDown}
         />
         <div className="inp-row">
           <div className="inp-tools">
+            <Dropdown trigger={['click']} placement="topLeft" open={menuOpen} onOpenChange={setMenuOpen}
+              autoFocus overlayClassName="chat-action-menu"
+              menu={{ items: [
+                { key: 'attachment', icon: <AyeIcon name="file" size={16} />, label: '添加附件',
+                  onClick: () => fileInputRef.current?.click() },
+                ...(menuItems ?? []),
+                ...(getFolderChoice() !== null ? [{ type: 'divider' as const }, {
+                  key: 'reset-folders', label: '恢复文件夹操作询问',
+                  onClick: () => { resetFolderChoice(); setChoiceVer(v => v + 1) },
+                }] : []),
+              ], onClick: () => setMenuOpen(false) }}>
             <button
+              ref={menuAnchorRef}
               type="button"
               className="inp-add"
-              aria-label="附件"
-              title="添加本地附件"
+              aria-label="添加附件或项目"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              title="添加附件或项目"
               disabled={disabled}
               onMouseDown={(e) => { e.preventDefault() }}
-              onClick={() => fileInputRef.current?.click()}
             >
-              <Paperclip style={{ fontSize: 14 }} />
+              <AyeIcon name="plus" size={20} />
             </button>
+            </Dropdown>
             {tools}
-            {getFolderChoice() !== null && (
-              <button
-                type="button"
-                className="inp-choiceReset"
-                title="恢复每次询问"
-                onClick={() => { resetFolderChoice(); setChoiceVer((v) => v + 1) }}
-              >
-                文件夹默认：{getFolderChoice() === 'reference' ? '引用' : '上传'} ✎
-              </button>
-            )}
           </div>
           <div className="inp-trailing">
             {trailing}
             <button
               type="button"
               className={`inp-primary ${primaryStops ? 'inp-primary-stop' : ''}`}
-              aria-label={primaryStops ? '停止' : '发送'}
-              title={primaryStops ? '停止生成' : '发送 (Enter)'}
+              aria-label={primaryStops ? '停止' : commands.length ? '选择指令' : '发送'}
+              title={primaryStops ? '停止生成' : commands.length ? '选择指令 (Enter)' : '发送 (Enter)'}
               disabled={primaryStops ? onStop === undefined : (!hasPayload || disabled || uploading || running)}
               onMouseDown={(e) => { e.preventDefault() }}
               onClick={onPrimary}
@@ -496,7 +561,7 @@ const InputBar = memo(forwardRef<InputBarHandle, InputBarProps>(function InputBa
                 )
                 : (
                   /* 发送：向上箭头 */
-                  <ArrowUp style={{ fontSize: 17 }} strokeWidth={2.25} aria-hidden />
+                  <AyeIcon name="up" size={21} />
                 )}
             </button>
           </div>

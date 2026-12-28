@@ -588,7 +588,7 @@ select.input {
 
 .input:focus {
   outline: none;
-  border-color: var(--dsw-alias-brand-primary);
+  border-color: var(--focus);
 }
 
 .input::placeholder {

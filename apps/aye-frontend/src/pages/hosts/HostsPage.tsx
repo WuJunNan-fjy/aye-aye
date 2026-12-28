@@ -1,21 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { message, Modal } from 'antd'
-import { LayoutGrid, List, Plus, Search } from 'lucide-react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { App } from 'antd'
+import { Plus, RefreshCw, Server } from 'lucide-react'
+import { Landscape } from '@/components/layout/Landscape'
+import { CollectionTools, useCollectionView } from '@/components/layout/CollectionTools'
 import type { Host } from '@/api/hostApi'
 import observabilityApi from '@/api/observabilityApi'
 import HostFormModal from '@/components/servers/HostFormModal'
-import { HostCard, type HostStatus, type HostsView } from '@/components/hosts/HostCard'
+import { HostCard, type HostStatus } from '@/components/hosts/HostCard'
 import { useHostStore } from '@/store/useHostStore'
 import { useHostMetricsStore } from '@/store/useHostMetricsStore'
-
-/**
- * 我的主机 —— 它能操作的主机都在这里。
- * 列表卡片：状态屏（系统 / 运行时长 / 负载 + CPU 走势）+ 名称、状态、最后操作。
- * 支持搜索、按状态筛选、卡片 / 列表切换、添加主机。
- */
-
-type StatusFilter = 'all' | 'connected' | 'disconnected'
 
 export default function HostsPage() {
   const navigate = useNavigate()
@@ -27,9 +21,19 @@ export default function HostsPage() {
   const metricsUnsupported = useHostMetricsStore((s) => s.unsupported)
   const loadMetrics = useHostMetricsStore((s) => s.load)
 
-  const [query, setQuery] = useState('')
-  const [status, setStatus] = useState<StatusFilter>('all')
-  const [view, setView] = useState<HostsView>('grid')
+  const { message, modal } = App.useApp()
+  const [params, setParams] = useSearchParams()
+  const query = params.get('q') ?? ''
+  const statusFilter = params.get('status')
+  const status = statusFilter === 'connected' || statusFilter === 'disconnected' ? statusFilter : 'all'
+  const filter = (key: string, value: string) => {
+    const next = new URLSearchParams(params)
+    if (!value || (key === 'status' && value === 'all')) next.delete(key)
+    else next.set(key, value)
+    setParams(next, { replace: true })
+  }
+  const [view, setView] = useCollectionView('aye.hosts.view')
+  const [reload, setReload] = useState(0)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [formOpen, setFormOpen] = useState(false)
@@ -51,7 +55,7 @@ export default function HostsPage() {
       }
     })()
     return () => { cancelled = true }
-  }, [loadHosts])
+  }, [loadHosts, reload])
 
   // 指标：进页面取一次，之后每 30 秒刷新（只读后端已经采好的样本）。
   useEffect(() => {
@@ -59,7 +63,7 @@ export default function HostsPage() {
     void loadMetrics()
     const timer = window.setInterval(() => { void loadMetrics() }, 30_000)
     return () => window.clearInterval(timer)
-  }, [loadMetrics, metricsUnsupported])
+  }, [loadMetrics, metricsUnsupported, reload])
 
   // 最后操作：取最近一批操作记录，按主机归并出各自最新的一条。
   useEffect(() => {
@@ -76,7 +80,7 @@ export default function HostsPage() {
       })
       .catch(() => { /* 没有操作记录时按「还没有操作」显示 */ })
     return () => { cancelled = true }
-  }, [])
+  }, [reload])
 
   const statusOf = (id: number): HostStatus => serverStates[id]?.status ?? 'disconnected'
 
@@ -98,7 +102,7 @@ export default function HostsPage() {
   const confirmRemove = (host: Host): void => {
     const id = host.id
     if (id == null) return
-    Modal.confirm({
+    modal.confirm({
       title: `移除主机「${host.name}」？`,
       content: '移除后将立即中断与这台主机的连接，且无法恢复；历史会话仍保留。',
       okText: '移除主机',
@@ -122,68 +126,41 @@ export default function HostsPage() {
         <header className="ag-phead">
           <div>
             <h1>我的主机</h1>
-            <p>它能操作的主机都在这里</p>
+            <p>{hosts.length ? `${hosts.length} 台主机 · ${hosts.filter(h => h.id && statusOf(h.id) === 'connected').length} 台已连接` : '管理 SSH 连接、远程文件和主机指标'}</p>
           </div>
-          <div className="ag-phead-tools">
-            <div className="ag-seg" role="group" aria-label="视图">
-              <button
-                type="button"
-                className={view === 'grid' ? 'is-on' : undefined}
-                aria-pressed={view === 'grid'}
-                title="卡片"
-                aria-label="卡片视图"
-                onClick={() => setView('grid')}
-              >
-                <LayoutGrid size={15} strokeWidth={1.7} />
-              </button>
-              <button
-                type="button"
-                className={view === 'list' ? 'is-on' : undefined}
-                aria-pressed={view === 'list'}
-                title="列表"
-                aria-label="列表视图"
-                onClick={() => setView('list')}
-              >
-                <List size={15} strokeWidth={1.7} />
-              </button>
-            </div>
-            <label className="ag-search">
-              <Search size={14} strokeWidth={1.7} aria-hidden="true" />
-              <input
-                value={query}
-                placeholder="搜索主机名称或地址"
-                aria-label="搜索主机名称或地址"
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            </label>
-            <select
-              className="ag-select"
-              value={status}
-              aria-label="按状态筛选"
-              onChange={(e) => setStatus(e.target.value as StatusFilter)}
-            >
-              <option value="all">全部状态</option>
-              <option value="connected">已连接</option>
-              <option value="disconnected">未连接</option>
-            </select>
-            <button
+          <div className="ag-dtools">
+            <button className="ag-icon-btn" title="刷新主机" aria-label="刷新主机" disabled={loading}
+              onClick={() => { setReload(n => n + 1); void useHostStore.getState().reconcile() }}>
+              <RefreshCw className={loading ? 'dsh-spin' : ''} /></button>
+            {(hosts.length > 0 || loadError) && <button
               type="button"
               className="ag-btn ag-btn-primary"
               onClick={() => { setEditing(null); setFormOpen(true) }}
             >
               <Plus size={14} strokeWidth={2} aria-hidden="true" />
               添加主机
-            </button>
+            </button>}
           </div>
         </header>
 
-        {loadError !== '' && <div className="ag-error">主机列表加载失败：{loadError}</div>}
+        {hosts.length > 0 && <CollectionTools placeholder="搜索主机名称、地址或用户名"
+          query={query} onQuery={q => filter('q', q)} status={status} onStatus={s => filter('status', s)}
+          view={view} onView={setView} options={{ connected: '已连接', disconnected: '未连接' }} />}
+        {loadError !== '' && <div className="site-notice" role="alert">主机列表加载失败
+          <button className="ag-link" onClick={() => setReload(n => n + 1)}>重试</button></div>}
 
         {loading && hosts.length === 0 ? (
           <div className="ag-empty">正在读取主机列表…</div>
         ) : visible.length === 0 ? (
-          <div className="ag-empty">
-            {hosts.length === 0 ? '还没有主机。点「添加主机」把第一台交给它。' : '没有匹配的主机。'}
+          !loadError && <div className="collection-empty">
+            {hosts.length === 0 ? <>
+              <div className="ag-empty-art"><Landscape seed={2} /></div>
+              <h2>添加第一台主机</h2><p>通过 SSH 连接服务器，使用终端、管理文件或部署项目。</p>
+              <button className="ag-btn ag-btn-primary" onClick={() => { setEditing(null); setFormOpen(true) }}><Plus />添加主机</button>
+            </> : <>
+              <Server /><h2>没有匹配的主机</h2>
+              <button className="ag-link" onClick={() => setParams({}, { replace: true })}>清除筛选条件</button>
+            </>}
           </div>
         ) : (
           <div className={view === 'list' ? 'ag-hosts is-list' : 'ag-hosts'}>
@@ -197,7 +174,7 @@ export default function HostsPage() {
                   metrics={metrics[id]}
                   lastOpAt={lastOps[id] ?? null}
                   view={view}
-                  onOpen={() => navigate(`/hosts/${id}`)}
+                  onOpen={() => navigate(`/hosts/${id}`, { state: { hostFilter: params.toString() } })}
                   onEdit={() => { setEditing(host); setFormOpen(true) }}
                   onRemove={() => confirmRemove(host)}
                 />

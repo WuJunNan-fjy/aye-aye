@@ -25,7 +25,8 @@ import './WorkspacePicker.css'
 interface Props {
   open: boolean
   /** 弹出菜单锚定的入口元素 */
-  anchorRef: RefObject<HTMLElement | null>
+  anchorRef?: RefObject<HTMLElement | null>
+  embedded?: boolean
   /** 已有会话时传入，选中即绑定；新会话（undefined）由后端启动 turn 时绑定 */
   sessionId?: string
   selectedId?: number
@@ -37,7 +38,7 @@ interface Props {
 const isDesktop = (): boolean =>
   typeof window !== 'undefined' && !!window.electronAPI?.selectWorkspace
 
-export default function WorkspacePicker({ open, anchorRef, sessionId, selectedId, onClose, onSelect }: Props) {
+export default function WorkspacePicker({ open, anchorRef, embedded, sessionId, selectedId, onClose, onSelect }: Props) {
   const [items, setItems] = useState<Workspace[]>([])
   const [loaded, setLoaded] = useState(false)
   const [loadError, setLoadError] = useState('')
@@ -73,12 +74,12 @@ export default function WorkspacePicker({ open, anchorRef, sessionId, selectedId
 
   /* portal 定位：向上展开（bottom = 锚点顶 - 4px 间隙），视口边缘留 12px。 */
   useLayoutEffect(() => {
-    if (!open) {
+    if (!open || embedded) {
       setPos(null)
       return
     }
     const place = () => {
-      const r = anchorRef.current?.getBoundingClientRect()
+      const r = anchorRef?.current?.getBoundingClientRect()
       const el = cardRef.current
       if (!r || !el) return
       const MARGIN = 12
@@ -95,14 +96,14 @@ export default function WorkspacePicker({ open, anchorRef, sessionId, selectedId
       window.removeEventListener('scroll', place, true)
       window.removeEventListener('resize', place)
     }
-  }, [open, anchorRef, items.length, loaded, loadError, showGit, error])
+  }, [open, embedded, anchorRef, items.length, loaded, loadError, showGit, error])
 
   /* 外部点击 / Esc 关闭（portal 节点在锚点子树之外，两处都要判）。 */
   useEffect(() => {
-    if (!open) return
+    if (!open || embedded) return
     const onPointerDown = (e: PointerEvent) => {
       if (!(e.target instanceof Node)) return
-      if (anchorRef.current?.contains(e.target)) return
+      if (anchorRef?.current?.contains(e.target)) return
       if (cardRef.current?.contains(e.target)) return
       onClose()
     }
@@ -115,7 +116,7 @@ export default function WorkspacePicker({ open, anchorRef, sessionId, selectedId
       document.removeEventListener('pointerdown', onPointerDown)
       document.removeEventListener('keydown', onKeyDown)
     }
-  }, [open, anchorRef, onClose])
+  }, [open, embedded, anchorRef, onClose])
 
   const choose = useCallback(
     async (ws: Workspace) => {
@@ -188,12 +189,12 @@ export default function WorkspacePicker({ open, anchorRef, sessionId, selectedId
 
   const desktop = isDesktop()
 
-  return createPortal(
+  const content = (
     <div
       ref={cardRef}
-      className="wp-card"
+      className={embedded ? 'wp-embedded' : 'wp-card'}
       role="menu"
-      style={pos ? { left: pos.left, top: pos.top } : { visibility: 'hidden' }}
+      style={embedded ? undefined : pos ? { left: pos.left, top: pos.top } : { visibility: 'hidden' }}
     >
       <div className="wp-view">
         {!loaded
@@ -203,7 +204,7 @@ export default function WorkspacePicker({ open, anchorRef, sessionId, selectedId
                 <button type="button" className="dsh-btn dsh-btn-outline dsh-btn-sm" onClick={() => void refresh()}>重试</button>
               </PaneState>
           : items.length === 0
-            ? <PaneState icon={<Folder />} title="暂无项目" detail="选择本地文件夹或从 Git 拉取。" />
+            ? <PaneState icon={<Folder />} title="暂无项目" detail={desktop ? '选择本地文件夹或从 Git 拉取。' : '从 Git 拉取项目，或在桌面端选择本地文件夹。'} />
             : items.map((ws) => {
               const active = ws.id === selectedId
               return (
@@ -220,7 +221,7 @@ export default function WorkspacePicker({ open, anchorRef, sessionId, selectedId
                   <span className="wp-itemLabel">{ws.title}</span>
                   {!active && (
                     <span className="wp-itemMeta">
-                      {ws.source === 'git' ? 'Git' : '本地'} · {new Date(ws.last_used_at).toLocaleDateString()}
+                      {ws.source === 'git' ? 'Git' : '本地'}{ws.last_used_at ? ' · ' + new Date(ws.last_used_at).toLocaleDateString() : ''}
                     </span>
                   )}
                   {active && <span className="wp-check"><Check size={16} strokeWidth={2} /></span>}
@@ -296,7 +297,7 @@ export default function WorkspacePicker({ open, anchorRef, sessionId, selectedId
           <span className="wp-itemLabel">从 Git 拉取</span>
           <ChevronDown size={14} strokeWidth={1.8} className={`wp-chevron${showGit ? ' is-open' : ''}`} />
         </button>
-        {selectedId != null && (
+        {!embedded && selectedId != null && (
           <button
             type="button"
             role="menuitem"
@@ -310,7 +311,7 @@ export default function WorkspacePicker({ open, anchorRef, sessionId, selectedId
           </button>
         )}
       </div>
-    </div>,
-    document.body,
+    </div>
   )
+  return embedded ? content : createPortal(content, document.body)
 }

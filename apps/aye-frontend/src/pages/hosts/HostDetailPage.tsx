@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import axios from 'axios'
-import { Dropdown, message, Modal } from 'antd'
-import { ArrowLeft, Calendar, Copy, RefreshCw, Server } from 'lucide-react'
+import { App, Dropdown } from 'antd'
+import { ArrowLeft, Copy, RefreshCw, Rocket, Server } from 'lucide-react'
 import type { ActivityRow } from '@/api/observabilityApi'
 import observabilityApi from '@/api/observabilityApi'
 import { grantsApi, type CommandGrant } from '@/api/grantsApi'
@@ -15,6 +15,7 @@ import { useHostMetricsStore } from '@/store/useHostMetricsStore'
 import { useSessionsStore } from '@/store/useSessionsStore'
 import type { HostStatus } from '@/components/hosts/HostCard'
 import { HistoryTimeline } from '@/components/hosts/HistoryTimeline'
+import { RecordsLink } from '@/components/layout/RecordsLink'
 import { MetricsCharts } from '@/components/hosts/MetricsCharts'
 import { useAiTerminalMirror } from '@/components/hosts/useAiTerminalMirror'
 import ServerFileTree, { type ServerFileTreeRef } from '@/components/files/ServerFileTree'
@@ -55,13 +56,12 @@ function isNotFound(e: unknown): boolean {
   return axios.isAxiosError(e) && e.response?.status === 404
 }
 
-function formatDate(ts: number): string {
-  const d = new Date(ts)
-  return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`
-}
 
 export default function HostDetailPage() {
   const navigate = useNavigate()
+  const { message, modal } = App.useApp()
+  const { state } = useLocation()
+  const hostList = '/hosts' + (state?.hostFilter ? '?' + state.hostFilter : '')
   const { hostId } = useParams<{ hostId: string }>()
   const [searchParams, setSearchParams] = useSearchParams()
   const id = Number(hostId)
@@ -89,7 +89,7 @@ export default function HostDetailPage() {
     const params = new URLSearchParams(searchParams)
     params.set('tab', next)
     params.delete('reveal')
-    setSearchParams(params, { replace: true })
+    setSearchParams(params, { replace: true, state })
   }
 
   /** 终端 / 文件页签打开过就保持挂载，切走时不丢 xterm 滚屏与文件树状态。 */
@@ -104,6 +104,11 @@ export default function HostDetailPage() {
   }, [tab])
 
   const [series, setSeries] = useState<HostMetricsSample[]>([])
+  const [hours, setHours] = useState(24)
+  const visibleSeries = useMemo(() => {
+    const start = Date.now() - hours * 3_600_000
+    return series.filter(sample => sample.ts >= start)
+  }, [series, hours])
   const [history, setHistory] = useState<ActivityRow[]>([])
   const [historyLoading, setHistoryLoading] = useState(true)
   const [mode, setMode] = useState<Mode>('write_confirm')
@@ -169,10 +174,19 @@ export default function HostDetailPage() {
 
   // 指标曲线与操作历史：进页取一次，曲线每分钟刷新。
   useEffect(() => {
-    void loadSeries()
-    const timer = window.setInterval(() => { void loadSeries() }, 60_000)
-    return () => window.clearInterval(timer)
-  }, [loadSeries])
+    const reload = () => {
+      if (document.hidden) return
+      void loadSeries()
+      void loadMetrics()
+    }
+    reload()
+    const timer = window.setInterval(reload, 60_000)
+    document.addEventListener('visibilitychange', reload)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', reload)
+    }
+  }, [loadSeries, loadMetrics])
 
   useEffect(() => {
     setHistoryLoading(true)
@@ -257,7 +271,7 @@ export default function HostDetailPage() {
 
   const confirmRemove = (): void => {
     if (!host) return
-    Modal.confirm({
+    modal.confirm({
       title: `移除主机「${host.name}」？`,
       content: '移除后将立即中断与这台主机的连接，且无法恢复；历史会话仍保留。',
       okText: '移除主机',
@@ -283,7 +297,7 @@ export default function HostDetailPage() {
   /** 回到对话：优先回到这台主机上最近的一个会话，没有就为它新开一个。 */
   const backToChat = (): void => {
     const last = sessions.find((s) => s.hostId === id)
-    if (last) navigate(`/chat/${last.id}`)
+    if (last) navigate(`/chat/${last.id}`, { state: { targetHostId: id } })
     else startNewTask()
   }
 
@@ -301,7 +315,7 @@ export default function HostDetailPage() {
       <div className="ag-hostview">
         <div className="ag-page">
           <div className="ag-back">
-            <button type="button" className="ag-link" onClick={() => navigate('/hosts')}>
+            <button type="button" className="ag-link" onClick={() => navigate(hostList)}>
               <ArrowLeft size={14} strokeWidth={1.8} aria-hidden="true" />
               返回我的主机
             </button>
@@ -315,9 +329,6 @@ export default function HostDetailPage() {
   }
 
   const address = `${host.username}@${host.address}:${host.port}`
-  const rangeLabel = series.length > 0
-    ? `${formatDate(series[0].ts)} – ${formatDate(series[series.length - 1].ts)}`
-    : '最近 24 小时'
   const gate = (
     <div className="ag-pane-gate">
       <p>终端和文件跟随当前任务主机。</p>
@@ -331,7 +342,7 @@ export default function HostDetailPage() {
     <div className="ag-hostview">
       <div className="ag-page">
         <div className="ag-back">
-          <button type="button" className="ag-link" onClick={() => navigate('/hosts')}>
+          <button type="button" className="ag-link" onClick={() => navigate(hostList)}>
             <ArrowLeft size={14} strokeWidth={1.8} aria-hidden="true" />
             返回我的主机
           </button>
@@ -341,7 +352,7 @@ export default function HostDetailPage() {
           <div className="ag-dthumb" aria-hidden="true"><Server size={20} strokeWidth={1.6} /></div>
           <div className="ag-dtitle">
             <h1>
-              {host.name}
+              <span title={host.name}>{host.name}</span>
               <span className={`ag-badge is-${status}`}>{hostStatusLabels[status]}</span>
             </h1>
             <div className="ag-durl">
@@ -365,13 +376,14 @@ export default function HostDetailPage() {
               aria-label="刷新"
               onClick={() => { void refresh() }}
             >
-              <RefreshCw size={15} strokeWidth={1.7} className={refreshing ? 'ag-spin' : undefined} />
+              <RefreshCw size={15} strokeWidth={1.7} className={refreshing ? 'dsh-spin' : undefined} />
             </button>
             {status !== 'connected' && (
               <button type="button" className="ag-btn ag-btn-primary" onClick={() => openHostConnections(id)}>
                 连接主机
               </button>
             )}
+            <button type="button" className="ag-btn ag-btn-ghost" onClick={() => navigate('/deployments?host=' + id)}><Rocket />查看部署</button>
             <button type="button" className="ag-btn ag-btn-ghost" onClick={backToChat}>回到对话</button>
           </div>
         </header>
@@ -394,12 +406,25 @@ export default function HostDetailPage() {
         {tab === 'manage' && (
           <>
             <section className="ag-section">
-              <h2>护栏</h2>
+              <div className="ag-section-head">
+                <h2>观测数据</h2>
+                {!metricsUnsupported && <div className="ag-seg ag-time-range" role="group" aria-label="观测时段">
+                  {[1, 6, 24].map(value => <button key={value} aria-pressed={hours === value}
+                    className={hours === value ? 'is-on' : ''} onClick={() => setHours(value)}>{value} 小时</button>)}
+                </div>}
+              </div>
+              {metricsUnsupported
+                ? <div className="ag-empty">当前后端不提供主机指标。</div>
+                : <MetricsCharts samples={visibleSeries} latest={visibleSeries.at(-1) ?? (latest && Date.now() - latest.ts <= hours * 3_600_000 ? latest : null)} />}
+            </section>
+
+            <section className="ag-section">
+              <h2>操作权限</h2>
               <div className="ag-tile">
                 <div className="ag-row">
                   <div className="ag-row-text">
                     <b>权限模式</b>
-                    <p>{MODE_DESC[mode]}这是新任务的默认模式，对话里可以临时切换。</p>
+                    <p>{MODE_DESC[mode]}对所有新会话生效，可在对话中临时切换。</p>
                   </div>
                   <div className="ag-row-side">
                     <span>{MODE_LABELS[mode]}</span>
@@ -447,19 +472,6 @@ export default function HostDetailPage() {
             </section>
 
             <section className="ag-section">
-              <div className="ag-section-head">
-                <h2>观测数据</h2>
-                <span className="ag-range">
-                  <Calendar size={13} strokeWidth={1.7} aria-hidden="true" />
-                  {rangeLabel}
-                </span>
-              </div>
-              {metricsUnsupported
-                ? <div className="ag-empty">当前后端不提供主机指标。</div>
-                : <MetricsCharts samples={series} latest={latest} />}
-            </section>
-
-            <section className="ag-section">
               <h2>敏感操作</h2>
               <div className="ag-tile">
                 <div className="ag-row">
@@ -496,6 +508,7 @@ export default function HostDetailPage() {
           <section className="ag-section">
             <div className="ag-section-head">
               <h2>操作历史</h2>
+              <RecordsLink className="ag-link" label="查看全部操作日志" host={id}>全部日志</RecordsLink>
               <button type="button" className="ag-btn ag-btn-ghost" onClick={startNewTask}>发起新任务</button>
             </div>
             {historyLoading

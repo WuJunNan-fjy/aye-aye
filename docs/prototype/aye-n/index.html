@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'"><title>aye-aye · 对话页交互原型</title><style>
+:root {
+ color-scheme:dark; --bg:#15171b;--rail:#101215;--paper:#1c1f24;--raised:#22252b;
+ --ink:#ededed;--text:#c5c8cc;--muted:#9399a3;--faint:#727984;--edge:#292d34;--line:#363b43;
+ --hover:#ffffff08;--picked:#ffffff0b;--accent:#74dbb3;--on-accent:#102e23;
+ --focus:#737b86;--user:#242b2b;--shadow:0 16px 50px #0004;--warn:#e0b578;
+ --purple:#b2a0dc;--mono:'Cascadia Code',Consolas,monospace;--ease:cubic-bezier(.2,.75,.2,1);
+}
+[data-light] {
+ color-scheme:light;--bg:#fcfbf8;--rail:#f4f3ef;--paper:#fff;--raised:#f5f5f2;
+ --ink:#272b29;--text:#484e4b;--muted:#737b77;--faint:#858c88;--edge:#e6e6df;--line:#dadcd6;
+ --hover:#263c2007;--picked:#263c200b;--accent:#207e70;--on-accent:#fff;--focus:#92979e;
+ --user:#edf0eb;--shadow:0 18px 50px #182a2218;--warn:#987039;--purple:#8a70b6;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font:14px/1.6 'Inter','Segoe UI Variable','Segoe UI','PingFang SC','Microsoft YaHei UI',sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0;border-radius:8px;transition:background .16s,color .16s,transform .16s var(--ease);white-space:nowrap}
+button:hover:not(:disabled){background:var(--hover);color:var(--ink)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:disabled{cursor:default;opacity:.45}
+button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+input,textarea{outline:none;min-width:0}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
+textarea{resize:none}
+::selection{background:color-mix(in srgb,var(--muted) 30%,transparent)}
+h1,h2,h3,p{margin:0}
+.icon{stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none}
+.wash{fill:currentColor;fill-opacity:.1;stroke:none}.lit{fill:currentColor;stroke:none}
+.icon.more{stroke:none;fill:currentColor}
+.tool{width:32px;height:32px;flex:none;color:var(--muted)}
+.grow{flex:1;min-width:0}.clip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#shell{display:flex;width:100%;height:100dvh;overflow:hidden}
+#rail{width:236px;flex:none;display:flex;flex-direction:column;padding:0 13px 15px;background:var(--rail);border-right:1px solid var(--edge);z-index:6;transition:margin-left .24s var(--ease)}
+.brand{height:78px;flex:none;display:flex;align-items:center;gap:11px;padding-inline:12px 1px;color:var(--ink)}
+.mark{width:27px;height:27px;flex:none}.brand strong{font-size:21px;font-weight:730;letter-spacing:-.65px}
+.brand .tool{margin-left:auto}
+nav{display:grid;gap:4px}
+nav button{height:42px;gap:12px;justify-content:flex-start;padding:0 14px;font-size:14px;color:var(--muted)}
+nav .active{color:var(--ink);background:var(--picked)}
+nav .active svg{color:var(--accent)}
+nav button .icon{width:19px;height:19px}
+.recent{display:flex;align-items:center;gap:2px;margin:29px 9px 10px 13px;color:var(--faint);font-size:11px}
+.recent span{flex:1}.recent .tool{width:25px;height:26px}.recent svg{width:15px;height:15px}
+.threads{display:grid;gap:3px}
+.thread{height:37px;justify-content:flex-start;font-size:13px;font-weight:420;color:var(--muted);padding:0 13px;text-align:left}
+.thread.active{background:var(--picked);color:var(--ink)}
+.thread svg{width:15px;height:15px;color:var(--muted);flex:none}
+.thread .more{margin-left:auto;visibility:hidden}
+.thread:hover .more{visibility:visible}
+.group-label{font-size:11px;color:var(--faint);margin:20px 13px 7px}
+.sidebar-bottom{margin-top:auto;display:flex;align-items:center;padding:13px 5px 0}
+.sidebar-bottom>button:first-child{height:34px;padding-inline:8px;font-size:12px;gap:9px;color:var(--muted)}
+.sidebar-bottom>.tool{margin-left:auto}
+main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
+.top{height:72px;flex:none;padding:0 30px;display:flex;align-items:center;gap:12px}
+.top h1{font-size:14px;font-weight:560;letter-spacing:-.2px;color:var(--text);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.top .tool:last-child{margin-left:auto}
+.top .reopen{display:none}
+.top #status{margin-left:auto;display:flex;gap:7px;align-items:center;font-size:12px;color:var(--muted)}
+.top:has(#status:not([hidden])) .tool:last-child{margin-left:0}
+#changes{padding:0 10px;height:30px;font-size:12px;color:var(--text)}
+#changes b{font-size:11px;font-weight:500;background:var(--picked);padding:0 5px;border-radius:4px}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block;flex:none}
+.dot.off{background:none;box-shadow:inset 0 0 0 1px var(--muted)}
+.spin{width:12px;height:12px;border:1.5px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:rotate 1.1s linear infinite}
+@keyframes rotate{to{transform:rotate(360deg)}}
+.flow{overflow:auto;min-height:0;flex:1;scrollbar-width:thin;scrollbar-color:var(--line) transparent;scroll-behavior:smooth}
+.transcript{width:min(816px,100% - 80px);margin:0 auto;padding:33px 0 58px}
+.user-row{display:flex;justify-content:flex-end;margin:0 0 48px}
+.user-message{max-width:80%;padding:10px 18px;border-radius:19px;background:var(--user);font-size:15px;color:var(--ink);white-space:pre-wrap}
+.answer{font-size:16px;line-height:1.95;letter-spacing:.005em;color:var(--ink)}
+.answer p+p{margin-top:16px}.answer code{background:var(--raised);border:1px solid var(--edge);border-radius:5px;padding:1px 5px;font:12px var(--mono)}
+.reply-footer{margin-top:18px;display:flex;gap:8px;align-items:center;height:29px;color:var(--faint)}
+.reply-footer .tool{width:27px;height:27px;color:var(--faint)}
+.reply-extra{display:flex;gap:2px;opacity:0;transition:opacity .16s}
+.answer-block:hover .reply-extra,.answer-block:focus-within .reply-extra{opacity:1}
+.reply-footer .detail{font-size:11px;color:var(--muted);height:26px;padding:0 2px;gap:5px}
+.reply-footer .detail svg{width:12px;height:12px;transition:transform .2s}
+.reply-footer .detail[aria-expanded=true] svg{transform:rotate(180deg)}
+.detail-body{background:var(--hover);border-radius:9px;padding:13px 16px;margin-top:8px;font-size:12px;color:var(--muted);display:grid;grid-template-columns:1fr auto;gap:7px}
+.detail-body span:nth-child(even){color:var(--text)}
+.followup{border-top:1px solid var(--edge);padding-top:24px;margin-top:32px}
+.composer-zone{flex:none;padding:12px 0 22px;background:linear-gradient(transparent,var(--bg) 16px)}
+.composer{max-width:816px;margin:0 auto;width:calc(100% - 80px);padding:17px 14px 11px;border:1px solid var(--line);border-radius:20px;background:var(--paper);box-shadow:0 8px 28px #0000000b;transition:border-color .18s}
+.composer:focus-within{border-color:var(--focus)}
+#prompt{background:none;border:0;display:block;width:100%;height:70px;min-height:70px;max-height:190px;padding:0 5px;font-size:15px;line-height:1.65;field-sizing:content}
+.composer-tools{display:flex;align-items:center;gap:5px;min-width:0}
+.composer-tools .plus{border:1px solid var(--edge);width:29px;height:29px;border-radius:9px;margin-right:3px}
+.context{height:30px;padding:0 7px;gap:6px;font-size:12px;color:var(--muted)}
+.context:hover{color:var(--text)}
+.context svg:last-child{width:11px;height:11px;color:var(--faint)}
+.context .dot{margin:0 2px}
+.model{margin-left:auto}.model>.icon:first-child{color:var(--purple);width:16px;height:16px}
+.permission>.icon:first-child{width:14px;height:14px}
+.send{width:32px;height:32px;flex:none;margin-left:5px;border-radius:50%;background:var(--accent);color:var(--on-accent)}
+.send:disabled{opacity:1;background:var(--raised);color:var(--muted)}
+.send:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 80%,white);color:var(--on-accent)}
+.send.stopping{color:var(--text);background:var(--raised)}
+.attachment{display:inline-flex;align-items:center;gap:7px;padding:4px 7px 4px 10px;border:1px solid var(--edge);border-radius:8px;font-size:12px;color:var(--muted);margin-bottom:12px}
+.attachment .tool{width:20px;height:20px}
+.empty{display:grid;align-content:center;justify-items:center;min-height:260px;height:100%;color:var(--muted);gap:10px}
+.empty h2{font-size:23px;letter-spacing:-.5px;font-weight:570;color:var(--ink)}
+.empty p{font-size:13px}.empty .mark{width:32px;height:32px;margin-bottom:8px}
+#menu{position:fixed;z-index:20;background:var(--paper);border:1px solid var(--edge);border-radius:13px;padding:6px;min-width:206px;max-width:calc(100vw - 28px);box-shadow:var(--shadow);animation:enter .13s var(--ease);outline:none}
+#menu .menu-heading{padding:7px 9px 5px;color:var(--faint);font-size:10px;letter-spacing:.03em}
+.menu-row{width:100%;display:flex;justify-content:flex-start;gap:10px;padding:9px 10px;height:auto;min-height:36px;border-radius:7px;font-size:12px;text-align:left;white-space:normal}
+.menu-row .icon{width:16px;height:16px;color:var(--muted)}
+.menu-row>span{flex:1}
+.menu-row small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+.menu-row .check{margin-left:auto;color:var(--accent)}
+.menu-row kbd{font:10px var(--mono);color:var(--faint)}
+.menu-row .badge{flex:none;font-size:10px;color:var(--muted);margin-left:auto}
+.menu-line{height:1px;background:var(--edge);margin:5px 8px}
+dialog{color:var(--text);background:var(--paper);border:1px solid var(--edge);border-radius:18px;padding:22px;width:min(484px,calc(100vw - 28px));max-height:85dvh;box-shadow:var(--shadow)}
+dialog::backdrop{background:#080b1080;backdrop-filter:blur(4px)}
+dialog[open]{animation:enter .2s var(--ease)}
+@keyframes enter{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.sheet-top{display:flex;gap:12px;align-items:center;margin-bottom:18px}
+.sheet-top h2{font-size:16px;font-weight:620;color:var(--ink)}
+.sheet-top>.tool{margin-left:auto}
+dialog p{font-size:13px;color:var(--muted);margin-bottom:18px}
+.field{display:grid;gap:6px;font-size:12px;color:var(--text);margin-top:16px}
+.field input,.search-input{background:var(--bg);border:1px solid var(--line);border-radius:9px;height:38px;width:100%;padding:0 11px}
+.field input:focus,.search-input:focus{border-color:var(--focus)}
+.host-info{display:flex;align-items:center;gap:12px;background:var(--hover);border-radius:11px;padding:15px}
+.host-info>.icon{color:var(--muted)}
+.host-info strong{font-size:14px;color:var(--ink);font-weight:550}
+.host-info small{display:block;color:var(--muted);font:11px/1.7 var(--mono)}
+.host-info .state{margin-left:auto;color:var(--muted);font-size:11px}
+.sheet-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+.btn{height:34px;padding-inline:13px;border:1px solid var(--line);font-size:12px}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:transparent}
+.btn.primary:hover:not(:disabled){background:var(--text);color:var(--bg)}
+.task-card{margin-top:22px;max-width:100%;border:1px solid var(--edge);border-radius:12px;overflow:hidden;font-size:13px}
+.task-head{display:flex;align-items:center;gap:9px;padding:13px 15px;background:var(--hover);color:var(--text)}
+.task-head .spacer{margin-left:auto;color:var(--muted);font-size:11px}
+.task-steps{padding:7px 15px}
+.step{display:flex;align-items:center;gap:10px;padding:9px 0;color:var(--muted);font-size:12px}
+.step .icon{width:13px;height:13px;color:var(--accent)}
+.step.active{color:var(--text)}
+.step time{margin-left:auto;font:11px var(--mono);color:var(--faint)}
+.request{padding:16px}
+.request .eyebrow{font-size:11px;color:var(--warn);display:flex;gap:7px;align-items:center;margin-bottom:9px}
+.request h3{font-size:14px;color:var(--ink);font-weight:560;margin-bottom:5px}
+.request p{font-size:12px;color:var(--muted);line-height:1.8}
+.request pre{font:11px/1.8 var(--mono);overflow:auto;white-space:pre-wrap;word-break:break-all;background:var(--bg);border:1px solid var(--edge);border-radius:7px;padding:11px;margin:13px 0}
+.request .sheet-actions{margin:13px 0 0}
+.request .sheet-actions .btn:first-child{color:var(--muted);border-color:transparent}
+.diff{font:11px/1.9 var(--mono);overflow:auto;padding:14px;background:var(--bg);border-radius:9px;margin:12px 0}
+.diff>span{display:block;white-space:pre}
+.diff .add{color:var(--accent)}.diff .del{color:light-dark(#a4514c,#cf9993)}
+.record{padding:13px 0;border-bottom:1px solid var(--edge);font-size:12px}
+.record:last-child{border-bottom:0}
+.record>div{display:flex;gap:8px;align-items:center;color:var(--text)}
+.record small{display:block;margin:4px 0 0 23px;color:var(--muted);font-size:11px}
+.record time{color:var(--faint);margin-left:auto;font-size:10px}
+#sheet.side-sheet{margin:0 0 0 auto;height:100dvh;max-height:none;width:min(410px,100vw);border-radius:0;border-right:0;border-block:0;padding:24px}
+.scenarios{display:grid;gap:6px}
+.scenarios button{height:58px;text-align:left;justify-content:flex-start;border:1px solid var(--edge);padding:0 13px;gap:13px}
+.scenarios button>span{flex:1}.scenarios small{font-size:11px;color:var(--muted);display:block}
+.scenarios .icon{color:var(--muted)}.scenarios button[aria-pressed=true]{border-color:var(--focus)}
+.shortcut-list{display:grid;gap:12px;font-size:12px}.shortcut-list div{display:flex;justify-content:space-between}
+kbd{font:11px var(--mono);color:var(--muted)}
+#toast{position:fixed;bottom:176px;left:50%;transform:translateX(-50%);background:var(--raised);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 16px;font-size:12px;z-index:30;box-shadow:var(--shadow)}
+#scrim{display:none}
+body.collapsed #rail{margin-left:-236px}body.collapsed .top .reopen{display:inline-flex}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:1100px){#rail{width:210px}.brand{padding-inline:9px 0}.brand strong{font-size:19px}.transcript{width:calc(100% - 64px)}.composer{width:calc(100% - 64px)}body.collapsed #rail{margin-left:-210px}.top{padding-inline:24px}}
+@media(max-width:800px){
+ #rail{position:fixed;inset:0 auto 0 0;width:236px;transform:translateX(-100%);transition:transform .23s var(--ease)}
+ body.collapsed #rail{margin-left:0}
+ body.rail-open #rail{transform:none}
+ body.rail-open #scrim{display:block;position:fixed;inset:0;background:#06091080;border-radius:0;z-index:5}
+ .top .reopen{display:inline-flex}.top{height:61px;padding:0 17px;gap:8px}
+ .top h1{font-size:13px}.transcript{width:calc(100% - 44px);padding:26px 0 32px}
+ .composer{width:calc(100% - 32px);padding:14px 10px 10px;border-radius:18px}
+ .composer-zone{padding-bottom:max(14px,env(safe-area-inset-bottom))}
+ .user-row{margin-bottom:35px}.answer{font-size:15px;line-height:1.95}
+ .context{padding:0 4px;font-size:10px;gap:4px}.permission>span{display:none}
+ .model>span{max-width:112px;overflow:hidden;text-overflow:ellipsis}.reply-extra{opacity:1}
+ .send{width:30px;height:30px;margin-left:1px}.context svg:last-child{width:9px}
+ .composer-tools{gap:3px}.composer-tools .plus{margin-right:1px}
+ .top #status{font-size:11px;gap:5px}
+}
+@media(max-width:370px){
+ .model>span{max-width:83px}.context{gap:3px;font-size:10px}
+ .composer-tools .plus{width:26px;height:27px}.composer-tools{gap:1px}
+ .context .dot{margin:0}.transcript{width:calc(100% - 34px)}
+ .top{padding-inline:12px}.top #status>span{max-width:68px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important;scroll-behavior:auto!important}}
+</style></head><body><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="i-server" viewBox="0 0 24 24">
+          <rect class="wash" x="2.5" y="3.2" width="19" height="7.1" rx="2.3" />
+          <rect x="2.5" y="3.2" width="19" height="7.1" rx="2.3" />
+          <rect x="2.5" y="13.7" width="19" height="7.1" rx="2.3" />
+          <path d="M6.5 6.8H10m-3.5 10.4H10" />
+          <g class="lights">
+            <circle class="lit" cx="17.6" cy="6.8" r="1.1" />
+            <circle class="lit" cx="17.6" cy="17.2" r="1.1" />
+          </g>
+        </symbol>
+        <symbol id="i-inspect" viewBox="0 0 24 24">
+          <rect class="wash" x="2.1" y="3.5" width="19.8" height="15.7" rx="4" />
+          <rect x="2.1" y="3.5" width="19.8" height="15.7" rx="4" />
+          <path d="M9.3 21.5h5.4" />
+          <path class="pulse" d="M5.2 11.8h3.1l2.2-4.6 3.1 8 2.1-4.7h3.1" />
+        </symbol>
+        <symbol id="i-logs" viewBox="0 0 24 24">
+          <path d="M11 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8l5 5v2M14 3v5h5M8 8h2.1M8 12h3M8 16h1" />
+          <g class="lens">
+            <circle class="wash" cx="16.2" cy="15.9" r="4.1" />
+            <circle cx="16.2" cy="15.9" r="4.1" />
+            <path d="m19.3 19 2.6 2.6" />
+          </g>
+        </symbol>
+        <symbol id="i-deploy" viewBox="0 0 24 24">
+          <g class="lid">
+            <path class="wash" d="M2.4 7.2 12 2.3l9.6 4.9L12 12z" />
+            <path d="M2.4 7.2 12 2.3l9.6 4.9L12 12z" />
+          </g>
+          <path d="m2.4 12 9.6 4.8 9.6-4.8m-19.2 4.9 9.6 4.8 9.6-4.8" />
+        </symbol>
+        <symbol id="i-disk" viewBox="0 0 24 24">
+          <path d="M10 2.6a9.6 9.6 0 1 0 11.4 11.3H10z" />
+          <g class="slice">
+            <path class="wash" d="M13.6 2.4v7.9h7.9a9.4 9.4 0 0 0-7.9-7.9Z" />
+            <path d="M13.6 2.4v7.9h7.9a9.4 9.4 0 0 0-7.9-7.9Z" />
+          </g>
+        </symbol>
+        <symbol id="i-rocket" viewBox="0 0 24 24">
+          <g class="ship">
+            <path
+              class="wash"
+              d="M7.6 13.8c1-3 3.8-7.5 7.8-9.5 2.2-1.1 4.2-1.3 5.8-1.4-.1 2.8-1 5.7-2.3 7.4-2 2.8-5.6 5.1-8.7 6.1z"
+            />
+            <path
+              d="M7.6 13.8c1-3 3.8-7.5 7.8-9.5 2.2-1.1 4.2-1.3 5.8-1.4-.1 2.8-1 5.7-2.3 7.4-2 2.8-5.6 5.1-8.7 6.1z"
+            />
+            <circle cx="15.4" cy="8.7" r="1.7" />
+            <path d="M9.6 9.6 6 9.2 2.8 13l5 .8m6.6.6.5 3.6-3.9 3.3-.8-5" />
+          </g>
+          <path class="fire" d="m5.7 16.6-3.1 3.1m5.1-.9-1.8 2" />
+        </symbol>
+        <symbol id="i-folder" viewBox="0 0 24 24">
+          <path class="wash" d="M2.5 17.5V6.2Q2.5 4 5 4h5l2.5 2.5H20v12H2.5Z" />
+          <path
+            class="lid"
+            d="M3 19.2 4.7 10Q5 8 7 8h12.7q2.7 0 2.1 2.8l-1.4 7c-.3 1.4-1 2.2-2.6 2.2H5q-2.5 0-2.5-2.5v-11q0-2.6 2.6-2.6H10l2.5 2.5h6.1"
+          />
+        </symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path class="pulse" d="m4.3 12.2 5 5L20 6.8" /></symbol>
+        <symbol id="i-shield" viewBox="0 0 24 24">
+          <path d="M12 2.5q3.8 2.9 8.4 3.5v4.8q-.2 6.7-8.4 10.9-8.2-4.2-8.4-10.9V6Q8 5.4 12 2.5Z" />
+          <path class="pulse" d="m8.6 11.7 2.3 2.3 4.5-4.7" />
+        </symbol>
+        <symbol id="i-terminal" viewBox="0 0 24 24">
+          <rect x="2" y="3.8" width="20" height="16.4" rx="3.5" />
+          <path d="m6.3 8.7 3.4 3.3-3.4 3.3" />
+          <path class="lights" d="M12.6 15.4h4.6" />
+        </symbol>
+        <symbol id="i-history" viewBox="0 0 24 24">
+          <path d="M3 4v5h5M3.4 8.8a9.1 9.1 0 1 1 .2 7.1" />
+          <path class="hands" d="M12 7v5l3.6 2" />
+        </symbol>
+        <symbol id="i-search" viewBox="0 0 24 24">
+          <circle cx="10.3" cy="10.3" r="7.4" />
+          <path d="m16 16 5 5" />
+        </symbol>
+        <symbol id="i-panel" viewBox="0 0 24 24">
+          <rect x="2.2" y="3.5" width="19.6" height="17" rx="3.3" />
+          <path class="railbar" d="M9 4v16" />
+          <path class="wash" d="M9 4H5Q2 4 2 7v10q0 3 3 3h4Z" />
+        </symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14" /></symbol>
+        <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" /></symbol>
+        <symbol id="i-swap" viewBox="0 0 24 24"><path d="m7 9 5-5 5 5M7 15l5 5 5-5" /></symbol>
+        <symbol id="i-down" viewBox="0 0 24 24"><path d="m5.5 9 6.5 6.5L18.5 9" /></symbol>
+        <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></symbol>
+        <symbol id="i-compose" viewBox="0 0 24 24">
+          <path d="M12 3.4H6.7Q3 3.4 3 7.2v10Q3 21 6.7 21h10.4q3.7 0 3.7-3.8V12" />
+          <path class="pen" d="m9 15.2.9-4L18 3.1q1.4-1.5 2.9 0t0 2.9l-8.1 8.2z" />
+        </symbol>
+        <symbol id="i-file" viewBox="0 0 24 24">
+          <path
+            d="M14 2.8H6.7a2.5 2.5 0 0 0-2.5 2.5v13.4a2.5 2.5 0 0 0 2.5 2.5h10.6c1.4 0 2.5-1.1 2.5-2.5V8.6z"
+          />
+          <path d="M14 3v5.5h5.6M8.5 12h6.8M8.5 16.3H13" />
+        </symbol>
+        <symbol id="i-text" viewBox="0 0 24 24">
+          <path d="M9 3h6a6.9 6.9 0 0 1 7 7v2.5a7 7 0 0 1-7 7h-4.4L5 22v-3.9Q2 16 2 12.5V10a7 7 0 0 1 7-7Z" />
+          <path d="M7.5 9h9m-9 4h5.5" />
+        </symbol>
+        <symbol id="i-sun" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="4.35" />
+          <path
+            d="M12 1.5V4m0 16v2.5m7.5-18-1.8 1.8M6.3 17.7l-1.8 1.8M1.5 12H4m16 0h2.5m-18-7.5 1.8 1.8m11.4 11.4 1.8 1.8"
+          />
+        </symbol>
+        <symbol id="i-moon" viewBox="0 0 24 24">
+          <path d="M20.9 14.6A9.3 9.3 0 0 1 9.5 3.2 9.2 9.2 0 1 0 20.9 14.6Z" />
+          <path
+            class="lit twinkle"
+            d="M16 1.9Q16.6 7 21.9 7.8Q16.6 8.6 16 13.7Q15.1 8.5 10.1 7.8Q15.1 7 16 1.9Z"
+          />
+        </symbol>
+        <symbol id="i-gear" viewBox="0 0 24 24">
+          <path
+            d="M9.4 3.8 10 2h4l.7 2.1 2.3 1.3 2.2-.4 2.1 3.6-1.6 1.9v3l1.6 1.9-2.1 3.6-2.2-.4-2.3 1.3L14 22h-4l-.7-2.1L7 18.6l-2.2.4-2.1-3.6 1.6-1.9v-3L2.7 8.6 4.8 5l2.2.4 2.3-1.3z"
+          />
+          <circle cx="12" cy="12" r="3.45" />
+        </symbol>
+        <symbol id="i-keys" viewBox="0 0 24 24">
+          <rect x="1.6" y="4.8" width="20.8" height="14.4" rx="2.7" />
+          <path d="M5.2 9h.2m4.2 0h.2m4.2 0h.2m4.2 0h.2M5.2 12.1h.2m4.2 0h.2m4.2 0h.2m4.2 0h.2M8.5 15.4h7" />
+        </symbol>
+        <symbol id="i-model" viewBox="0 0 24 24">
+          <ellipse cx="12" cy="12" rx="4.6" ry="10.2" transform="rotate(0 12 12)" />
+          <ellipse cx="12" cy="12" rx="4.6" ry="10.2" transform="rotate(60 12 12)" />
+          <ellipse cx="12" cy="12" rx="4.6" ry="10.2" transform="rotate(120 12 12)" />
+        </symbol>
+        <symbol id="i-clock" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9.3" />
+          <path class="hands" d="M12 6.7V12l3.6 2.1" />
+        </symbol>
+        <symbol id="i-paper" viewBox="0 0 24 24">
+          <path
+            d="m7.9 12.5 8.4-8.4a3.5 3.5 0 1 1 5 5L10.1 20.3a5.4 5.4 0 0 1-7.6-7.6L12.8 2.4M6 16.2l9.2-9.3"
+          />
+        </symbol>
+        <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></symbol>
+        <symbol id="i-return" viewBox="0 0 24 24"><path d="M20 5v8q0 2-2 2H4m5-5-5 5 5 5" /></symbol>
+        <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 5 19 12 6 19Z" fill="currentColor" /></symbol>
+        <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3" /></symbol>
+        <symbol id="i-paperplane" viewBox="0 0 24 24"><path d="m12 19 0-14m-6.7 6.6L12 5l6.7 6.6" /></symbol>
+        <symbol id="i-task" viewBox="0 0 24 24">
+          <path d="M9.5 4H5a2 2 0 0 0-2 2v11a2.2 2.2 0 0 0 2.2 2.2H7v2.3l3.3-2.3H18a2 2 0 0 0 2-2v-4" />
+          <path
+            d="M16.4 1.5Q17.2 6.8 22 7.5 17 8.3 16.4 13.4 15.5 8.3 10.8 7.5 15.6 6.8 16.4 1.5Z"
+            fill="currentColor"
+            stroke-width=".7"
+          />
+          <path d="M7 13.3h4.2" />
+        </symbol>
+        <symbol id="i-stop" viewBox="0 0 24 24">
+          <rect class="lit" x="5" y="5" width="14" height="14" rx="3" />
+        </symbol>
+        <symbol id="i-db" viewBox="0 0 24 24">
+          <ellipse cx="12" cy="5.5" rx="8.4" ry="3.3" />
+          <path d="M3.6 5.5v13c0 4.4 16.8 4.4 16.8 0v-13M3.6 12c0 4.4 16.8 4.4 16.8 0" />
+        </symbol>
+        <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7v8l9-12h-7z" /></symbol>
+        <symbol id="i-alert" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9.5" />
+          <path d="M12 6.7v6.8M12 17v.15" />
+        </symbol>
+        <symbol id="i-world" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9.6" />
+          <path d="M3 12h18M12 2.5Q3.8 12 12 21.5 20.2 12 12 2.5Z" />
+        </symbol>
+        <symbol id="i-trash" viewBox="0 0 24 24">
+          <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15m-9 4v7m4-7v7" />
+        </symbol>
+        <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20.6 3.4V9h-5.7m5.4-.5a9 9 0 1 0 .3 6" /></symbol>
+        <symbol id="i-copy" viewBox="0 0 24 24">
+          <rect x="8.5" y="8.5" width="12.6" height="12.6" rx="2.6" />
+          <path d="M15 5V4q0-1.3-1.5-1.3h-8Q2.7 2.7 2.7 5.5v8Q2.7 15 4 15h1" />
+        </symbol>
+        <symbol id="i-scene" viewBox="0 0 24 24">
+          <rect x="2.7" y="4" width="18.6" height="16" rx="4" />
+          <circle cx="8" cy="9.4" r="1.65" />
+          <path d="m3.6 18 5.1-4.7q1.1-.9 2.2 0l2.4 2.2m-1.2-1.1 4.2-4.4q.9-1 2-.1l2.9 2.8" />
+        </symbol>
+        <symbol id="i-time" viewBox="0 0 24 24">
+          <path d="M3 5v5h5M3 10a9 9 0 1 1 .8 6.6" />
+          <path d="M12 7v5l3.5 2" />
+        </symbol>
+      <symbol id="i-chat" viewBox="0 0 24 24"><path class="wash" d="M10.5 4H7.4C4 4 2.5 5.8 2.5 9.1v4.8C2.5 16.8 3.6 18 6 18.8v3l4.3-3h4.4c3.5 0 5.1-1.7 5.1-5.1v-1"/><path d="M10.5 4H7.4C4 4 2.5 5.8 2.5 9.1v4.8C2.5 16.8 3.6 18 6 18.8v3l4.3-3h4.4c3.5 0 5.1-1.7 5.1-5.1v-1M7.3 13.9h4.9"/><path d="M16 2Q16.6 7 22 7.8Q16.6 8.6 16 14Q15.1 8.5 10.1 7.8Q15.1 7 16 2Z"/></symbol></defs>
+    </svg>
+<div id="shell">
+ <aside id="rail" aria-label="侧栏">
+  <div class="brand"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="15" cy="16" r="11.4" fill="none" stroke="currentColor" stroke-width="4"/><path stroke="currentColor" stroke-width="4" stroke-linecap="round" d="M26.6 4.5v23"/><circle cx="15" cy="16" r="4.25" fill="var(--accent)"/></svg><strong>aye-aye</strong><button class="tool" data-action="sidebar" aria-label="收起侧栏" title="收起侧栏" data-icon="panel"></button></div>
+  <nav aria-label="主导航">
+   <button class="active" aria-current="page" data-action="chat"><span data-icon="chat"></span>AI 对话</button>
+   <button data-action="hosts"><span data-icon="server"></span>我的主机</button>
+   <button data-action="deployments"><span data-icon="deploy"></span>我的部署</button>
+  </nav>
+  <div class="recent"><span>最近对话</span><button class="tool" data-action="search" title="搜索对话" aria-label="搜索对话" data-icon="search"></button><button class="tool" data-action="new" title="新对话" aria-label="新对话" data-icon="compose"></button></div>
+  <div class="threads" id="threads"></div>
+  <div class="sidebar-bottom"><button data-menu="settings"><span data-icon="gear" data-size="16"></span>偏好设置</button><button class="tool" id="theme" data-action="theme" aria-label="切换到浅色" title="切换到浅色" data-icon="sun"></button></div>
+ </aside>
+ <button id="scrim" aria-label="关闭侧栏" data-action="sidebar"></button>
+ <main id="main">
+  <header class="top">
+   <button class="tool reopen" data-action="sidebar" aria-label="打开侧栏" title="打开侧栏" data-icon="panel"></button>
+   <h1 id="title">初次见面</h1>
+   <div id="status" role="status" hidden></div>
+   <button id="changes" data-action="changes" hidden><span data-icon="file" data-size="15"></span>查看变更 <b>1</b></button>
+   <button class="tool" data-menu="more" aria-label="更多" title="更多" data-icon="more"></button>
+  </header>
+  <section class="flow" id="flow" aria-label="对话内容"><div class="transcript" id="transcript"></div></section>
+  <div class="composer-zone">
+   <div class="composer">
+    <div id="attachment" class="attachment" hidden></div>
+    <label class="sr-only" for="prompt">对话输入</label>
+    <textarea id="prompt" rows="2" placeholder="接着说，或者开始一件新事情…" spellcheck="false"></textarea>
+    <div class="composer-tools">
+     <button class="tool plus" data-menu="add" title="添加附件或项目" aria-label="添加附件或项目" data-icon="plus" data-size="19"></button>
+     <button class="context" id="host" data-menu="host" aria-label="选择任务主机"></button>
+     <button class="context permission" id="permission" data-menu="permission" aria-label="权限模式"></button>
+     <button class="context model" id="model" data-menu="model" aria-label="选择模型"></button>
+     <button class="send" id="send" aria-label="发送" title="发送" disabled data-icon="up"></button>
+    </div>
+   </div>
+  </div>
+ </main>
+</div>
+<div id="menu" role="menu" hidden></div>
+<dialog id="sheet" aria-labelledby="sheetTitle"><div class="sheet-top"><h2 id="sheetTitle"></h2><button class="tool" data-action="close" aria-label="关闭" data-icon="x"></button></div><div id="sheetContent"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+'use strict'
+const $=s=>document.querySelector(s)
+const $$=s=>[...document.querySelectorAll(s)]
+const I=(name,size=18)=>name==='more'?'<svg class="icon more" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>':name==='up'?'<svg class="icon" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>':'<svg class="icon" width="'+size+'" height="'+size+'" aria-hidden="true"><use href="#i-'+name+'"/></svg>'
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+function icons(root=document){root.querySelectorAll('[data-icon]').forEach(el=>{el.innerHTML=I(el.dataset.icon,+(el.dataset.size||18));delete el.dataset.icon})}
+const sheet=$('#sheet'), menu=$('#menu'), input=$('#prompt'), send=$('#send')
+const scenes=[
+ {title:'普通对话',note:'只保留阅读与继续对话需要的操作',icon:'chat',heading:'初次见面',user:'你好。'},
+ {title:'执行中',note:'出现进度和停止入口',icon:'inspect',heading:'检查博客运行状态',user:'帮我看看博客最近有没有异常。'},
+ {title:'等待确认',note:'把需要你决定的事情展开',icon:'shield',heading:'修复博客图片上传',user:'博客传不上大图，帮我看看。'},
+ {title:'有变更',note:'操作结束后才提供变更入口',icon:'file',heading:'修复博客图片上传',user:'博客传不上大图，帮我看看。'},
+]
+const hosts=[{name:'我的主机',ip:'192.0.2.14',connected:false},{name:'家里的 NAS',ip:'192.0.2.24',connected:true}]
+const models=['deepseek-flash','DeepSeek V4 Pro','GPT-4.1']
+const permissions=['写入需确认','只读','每步确认']
+let scene=0,host=0,model=0,permission=0,running=false,timer=0,toastTimer=0,owner=null,menuName='',fresh=false,attachment='',details=false
+let chats=[{title:'初次见面',scene:0},{title:'修复博客图片上传',scene:3},{title:'检查博客运行状态',scene:1}]
+let active=0
+const safeStore={get(key){try{return localStorage.getItem(key)}catch{return null}},set(key,v){try{localStorage.setItem(key,v)}catch{}}}
+document.documentElement.toggleAttribute('data-light',safeStore.get('aye.n.theme')==='light')
+function theme(){const light=document.documentElement.hasAttribute('data-light');const label=light?'切换到深色':'切换到浅色';$('#theme').innerHTML=I(light?'moon':'sun');$('#theme').title=$('#theme').ariaLabel=label}
+function notify(text){$('#toast').textContent=text;$('#toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').hidden=true,2600)}
+function renderThreads(){
+ $('#threads').innerHTML=chats.map((chat,i)=>'<button class="thread '+(i===active?'active':'')+'" data-chat="'+i+'" '+(i===active?'aria-current="page"':'')+'><span class="clip">'+esc(chat.title)+'</span></button>').join('')
+}
+function contexts(){
+ const h=hosts[host]
+ $('#host').innerHTML='<i class="dot '+(h.connected?'':'off')+'"></i><span>'+esc(h.name)+'</span>'+I('down',11)
+ $('#host').title=h.name+' · '+h.ip+' · '+(h.connected?'已连接':'未连接')+'（Ctrl K）'
+ $('#host').ariaLabel='任务主机 '+h.name+'，'+(h.connected?'已连接':'未连接')
+ $('#permission').innerHTML=I('shield',14)+'<span>'+permissions[permission]+'</span>'+I('down',11)
+ $('#permission').title='权限模式 · '+permissions[permission]
+ $('#permission').ariaLabel='权限模式 '+permissions[permission]
+ $('#model').innerHTML=I('model',16)+'<span>'+models[model]+'</span>'+I('down',11)
+ $('#model').title='模型 · '+models[model]
+ $('#model').ariaLabel='选择模型 '+models[model]
+}
+const detailMarkup=()=>'<div class="detail-body" '+(details?'':'hidden')+'><span>本轮上下文</span><span>2 条</span><span>模型</span><span>'+esc(models[model])+'</span><span>用时</span><span>'+(scene===0?'1 秒':'4 秒')+'</span><span>主机操作</span><span>'+(scene===0?'未执行':scene===2?'等待确认':scene===3?'1 个文件已修改':'只读检查')+'</span></div>'
+function footer(){return '<div class="reply-footer"><button class="detail" data-action="details" aria-expanded="'+details+'">本轮详情'+I('down',12)+'</button><div class="reply-extra"><button class="tool" data-action="copy" title="复制回答" aria-label="复制回答">'+I('copy',14)+'</button></div></div>'+detailMarkup()}
+function requestCard(){return '<div class="task-card request"><div class="eyebrow">'+I('shield',14)+'需要你的确认</div><h3>调大图片上传限制</h3><p>将博客的上传上限从 1 MB 调整为 20 MB，检查配置后重新加载 Nginx。当前请求会继续处理，尚未执行以下命令。</p><pre>nginx -t &amp;&amp; systemctl reload nginx</pre><button class="detail" style="font-size:11px;color:var(--muted)" data-action="changes">查看配置差异 '+I('chevron',13)+'</button><div class="sheet-actions"><button class="btn" data-action="reject">暂不修改</button><button class="btn primary" data-action="approve">允许这次修改'+I('arrow',14)+'</button></div></div>'}
+function progressCard(done=false){return '<div class="task-card"><div class="task-head">'+I('inspect',16)+'检查博客运行状态<span class="spacer">'+(done?'检查结束':'只读检查')+'</span></div><div class="task-steps"><div class="step">'+I('check',13)+'读取系统资源<time>0.3 s</time></div><div class="step">'+I('check',13)+'检查 Nginx 与应用服务<time>0.8 s</time></div><div class="step '+(done?'':'active')+'">'+(done?I('check',13):'<i class="spin"></i>')+(done?'已整理最近的报错日志':'查看最近的报错日志')+(done?'<time>2.1 s</time>':'')+'</div></div></div>'}
+function status(){
+ $('#status').hidden=!running&&scene!==2
+ $('#status').innerHTML=running?'<i class="spin"></i><span>正在检查…</span>':scene===2?'<i class="dot" style="background:var(--warn)"></i><span>等待确认</span>':''
+ $('#changes').hidden=scene!==3
+ send.disabled=!running&&!input.value.trim()&&!attachment
+ send.classList.toggle('stopping',running)
+ send.innerHTML=I(running?'stop':'up',19)
+ send.title=send.ariaLabel=running?'停止任务':'发送'
+}
+function setScene(index){
+ clearTimeout(timer);closeMenu();sheet.close();closeRail()
+ $('#toast').hidden=true;clearTimeout(toastTimer)
+ scene=index;running=index===1;fresh=false;details=false
+ if(index>0)hosts[host].connected=true
+ $('#title').textContent=scenes[index].heading
+ const answer=[
+ '<p>你好，我是 Aye。</p><p>可以帮你照看主机、排查报错，也可以把项目部署上线。<br>说说你想做什么，我们一起搞定。</p><p style="color:var(--muted);font-size:14px">需要操作主机时，我会提醒你连接。</p>',
+ '<p>好，我先看看资源占用、服务状态和最近的报错。</p>',
+ '<p>找到原因了。Nginx 把上传大小限制在了 <code>1 MB</code>，较大的图片会被拦下。</p><p>可以把限制调到 <code>20 MB</code>。这会修改配置，需要你确认一下。</p>',
+ '<p>已经修好了，现在可以上传 20 MB 以内的图片。</p><p>Nginx 配置检查通过，服务已重新加载。<br>你可以回博客试着上传一张图片。</p>'
+ ][index]
+ $('#transcript').innerHTML='<div class="user-row"><div class="user-message">'+scenes[index].user+'</div></div><article class="answer-block"><div class="answer">'+answer+'</div>'+(index===1?progressCard():index===2?requestCard():footer())+'</article>'
+ $('#flow').scrollTop=0;contexts();status()
+}
+function syncRail(){
+ const mobile=matchMedia('(max-width:800px)').matches
+ const hidden=mobile?!document.body.classList.contains('rail-open'):document.body.classList.contains('collapsed')
+ $('#rail').inert=hidden
+ $('#rail').setAttribute('aria-hidden',String(hidden))
+ $('#main').inert=mobile&&!hidden
+}
+function closeRail(){document.body.classList.remove('rail-open');syncRail()}
+function sidebar(){
+ if(matchMedia('(max-width:800px)').matches){const open=document.body.classList.toggle('rail-open');syncRail(); if(open)$('#rail button').focus();else $('.reopen').focus();return}
+ document.body.classList.toggle('collapsed');syncRail();(document.body.classList.contains('collapsed')?$('.reopen'):$('#rail button')).focus()
+}
+function newChat(){
+ clearTimeout(timer);fresh=true;running=false;scene=0;details=false;input.value='';attachment='';renderAttachment();active=-1
+ closeRail();closeMenu();sheet.close();renderThreads()
+ $('#title').textContent='新对话'
+ $('#transcript').innerHTML='<div class="empty"><h2>想做什么，直接说。</h2><p>查个问题，部署项目，或者先聊聊你的想法。</p></div>'
+ status();input.focus()
+}
+function openSheet(title,content,side=false){
+ closeMenu();closeRail()
+ if(sheet.open)sheet.close()
+ $('#sheetTitle').textContent=title
+ $('#sheetContent').innerHTML=content
+ sheet.classList.toggle('side-sheet',side);sheet.showModal();icons(sheet)
+}
+const row=(icon,label,attrs='',note='',right='')=>'<button class="menu-row" '+attrs+'>'+I(icon,16)+'<span>'+label+(note?'<small>'+note+'</small>':'')+'</span>'+right+'</button>'
+const checked=on=>on?I('check',14).replace('class="icon"','class="icon check"'):''
+function closeMenu(restore=false){
+ menu.hidden=true
+ if(owner){owner.ariaExpanded='false';if(restore)owner.focus()}
+ owner=null;menuName=''
+}
+function showMenu(name,button){
+ if(owner===button&&!menu.hidden){closeMenu();return}
+ closeMenu();owner=button;menuName=name
+ button.ariaExpanded='true';button.ariaHasPopup='menu'
+ let contents=''
+ if(name==='more')contents=row('history','操作记录','data-action="records"')+row('keys','快捷键','data-action="keys"')+'<div class="menu-line"></div>'+row('scene','切换预览场景','data-action="scenarios"','','<span class="badge">原型</span>')
+ if(name==='add')contents=row('file','添加附件','data-action="attachment"')+row('folder','选择项目','data-action="project"')+row('rocket','部署项目','data-action="project"')+'<div class="menu-line"></div>'+row('terminal','终端','data-action="terminal"')+row('folder','主机文件','data-action="files"')
+ if(name==='host')contents='<div class="menu-heading">这条消息使用的主机</div>'+hosts.map((h,i)=>row('server',esc(h.name),'data-host="'+i+'"',h.ip+' · '+(h.connected?'已连接':'未连接'),checked(host===i))).join('')+'<div class="menu-line"></div>'+row(hosts[host].connected?'server':'bolt',hosts[host].connected?'连接详情':'连接当前主机','data-action="connect"')
+ if(name==='permission')contents='<div class="menu-heading">操作权限</div>'+permissions.map((label,i)=>row('shield',label,'data-permission="'+i+'"',['修改前由你确认','只查看，禁止修改','每次操作都由你确认'][i],checked(permission===i))).join('')
+ if(name==='model')contents='<div class="menu-heading">选择模型</div>'+models.map((m,i)=>row('model',m,'data-model="'+i+'"','',checked(model===i))).join('')
+ if(name==='settings')contents=row('sun',document.documentElement.hasAttribute('data-light')?'切换到深色':'切换到浅色','data-action="theme"')+row('panel','收起侧栏','data-action="sidebar"')+row('keys','快捷键','data-action="keys"')
+ menu.innerHTML=contents;menu.hidden=false
+ const rect=button.getBoundingClientRect(),w=menu.offsetWidth,h=menu.offsetHeight
+ menu.style.left=Math.max(12,Math.min(innerWidth-w-12,name==='more'?rect.right-w:rect.left))+'px'
+ menu.style.top=Math.max(12,Math.min(innerHeight-h-12,name==='more'?rect.bottom+7:rect.top-h-8))+'px'
+ menu.querySelectorAll('button').forEach(b=>b.setAttribute('role','menuitem'))
+}
+function showScenarios(){
+ openSheet('看看不同状态','<p>这是独立交互原型。以下场景使用示例数据，可以随时切换。</p><div class="scenarios">'+scenes.map((s,i)=>'<button data-scene="'+i+'" aria-pressed="'+(scene===i)+'">'+I(s.icon,19)+'<span>'+s.title+'<small>'+s.note+'</small></span><kbd>Alt '+(i+1)+'</kbd></button>').join('')+'</div>')
+}
+function connect(){
+ const h=hosts[host]
+ openSheet('连接主机','<div class="host-info">'+I('server',24)+'<div><strong>'+h.name+'</strong><small>'+h.ip+'</small></div><span class="state">'+(h.connected?'已连接':'未连接')+'</span></div><p style="margin-top:15px">'+(h.connected?'这台主机已就绪，可以继续对话。':'连接后，Aye 才能查看这台主机的状态和文件。')+'</p>'+(h.connected?'':'<label class="field">SSH 密码<input type="password" autocomplete="off" placeholder="原型无需填写真实密码" aria-label="SSH 密码"></label>')+'<div class="sheet-actions"><button class="btn" data-action="close">取消</button><button class="btn primary" data-action="connected">'+(h.connected?'返回对话':'模拟连接')+'</button></div>')
+}
+function changeDetails(){
+ openSheet('本次变更','<p>'+I('file',14)+' 1 个文件 · '+(scene===2?'等待确认':'已应用')+'</p><div class="host-info" style="padding:12px"><div><strong style="font-size:13px">Nginx 配置</strong><small>/etc/nginx/conf.d/blog.conf</small></div></div><div class="diff"><span>server {</span><span class="del">−  client_max_body_size 1m;</span><span class="add">+  client_max_body_size 20m;</span><span>}</span></div><div class="record"><div>'+I(scene===2?'clock':'check',14)+(scene===2?'确认后检查配置并重新加载':'配置检查通过，服务已重新加载')+'</div></div><p style="margin-top:15px">示例变更，仅用于预览交互。</p>',true)
+}
+function records(){
+ const content=scene===0?'<p>这段对话还没有执行主机操作。</p>':scene===1?'<div class="record"><div>'+I('check',14)+'读取系统资源</div><small>只读 · 已完成</small></div><div class="record"><div>'+I('check',14)+'检查服务状态</div><small>只读 · 已完成</small></div><div class="record"><div>'+I('clock',14)+'查看最近的报错日志</div><small>只读 · 执行中</small></div>':
+ '<div class="record"><div>'+I('check',14)+'读取 Nginx 上传配置<time>14:32</time></div><small>只读 · 查看博客站点的上传限制</small></div>'+
+ '<div class="record"><div>'+I(scene===2?'clock':'check',14)+(scene===2?'修改上传限制 · 等待确认':'修改上传限制')+'<time>14:33</time></div><small>1 MB → 20 MB</small></div>'+
+ (scene===3?'<div class="record"><div>'+I('check',14)+'配置检查与重新加载<time>14:33</time></div><small>nginx -t · systemctl reload nginx</small></div>':'')
+ openSheet('操作记录',content,true)
+}
+function renderAttachment(){
+ $('#attachment').hidden=!attachment
+ $('#attachment').innerHTML=I('file',14)+esc(attachment)+'<button class="tool" data-action="remove-attachment" aria-label="移除附件">'+I('x',12)+'</button>'
+ status()
+}
+function simulateSend(){
+ if(running){
+ clearTimeout(timer);running=false;scene=0;status()
+ const card=$('.task-card'),pending=$('.pending')
+ if(card)card.outerHTML='<div class="task-card"><div class="task-head">'+I('stop',14)+'检查已停止<span class="spacer">2 项已完成</span></div></div>'
+ if(pending)pending.remove()
+ $('#transcript').insertAdjacentHTML('beforeend','<p style="color:var(--muted);font-size:12px;margin-top:16px">已停止，可以补充要求后继续。</p>')
+ return
+}
+ const value=input.value.trim()
+ if(!value&&!attachment)return
+ closeMenu()
+ if(fresh){$('#transcript').innerHTML='';fresh=false;chats.unshift({title:value.slice(0,18)||'查看附件',scene:0});active=0;$('#title').textContent=chats[0].title;renderThreads()}
+ $('#transcript').insertAdjacentHTML('beforeend','<div class="user-row followup"><div class="user-message">'+esc(value||'帮我看看附件')+'</div></div><article class="answer-block pending"><div class="answer"><p>收到，我先整理一下你的要求。</p></div><div class="reply-footer"><i class="spin"></i><span style="font-size:12px">正在思考…</span></div></article>')
+ input.value='';attachment='';running=true;renderAttachment();status();$('#flow').scrollTop=$('#flow').scrollHeight
+ timer=setTimeout(()=>{
+  running=false;scene=0;status()
+  const block=$('.pending')
+  if(block){block.classList.remove('pending');block.innerHTML='<div class="answer"><p>这是原型中的示例回复。你的输入已经保留在对话里。</p><p style="color:var(--muted);font-size:14px">你可以从右上角的「更多」切换到执行中、等待确认和有变更的场景，看看这些操作什么时候出现。</p></div>'+footer()}
+ },1700)
+}
+async function act(name,trigger){
+ if(name==='sidebar'){closeMenu();sidebar()}
+ else if(name==='theme'){document.documentElement.toggleAttribute('data-light');safeStore.set('aye.n.theme',document.documentElement.hasAttribute('data-light')?'light':'dark');theme();closeMenu()}
+ else if(name==='close')sheet.close()
+ else if(name==='new')newChat()
+ else if(name==='chat'){closeRail();closeMenu()}
+ else if(name==='scenarios')showScenarios()
+ else if(name==='connect')connect()
+ else if(name==='connected'){hosts[host].connected=true;sheet.close();contexts();notify('模拟连接成功')}
+ else if(name==='hosts')openSheet('我的主机','<p>选择一台主机，用于接下来的对话。</p>'+hosts.map((h,i)=>row('server',h.name,'data-host="'+i+'"',h.ip+' · '+(h.connected?'已连接':'未连接'),checked(host===i))).join(''))
+ else if(name==='project'||name==='deployments')openSheet(name==='project'?'选择项目':'我的部署','<p>选择一个项目，回到对话里准备部署。</p>'+row('folder','个人博客','data-action="draft-project"','/projects/my-blog · 最近部署于昨天',I('chevron',14)))
+ else if(name==='draft-project'){sheet.close();input.value='帮我把个人博客部署上线，先检查配置并给出部署计划。';status();input.focus()}
+ else if(name==='terminal'||name==='files'){
+  openSheet(name==='terminal'?'终端':'主机文件',hosts[host].connected?'<p>'+hosts[host].name+' · 示例工作区</p>'+(name==='terminal'?'<pre class="diff">deploy@blog:~$ <span style="color:var(--muted)">等待输入…</span></pre>':row('folder','/var/www/blog','','站点目录')+row('folder','/var/log/nginx','','服务日志')):'<p>连接当前主机后，即可打开'+(name==='terminal'?'终端':'文件')+'。</p><div class="sheet-actions"><button class="btn primary" data-action="connect">连接主机</button></div>')
+ }
+ else if(name==='attachment')openSheet('添加附件','<p>原型使用一份示例日志，体验附件添加和移除。</p>'+row('file','nginx-error.log','data-action="attach-demo"','文本文件 · 2.4 KB',I('plus',15)))
+ else if(name==='attach-demo'){attachment='nginx-error.log';renderAttachment();sheet.close();input.focus()}
+ else if(name==='remove-attachment'){attachment='';renderAttachment()}
+ else if(name==='details'){
+  const article=trigger.closest('.answer-block'),body=article.querySelector('.detail-body')
+  body.hidden=!body.hidden;trigger.ariaExpanded=String(!body.hidden)
+ }
+ else if(name==='copy'){
+  const value=trigger.closest('.answer-block').querySelector('.answer').innerText
+  try{await navigator.clipboard.writeText(value);notify('已复制回答')}catch{notify('当前预览环境无法复制，请选中文字复制')}
+ }
+ else if(name==='changes')changeDetails()
+ else if(name==='records')records()
+ else if(name==='approve'){setScene(3);notify('已模拟应用变更')}
+ else if(name==='reject'){
+  scene=0;running=false;status()
+  $('.task-card').outerHTML='<div class="task-card"><div class="task-head">'+I('shield',16)+'已取消修改<span class="spacer">配置保持原样</span></div></div>'
+ }
+ else if(name==='search'){
+  openSheet('搜索对话','<input id="search" class="search-input" type="search" placeholder="搜索对话标题…" aria-label="搜索对话标题"><div id="searchResults" style="margin-top:10px"></div>')
+  const render=()=>$('#searchResults').innerHTML=chats.map((c,i)=>c.title.includes($('#search').value)?row('chat',esc(c.title),'data-chat="'+i+'"'):'').join('')||'<p style="margin-top:18px">没有匹配的对话</p>'
+  render();$('#search').oninput=render;$('#search').focus()
+ }
+ else if(name==='keys')openSheet('快捷键','<div class="shortcut-list"><div>发送消息<kbd>Enter</kbd></div><div>换行<kbd>Shift Enter</kbd></div><div>选择任务主机<kbd>Ctrl K</kbd></div><div>关闭菜单或弹窗<kbd>Esc</kbd></div><div>切换原型场景<kbd>Alt 1 / 2 / 3 / 4</kbd></div></div>')
+}
+document.addEventListener('click',event=>{
+ const b=event.target.closest('button')
+ if(!b){if(!menu.contains(event.target))closeMenu();return}
+ if(b.dataset.menu){showMenu(b.dataset.menu,b);return}
+ const d=b.dataset
+ if(d.scene!==undefined){active=-1;renderThreads();setScene(+d.scene)}
+ else if(d.host!==undefined){host=+d.host;closeMenu(true);sheet.close();contexts()}
+ else if(d.permission!==undefined){permission=+d.permission;closeMenu(true);contexts()}
+ else if(d.model!==undefined){model=+d.model;closeMenu(true);contexts()}
+ else if(d.chat!==undefined){active=+d.chat;setScene(chats[active].scene);$('#title').textContent=chats[active].title;renderThreads()}
+ else if(d.action)void act(d.action,b)
+ if(!menu.contains(b)&&!b.dataset.menu)closeMenu()
+})
+document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target)&&!owner?.contains(e.target))closeMenu()})
+menu.addEventListener('keydown',e=>{
+ const items=[...menu.querySelectorAll('button:not(:disabled)')]
+ const at=items.indexOf(document.activeElement)
+ if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){
+  e.preventDefault();items[e.key==='Home'?0:e.key==='End'?items.length-1:(at+(e.key==='ArrowDown'?1:items.length-1))%items.length]?.focus()
+ }
+ if(e.key==='Tab')closeMenu()
+})
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){
+  if(!menu.hidden){e.preventDefault();closeMenu(true);return}
+  if(document.body.classList.contains('rail-open')){closeRail();$('.reopen').focus()}
+ }
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){
+  e.preventDefault();if(sheet.open)sheet.close();showMenu('host',$('#host'));menu.querySelector('button')?.focus()
+ }
+ if(e.altKey&&'1234'.includes(e.key)){e.preventDefault();active=-1;renderThreads();setScene(+e.key-1)}
+ if(!menu.hidden&&e.key==='ArrowDown'&&document.activeElement===owner){e.preventDefault();menu.querySelector('button')?.focus()}
+})
+sheet.addEventListener('click',e=>{if(e.target===sheet){const r=sheet.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)sheet.close()}})
+input.addEventListener('input',status)
+input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();simulateSend()}})
+send.onclick=simulateSend
+window.addEventListener('resize',()=>{closeMenu();closeRail()})
+icons();theme();renderThreads();setScene(0)
+const requested=Number(new URLSearchParams(location.search).get('scene'))
+if(requested>=1&&requested<=3)setScene(requested)
+</script></body></html>

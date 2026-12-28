@@ -294,7 +294,7 @@
 }
 
 .gs-keyInput:focus {
-  border-color: var(--dsw-static-neutral-bluish-400);
+  border-color: var(--focus);
 }
 
 .gs-keyButton {

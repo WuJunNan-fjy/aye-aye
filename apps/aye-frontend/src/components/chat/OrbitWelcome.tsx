@@ -1,52 +1,114 @@
-import { memo } from 'react'
-import { ArrowRight, HardDrive, Rocket, ScrollText, ShieldCheck } from 'lucide-react'
-import { AICharacter } from '@/components/ai-character/AICharacter'
+import { memo, useEffect, useState } from 'react'
+import { ChevronDown, X } from 'lucide-react'
+import { AyeIcon } from '@/components/AyeIcon'
+import { guides, selectTask, suggestions, taskDraft, type TaskSelection } from './taskGuides'
 
-const suggestions = [
-  { title: '巡检主机', detail: '查看负载、内存和服务状态', prompt: '巡检这台主机：检查 CPU、内存、磁盘占用和主要服务状态，汇总需要关注的问题。', icon: ShieldCheck },
-  { title: '排查日志', detail: '定位近期错误与相关服务', prompt: '查找这台主机最近的报错日志，按服务归类，列出错误时间和可能的排查方向。', icon: ScrollText },
-  { title: '分析磁盘', detail: '定位大文件与高占用目录', prompt: '分析这台主机的磁盘占用，定位高占用目录和大文件，给出清理建议。', icon: HardDrive },
-  { title: '准备部署', detail: '检查项目与部署前置条件', prompt: '检查当前项目的部署前置条件，列出需要确认的主机、运行环境和配置。', icon: Rocket },
-]
-
-export function OrbitWelcome() {
+const deploymentPreview = '选择项目和目标主机，生成可编辑的部署请求。'
+export const OrbitWelcome = memo(function OrbitWelcome({
+  project,
+  diagnosing,
+}: {
+  project?: string
+  diagnosing?: boolean
+}) {
   return (
-    <section className="orbit-welcome" aria-labelledby="orbit-welcome-title">
-      <div className="orbit-welcome-copy">
-        <h1 id="orbit-welcome-title">今天要处理<br />什么任务？</h1>
-        <p>从排查故障到部署项目，把任务交给你的运维 Agent。</p>
-      </div>
-      <div className="orbit-figure">
-        <svg className="orbit-rings" viewBox="0 0 320 200" aria-hidden="true" fill="none">
-          <g transform="rotate(-24 160 100)">
-            <ellipse cx="160" cy="100" rx="146" ry="57" />
-            <ellipse cx="160" cy="100" rx="117" ry="45" strokeDasharray="2 4" />
-            <circle className="orbit-ring-node" cx="296" cy="79.3" r="4.2" />
-            <circle className="orbit-ring-node-secondary" cx="24" cy="121" r="3" />
-          </g>
-        </svg>
-        <AICharacter state="idle" size={130} followPointer />
-      </div>
-    </section>
-  )
-}
-
-export const OrbitTaskStarters = memo(function OrbitTaskStarters({ onChoose }: { onChoose: (prompt: string) => void }) {
-  return (
-    <section className="orbit-starters" aria-labelledby="orbit-starters-title">
-      <h2 id="orbit-starters-title">从这些任务开始</h2>
-      <div className="orbit-starter-grid">
-        {suggestions.map(({ title, detail, prompt, icon: Icon }) => (
-          <button type="button" key={title} className="orbit-starter" title="填入输入框" onClick={() => onChoose(prompt)}>
-            <span className="orbit-starter-top">
-              <span className="orbit-starter-icon"><Icon size={17} strokeWidth={1.65} aria-hidden="true" /></span>
-              <ArrowRight size={15} strokeWidth={1.55} className="orbit-starter-arrow" aria-hidden="true" />
-            </span>
-            <strong>{title}</strong>
-            <span className="orbit-starter-detail">{detail}</span>
-          </button>
-        ))}
-      </div>
-    </section>
+    <h1 className="chat-intro">
+      {project ? '准备部署 ' + project : diagnosing ? '排查部署失败原因' : '今天想折腾点什么？'}
+    </h1>
   )
 })
+
+export function OrbitTaskStarters({
+  draft,
+  onChoose,
+  onDeploy,
+  onPreview,
+}: {
+  draft: string
+  onChoose: (prompt: string, focusComposer: boolean) => void
+  onDeploy: () => void
+  onPreview: (prompt: string) => void
+}) {
+  const [selected, setSelected] = useState<TaskSelection | null>(null)
+  // 手动编辑后交还文本控制权，取消或更换参数不能覆盖用户输入。
+  useEffect(() => {
+    if (selected && draft !== taskDraft(selected)) setSelected(null)
+  }, [draft, selected])
+  function choose(next: TaskSelection | null) {
+    onPreview('')
+    setSelected(next)
+    onChoose(next ? taskDraft(next) : (selected?.original ?? ''), !selected || !next)
+  }
+  if (selected) {
+    const { task } = selected
+    const guide = guides[task.alias]
+    return (
+      <div className="chat-actions" data-task={task.alias}>
+        <div className="home-params" role="group" aria-label="任务选项">
+          <span>
+            <AyeIcon name={task.icon} size={18} />
+            {task.label}
+          </span>
+          {(['subject', 'range'] as const).map((key) => (
+            <label key={key}>
+              <select
+                aria-label={key === 'subject' ? '检查对象' : task.alias === 'disk' ? '结果数量' : '时间范围'}
+                value={selected[key]}
+                onChange={(e) => choose({ ...selected, [key]: e.target.value })}
+              >
+                {(key === 'subject' ? guide.subjects : guide.ranges).map((value) => (
+                  <option key={value}>{value}</option>
+                ))}
+              </select>
+              <ChevronDown aria-hidden="true" />
+            </label>
+          ))}
+          <button
+            type="button"
+            className="ag-icon-btn"
+            aria-label="取消选择"
+            title="取消选择"
+            onClick={() => choose(null)}
+          >
+            <X />
+          </button>
+        </div>
+      </div>
+    )
+  }
+  return (
+    <div className="chat-actions">
+      <div role="group" aria-label="快捷任务" className="chat-starters">
+        {suggestions.map((task) => {
+          const preview = task.alias === 'deploy' ? deploymentPreview : taskDraft(selectTask(task, ''))
+          return (
+            <button
+              key={task.alias}
+              data-task={task.alias}
+              type="button"
+              className="orbit-starter"
+              aria-description={preview}
+              onPointerEnter={(e) => {
+                if (e.pointerType === 'mouse') onPreview(preview)
+              }}
+              onPointerLeave={() => onPreview('')}
+              onFocus={() => onPreview(preview)}
+              onBlur={() => onPreview('')}
+              onClick={() => {
+                if (task.alias === 'deploy') {
+                  onPreview('')
+                  onDeploy()
+                  return
+                }
+                choose(selectTask(task, draft))
+              }}
+            >
+              <AyeIcon name={task.icon} size={18} />
+              {task.label}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}

@@ -1,90 +1,62 @@
-/* ============================================================
- * aye-g：对话 + 主机视图的样式（设计规格见 docs/prototype/aye-g/index.html）
- *
- * 约定：
- *   - 类名统一带 ag- 前缀，只在 .ag-app 外壳内生效，不污染既有页面。
- *   - 颜色走本文件的作用域 token（浅色为底，html.dark 下切深色），
- *     深色为默认外观。
- *   - 数值（748 列宽、16/28 正文、22/20/12 圆角等）取自设计稿。
- * ============================================================ */
+/* 颜色与 Ant Design、设置弹层和菜单共用 tokens.css */
+body {
+  --ag-bg: var(--app-background);
+  --ag-paper: var(--surface);
+  --ag-fg: var(--text-primary);
+  --ag-fg2: var(--text-secondary);
+  --ag-fg3: var(--text-muted);
+  --ag-line: var(--border);
+  --ag-line2: var(--border-subtle);
+  --ag-hover: var(--hover);
+  --ag-side-bg: var(--sidebar-background);
+  --ag-side-on: var(--sidebar-selected);
+  --ag-accent: var(--accent);
+  --ag-accent-soft: var(--brand-wash);
+  --ag-accent-line: color-mix(in srgb, var(--accent) 55%, transparent);
+  --ag-btn: var(--accent);
+  --ag-btn-hover: var(--accent-hover);
+  --ag-danger: var(--error);
+  --ag-danger-soft: color-mix(in srgb, var(--error) 12%, transparent);
+  --ag-btn-danger: #b4403b;
+  --ag-btn-danger-hover: #a63f3a;
+  --ag-amber: var(--state-warning-dot);
+  --ag-amber-ink: var(--warning);
+  --ag-amber-soft: color-mix(in srgb, var(--warning) 13%, transparent);
+  --ag-amber-meta: var(--warning);
+  --ag-bubble: var(--selected);
+  --ag-code-bg: var(--code-surface);
+  --ag-disabled: var(--hover);
+  --ag-disabled-fg: var(--text-muted);
+  --ag-del-fg: var(--error);
+  --ag-ins-fg: var(--success);
+  --ag-ins-soft: color-mix(in srgb, var(--success) 10%, transparent);
+  --ag-on-accent: var(--on-accent);
+  --ag-panel: var(--surface);
+  --ag-ok: var(--success);
+  --ag-bad: var(--error);
+  --ag-warn: var(--warning);
+  --ag-screen-bg: var(--code-surface);
+}
 
-/* ---------- token ---------- */
 .ag-app {
-  --ag-bg: rgb(255, 255, 255);
-  --ag-fg: rgb(13, 13, 13);
-  --ag-fg2: rgb(74, 74, 74);
-  --ag-fg3: rgb(122, 122, 122);
-  --ag-line: rgb(229, 229, 229);
-  --ag-line2: rgb(217, 217, 217);
-  --ag-hover: rgba(0, 0, 0, 0.045);
-  --ag-accent: rgb(46, 132, 255);
-  --ag-accent-soft: rgba(46, 132, 255, 0.12);
-  --ag-danger: rgb(227, 73, 72);
-  --ag-danger-soft: rgba(227, 73, 72, 0.1);
-  --ag-amber: rgb(217, 119, 6);
-  --ag-amber-ink: rgb(180, 83, 9);
-  --ag-amber-soft: rgba(245, 158, 11, 0.14);
-  --ag-amber-meta: rgb(180, 83, 9);
-  --ag-bubble: rgb(228, 241, 255);
-  --ag-code-bg: rgb(248, 248, 248);
-  --ag-paper: rgb(255, 255, 255);
-  --ag-disabled: rgb(160, 160, 160);
-  --ag-del-fg: rgb(187, 45, 45);
-  --ag-ins-fg: rgb(9, 105, 59);
-  --ag-on-accent: #fff;
-
-  /* 主机视图 */
-  --ag-panel: rgb(255, 255, 255);
-  --ag-ok: rgb(5, 150, 105);
-  --ag-bad: rgb(220, 38, 38);
-  --ag-warn: rgb(217, 119, 6);
-  --ag-screen-bg: rgb(247, 247, 248);
-
   background: var(--ag-bg);
   color: var(--ag-fg);
   font-family: var(--font-ui);
-  font-size: 15px;
+  font-size: var(--text-body);
   line-height: 1.5;
 }
 
-html.dark .ag-app {
-  --ag-bg: rgb(21, 21, 23);
-  --ag-fg: rgb(249, 250, 251);
-  --ag-fg2: rgb(172, 172, 172);
-  --ag-fg3: rgb(122, 122, 122);
-  --ag-line: rgb(52, 52, 52);
-  --ag-line2: rgb(66, 66, 66);
-  --ag-hover: rgba(255, 255, 255, 0.06);
-  --ag-accent: rgb(103, 158, 254);
-  --ag-accent-soft: rgba(103, 158, 254, 0.16);
-  --ag-danger: rgb(242, 90, 90);
-  --ag-danger-soft: rgba(242, 90, 90, 0.14);
-  --ag-amber: rgb(245, 158, 11);
-  --ag-amber-ink: rgb(251, 191, 36);
-  --ag-amber-soft: rgba(245, 158, 11, 0.14);
-  --ag-amber-meta: rgb(251, 191, 36);
-  --ag-bubble: rgb(34, 50, 84);
-  --ag-code-bg: rgb(30, 30, 32);
-  --ag-paper: rgb(30, 30, 32);
-  --ag-disabled: rgb(92, 92, 92);
-  --ag-del-fg: rgb(255, 141, 141);
-  --ag-ins-fg: rgb(116, 227, 159);
-
-  --ag-panel: rgb(30, 30, 32);
-  --ag-ok: rgb(52, 211, 153);
-  --ag-bad: rgb(248, 113, 113);
-  --ag-warn: rgb(251, 191, 36);
-  --ag-screen-bg: #17181a;
-}
-
-.ag-app button {
+/* 用 :where 把重置规则的特异性降到最低（仅元素级）：
+   否则 `.ag-app button`（0,1,1）会压过 `.ag-btn-primary`、`.ag-link`、`.ag-tab` 等
+   单类选择器，把按钮自己的 color 覆盖成继承色（浅色下蓝底黑字、链接不变蓝等）。 */
+:where(.ag-app) button {
   font: inherit;
   color: inherit;
   cursor: pointer;
 }
 
 .ag-app :focus-visible {
-  outline: 2px solid var(--ag-accent);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
   border-radius: 6px;
 }
@@ -97,8 +69,8 @@ html.dark .ag-app {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  border: 1.5px solid var(--ag-line2);
-  border-top-color: var(--ag-fg2);
+  border: 1.5px solid var(--ag-accent-soft);
+  border-top-color: var(--ag-accent);
   animation: ag-spin 0.9s linear infinite;
 }
 
@@ -131,12 +103,13 @@ html.dark .ag-app {
 }
 
 .ag-btn:disabled { opacity: 0.5; cursor: default; }
-.ag-btn-ghost { border-color: var(--ag-line2); color: var(--ag-fg); }
-.ag-btn-ghost:hover:not(:disabled) { background: var(--ag-hover); }
-.ag-btn-primary { background: var(--ag-accent); color: var(--ag-on-accent); }
-.ag-btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
-.ag-btn-bad { background: var(--ag-danger); color: #fff; }
-.ag-btn-bad:hover:not(:disabled) { filter: brightness(1.08); }
+.ag-btn-ghost { border-color: var(--ag-line); color: var(--ag-fg); }
+.ag-btn-ghost:hover:not(:disabled) { background: var(--ag-hover); border-color: var(--ag-line); }
+.ag-btn-primary { background: var(--ag-btn); color: var(--ag-on-accent); font-weight: 600; }
+.ag-btn-primary:hover:not(:disabled) { background: var(--ag-btn-hover); }
+.ag-btn-primary:disabled { background: var(--ag-disabled); color: var(--ag-disabled-fg); opacity: 1; }
+.ag-btn-bad { background: var(--ag-btn-danger); color: #fff; font-weight: 600; }
+.ag-btn-bad:hover:not(:disabled) { background: var(--ag-btn-danger-hover); }
 
 .ag-icon-btn {
   display: inline-grid;
@@ -230,44 +203,6 @@ html.dark .ag-app {
   background: var(--ag-bg);
 }
 
-.ag-side {
-  width: 232px;
-  flex: none;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  padding: 14px 10px;
-  background: var(--ag-bg);
-  border-right: 1px solid var(--ag-line);
-}
-
-.ag-nav {
-  display: flex;
-  gap: 4px;
-  padding: 2px;
-  margin-bottom: 16px;
-  border: 1px solid var(--ag-line);
-  border-radius: 12px;
-  background: var(--ag-paper);
-}
-
-.ag-nav button {
-  flex: 1;
-  height: 32px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--ag-fg2);
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.ag-nav button.is-on { background: var(--ag-hover); color: var(--ag-fg); }
-
 .ag-side-h {
   display: flex;
   align-items: center;
@@ -307,8 +242,8 @@ html.dark .ag-app {
   padding: 8px 10px;
 }
 
-.ag-side-item:hover,
-.ag-side-item.is-on { background: var(--ag-hover); }
+.ag-side-item:hover { background: var(--ag-hover); }
+.ag-side-item.is-on { background: var(--ag-paper); }
 
 .ag-side-item b {
   display: block;
@@ -345,7 +280,7 @@ html.dark .ag-app {
   opacity: 0;
 }
 
-.ag-side-list li:hover .ag-side-del,
+.session-line:hover .ag-side-del,
 .ag-side-del:focus-visible { opacity: 1; }
 .ag-side-del:hover { color: var(--ag-danger); background: var(--ag-danger-soft); }
 
@@ -581,7 +516,7 @@ html.dark .ag-app {
 .ag-tool-meta { flex: none; font-size: 12px; color: var(--ag-fg3); }
 
 .ag-tool-inspect {
-  display: none;
+  opacity: 0;
   flex: none;
   border: 0;
   background: transparent;
@@ -592,7 +527,7 @@ html.dark .ag-app {
 
 .ag-tool:hover .ag-tool-inspect,
 .ag-tool.is-inspected .ag-tool-inspect,
-.ag-tool-inspect:focus-visible { display: inline; }
+.ag-tool-inspect:focus-visible, .ag-tool:focus-within .ag-tool-inspect { opacity: 1; }
 
 .ag-tool.is-write .ag-tool-name::before {
   content: "";
@@ -659,8 +594,8 @@ html.dark .ag-app {
   word-break: break-all;
 }
 
-.ag-del { display: block; color: var(--ag-del-fg); }
-.ag-ins { display: block; color: var(--ag-ins-fg); }
+.ag-del { display: block; color: var(--ag-del-fg); background: var(--ag-danger-soft); }
+.ag-ins { display: block; color: var(--ag-ins-fg); background: var(--ag-ins-soft); }
 
 /* 回执 */
 .ag-turn-meta {
@@ -858,7 +793,7 @@ html.dark .ag-app {
 }
 
 .ag-q-free::placeholder { color: var(--ag-fg3); }
-.ag-q-free:focus { border-color: var(--ag-accent); }
+.ag-q-free:focus { border-color: var(--focus); }
 .ag-q-page { font-size: 12px; color: var(--ag-fg3); }
 
 /* 胶囊输入框（InputBar 在新外壳里的样子） */
@@ -870,20 +805,9 @@ html.dark .ag-app {
 
 .ag-app .inp-card {
   max-width: none;
-  gap: 8px;
-  padding: 12px 12px 10px 14px;
-  border: 1px solid var(--ag-line2);
-  border-radius: 26px;
-  background: var(--ag-paper);
-  box-shadow: none;
-  font-size: 16px;
-  line-height: 24px;
-  transition: border-color 0.15s, box-shadow 0.15s;
-}
-
-.ag-app .inp-card:focus-within {
-  border-color: var(--ag-accent);
-  box-shadow: 0 0 0 3px var(--ag-accent-soft);
+  gap: 10px;
+  padding: 14px 14px 12px;
+  border-radius: 18px;
 }
 
 .ag-app .inp-textarea {
@@ -896,6 +820,9 @@ html.dark .ag-app {
   color: var(--ag-fg);
   caret-color: var(--ag-accent);
 }
+
+/* 去掉全局 :focus-visible 给输入框画的第二圈蓝色描边 */
+.ag-app .inp-textarea:focus-visible { outline: none; }
 
 .ag-app .inp-textarea::placeholder { color: var(--ag-fg3); }
 .ag-app .inp-textarea:disabled { color: var(--ag-fg3); }
@@ -917,20 +844,20 @@ html.dark .ag-app {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: var(--ag-accent);
+  background: var(--ag-btn);
   color: var(--ag-on-accent);
 }
 
-.ag-app .inp-primary:hover:not(:disabled) { background: var(--ag-accent); }
-.ag-app .inp-primary:disabled { background: var(--ag-disabled); opacity: 1; }
+.ag-app .inp-primary:hover:not(:disabled) { background: var(--ag-btn-hover); }
+.ag-app .inp-primary:disabled { background: var(--ag-disabled); color: var(--ag-disabled-fg); opacity: 1; }
 
 .ag-app .inp-primary-stop,
 .ag-app .inp-primary-stop:disabled {
-  background: var(--ag-fg);
-  color: var(--ag-bg);
+  background: var(--ag-btn-danger);
+  color: #fff;
 }
 
-.ag-app .inp-primary-stop:hover:not(:disabled) { background: var(--ag-fg); }
+.ag-app .inp-primary-stop:hover:not(:disabled) { background: var(--ag-btn-danger-hover); }
 
 .ag-app .inp-deploy { width: 32px; height: 32px; color: var(--ag-fg2); }
 .ag-app .inp-deploy:hover:not(:disabled) { background: var(--ag-hover); color: var(--ag-fg); }
@@ -1123,9 +1050,9 @@ html.dark .ag-app {
 }
 
 .ag-page {
-  max-width: 980px;
+  max-width: 1200px;
   margin: 0 auto;
-  padding: 26px 28px 48px;
+  padding: clamp(24px, 3.5vw, 48px) clamp(18px, 4vw, 56px) 48px;
 }
 
 .ag-phead {
@@ -1136,7 +1063,7 @@ html.dark .ag-app {
   margin-bottom: 20px;
 }
 
-.ag-phead h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+.ag-phead h1 { margin: 0; font-size: 26px; font-weight: 650; letter-spacing: -0.01em; }
 .ag-phead p { margin: 4px 0 0; font-size: 13.5px; color: var(--ag-fg2); }
 .ag-phead-tools { display: flex; align-items: center; gap: 10px; }
 
@@ -1198,14 +1125,14 @@ html.dark .ag-app {
 
 .ag-hosts {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 284px), 1fr));
   gap: 16px;
 }
 
 .ag-hosts.is-list { display: flex; flex-direction: column; gap: 8px; }
 
 .ag-hcard {
-  border: 1px solid var(--ag-line);
+  border: 1px solid var(--ag-line2);
   border-radius: 14px;
   background: var(--ag-panel);
   overflow: hidden;
@@ -1213,14 +1140,7 @@ html.dark .ag-app {
   transition: border-color 0.15s, transform 0.15s;
 }
 
-.ag-hcard:hover { border-color: var(--ag-line2); transform: translateY(-1px); }
-
-.ag-screen { padding: 10px 14px 12px; background: var(--ag-screen-bg); }
-
-.ag-screen-top { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-
-.ag-dots { display: inline-flex; gap: 5px; }
-.ag-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--ag-line2); }
+.ag-hcard:hover { border-color: var(--ag-line); transform: translateY(-1px); }
 
 .ag-screen-id {
   font-family: var(--font-mono);
@@ -1231,37 +1151,12 @@ html.dark .ag-app {
   text-overflow: ellipsis;
 }
 
-.ag-screen-body { display: flex; align-items: flex-end; gap: 14px; }
-
-.ag-screen-rows {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  font-size: 12.5px;
-}
-
-.ag-screen-rows div { display: flex; gap: 10px; }
-.ag-screen-rows span { flex: none; width: 2.2em; color: var(--ag-fg3); }
-
-.ag-screen-rows b {
-  font-weight: 500;
-  color: var(--ag-fg);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.ag-screen.is-off .ag-screen-rows b { color: var(--ag-fg2); }
-
 .ag-spark { flex: none; width: 112px; height: 34px; color: var(--ag-ok); }
 .ag-spark-line { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
 .ag-spark-fill { fill: currentColor; opacity: 0.12; stroke: none; }
 .ag-spark.is-off { color: var(--ag-fg3); opacity: 0.7; }
 .ag-spark.is-off line { stroke: currentColor; stroke-width: 1.2; }
 
-.ag-hcard-foot { padding: 12px 14px; }
 .ag-hcard-title { display: flex; align-items: center; gap: 8px; }
 
 .ag-hcard-name {
@@ -1293,13 +1188,13 @@ html.dark .ag-app {
   align-items: center;
   gap: 14px;
   padding: 12px 14px;
-  border: 1px solid var(--ag-line);
+  border: 1px solid var(--ag-line2);
   border-radius: 12px;
   background: var(--ag-panel);
   cursor: pointer;
 }
 
-.ag-hrow:hover { border-color: var(--ag-line2); }
+.ag-hrow:hover { border-color: var(--ag-line); }
 .ag-hrow-main { display: flex; align-items: center; gap: 8px; min-width: 0; }
 
 .ag-hrow-name {
@@ -1438,17 +1333,14 @@ html.dark .ag-app {
 .ag-tagline.is-ok { color: var(--ag-ok); background: color-mix(in srgb, var(--ag-ok) 14%, transparent); }
 .ag-tagline.is-bad { color: var(--ag-bad); background: color-mix(in srgb, var(--ag-bad) 14%, transparent); }
 
-.ag-range {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
-  border: 1px solid var(--ag-line);
-  border-radius: 8px;
-  font-size: 12.5px;
-  color: var(--ag-fg2);
+.ag-time-range button[aria-pressed] { width: auto; font-size: 12px; padding: 0 10px; }
+.ag-time-range button:hover { color: var(--text-primary); }
+.ag-chart { position: relative; min-width: 0; }
+.ag-chart-tip {
+  position: absolute; right: 12px; top: 40px; z-index: 1; display: grid; gap: 3px;
+  padding: 8px 10px; font-size: 12px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); box-shadow: var(--dialog-shadow); pointer-events: none;
 }
-
 .ag-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 
 .ag-chart {
@@ -1470,7 +1362,7 @@ html.dark .ag-app {
 .ag-chart-head span { font-size: 12.5px; color: var(--ag-fg2); }
 .ag-chart-head b { font-size: 20px; font-weight: 600; }
 
-.ag-chart svg { display: block; width: 100%; height: auto; color: var(--ag-ok); }
+.ag-chart svg { cursor: crosshair; display: block; width: 100%; height: auto; color: var(--ag-ok); }
 .ag-chart-grid { stroke: var(--ag-line); stroke-width: 1; }
 .ag-chart-tick { fill: var(--ag-fg3); font-size: 9.5px; }
 .ag-chart-area { fill: currentColor; opacity: 0.1; }
@@ -1483,8 +1375,8 @@ html.dark .ag-app {
   stroke-linecap: round;
 }
 
-.ag-chart-line.is-load5 { opacity: 0.6; }
-.ag-chart-line.is-load15 { opacity: 0.35; }
+.ag-chart-line.is-load5 { stroke: light-dark(#3369b7, #8eb8ff); }
+.ag-chart-line.is-load15 { stroke: var(--warning); }
 
 .ag-chart-empty {
   height: 110px;
@@ -1512,8 +1404,8 @@ html.dark .ag-app {
   border-top: 2px solid var(--ag-ok);
 }
 
-.ag-legend-dot.is-load5 { opacity: 0.6; }
-.ag-legend-dot.is-load15 { opacity: 0.35; }
+.ag-legend-dot.is-load5 { border-color: light-dark(#3369b7, #8eb8ff); }
+.ag-legend-dot.is-load15 { border-color: var(--warning); }
 
 /* 操作历史时间轴 */
 .ag-tl { list-style: none; margin: 0; padding: 4px 0 0 6px; }
@@ -1616,7 +1508,7 @@ html.dark .ag-app {
 
 @media (max-width: 880px) {
   .ag-chat { grid-template-columns: minmax(0, 1fr); }
-  .ag-right { display: none; }
+  /* 右栏窄屏浮层由 workspace.css 定位 */
   .ag-charts { grid-template-columns: 1fr; }
   .ag-hrow { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.3fr) auto; }
   .ag-hrow .ag-lx:nth-of-type(2),

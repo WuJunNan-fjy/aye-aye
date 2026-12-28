@@ -1,15 +1,14 @@
+import { Link } from 'react-router-dom'
 import { Dropdown } from 'antd'
-import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
+import { AyeIcon } from '@/components/AyeIcon'
+import { Pencil, Trash2 } from 'lucide-react'
 import type { Host } from '@/api/hostApi'
 import type { HostMetricsLatest } from '@/api/hostMetricsApi'
-import { hostStatusLabels } from '@/lib/hostConnections'
-import { formatRelativeTime, formatUptime } from '@/lib/time'
+import { hostStatusLabels, openHostConnections } from '@/lib/hostConnections'
+import { formatDateTime, formatRelativeTime, formatUptime } from '@/lib/time'
 import { Sparkline } from './Sparkline'
 
-/**
- * 主机卡片：上半是「状态屏」（系统 / 运行时长 / 负载 + CPU 走势），下半是名称、状态、最后操作。
- * 状态只写后端知道的事实：是否已建立 SSH 连接；指标是最近一次采样，没有就显示「—」。
- */
+/** SSH 连接状态与资源采样分开呈现。断开连接后仍可查看最后一次采样。 */
 
 export type HostStatus = 'disconnected' | 'connecting' | 'connected' | 'error'
 export type HostsView = 'grid' | 'list'
@@ -36,7 +35,7 @@ function MoreMenu({ name, onEdit, onRemove }: { name: string; onEdit: () => void
         aria-label={`${name} 的更多操作`}
         onClick={(e) => { e.stopPropagation() }}
       >
-        <MoreHorizontal size={15} strokeWidth={1.7} />
+        <AyeIcon name="more" size={17} />
       </button>
     </Dropdown>
   )
@@ -61,6 +60,14 @@ export function HostCard({ host, status, metrics, lastOpAt, view, onOpen, onEdit
     ? `${fmtLoad(metrics.load1)} · ${fmtLoad(metrics.load5)} · ${fmtLoad(metrics.load15)}`
     : '—'
   const last = lastOpAt !== null ? `最后操作 ${formatRelativeTime(lastOpAt)}` : '还没有操作'
+  const shortcuts = <div className="host-shortcuts" onClick={e => e.stopPropagation()}>
+    {connected ? <>
+      <Link className="ag-icon-btn" title="终端" aria-label={host.name + ' 终端'} to={'/hosts/' + host.id + '?tab=terminal'}><AyeIcon name="terminal" size={16} /></Link>
+      <Link className="ag-icon-btn" title="文件管理" aria-label={host.name + ' 文件管理'} to={'/hosts/' + host.id + '?tab=files'}><AyeIcon name="folder" size={16} /></Link>
+    </> : <button type="button" className="ag-link" disabled={status === 'connecting'}
+      onClick={() => openHostConnections(host.id)}>{status === 'connecting' ? '连接中' : '连接主机'}</button>}
+    <MoreMenu name={host.name} onEdit={onEdit} onRemove={onRemove} />
+  </div>
   const address = `${host.username}@${host.address}:${host.port}`
 
   if (view === 'list') {
@@ -75,38 +82,45 @@ export function HostCard({ host, status, metrics, lastOpAt, view, onOpen, onEdit
         <span className="ag-lx">{address}</span>
         <span className="ag-lx">{os}</span>
         <span className="ag-lx">{last}</span>
-        <MoreMenu name={host.name} onEdit={onEdit} onRemove={onRemove} />
+        {shortcuts}
       </article>
     )
   }
 
   return (
     <article className="ag-hcard" onClick={onOpen}>
-      <div className={`ag-screen${connected ? '' : ' is-off'}`}>
-        <div className="ag-screen-top">
-          <span className="ag-dots" aria-hidden="true"><i /><i /><i /></span>
-          <span className="ag-screen-id">{address}</span>
-        </div>
-        <div className="ag-screen-body">
-          <div className="ag-screen-rows">
-            <div><span>系统</span><b>{os}</b></div>
-            <div><span>运行</span><b>{uptime}</b></div>
-            <div><span>负载</span><b>{load}</b></div>
-          </div>
-          <Sparkline values={metrics?.spark ?? []} off={!connected} />
-        </div>
-      </div>
-      <div className="ag-hcard-foot">
+      <div className="ag-hcard-top">
+        <div className="host-symbol" data-connected={connected}><AyeIcon name="server" size={20} /></div>
         <div className="ag-hcard-title">
-          <button type="button" className="ag-hcard-name" onClick={(e) => { e.stopPropagation(); onOpen() }}>
+          <button type="button" title={host.name} className="ag-hcard-name" onClick={(e) => { e.stopPropagation(); onOpen() }}>
             {host.name}
           </button>
-          <span className={`ag-badge is-${status}`}>{hostStatusLabels[status]}</span>
+          <span title={address} className="ag-screen-id">{address}</span>
         </div>
-        <div className="ag-hcard-meta">
-          <span>{last}</span>
-          <MoreMenu name={host.name} onEdit={onEdit} onRemove={onRemove} />
+        <span className={`ag-badge is-${status}`}>{hostStatusLabels[status]}</span>
+      </div>
+      {metrics ? <div className="host-vitals" data-connected={connected}>
+        <div className="host-system">
+          <span title={os}>{os}</span>
+          <span title={'系统负载 ' + load}>运行 {uptime}</span>
         </div>
+        <div className="host-sample">
+          <div>CPU<b>{metrics.cpu == null ? '—' : Math.round(metrics.cpu) + '%'}</b></div>
+          <div>内存<b>{metrics.mem == null ? '—' : Math.round(metrics.mem) + '%'}</b></div>
+          <div className="host-trend">
+            <Sparkline values={metrics.spark} off={!connected} />
+          </div>
+        </div>
+        <div className="host-system">
+          <span title="1 分钟、5 分钟和 15 分钟平均负载">负载 {load}</span>
+          <span title={formatDateTime(metrics.ts)}>{formatRelativeTime(metrics.ts)}采样</span>
+        </div>
+      </div> : <div className="ag-screen-placeholder">
+        <AyeIcon name="server" size={20} />{connected ? '等待首次采样' : '连接主机后可查看资源用量'}
+      </div>}
+      <div className="ag-hcard-meta">
+        <span>{last}</span>
+        {shortcuts}
       </div>
     </article>
   )

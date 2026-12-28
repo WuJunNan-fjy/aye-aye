@@ -86,6 +86,8 @@ interface HostState {
 }
 
 export const useHostStore = create<HostState>((set, get) => {
+  // 「稍后选择」与启动时尚未恢复主机是两种状态。切回窗口时尊重显式留空。
+  let selectionCleared = false
   function patchServerState(hostId: number, patch: Partial<ServerUIState>) {
     const current = get().serverStates
     set({
@@ -159,8 +161,11 @@ export const useHostStore = create<HostState>((set, get) => {
             : { status: 'disconnected', sessionId: null }
       }
 
-      // 恢复当前主机选择：优先上次选择且仍连着的；其次任意已连接主机；
-      // 都没有则仍选中上次选择的主机（处于未连接态，UI 可直接引导重连）。
+      if (selectionCleared && get().currentHostId === null) {
+        set({ serverStates: nextStates })
+        return
+      }
+      // 优先保留当前选择，其次恢复上次主机，再回退到已连接或列表首项。
       const lastId = getLastHostId()
       const currentId = get().currentHostId
       const connectedIds = [...connectedByHost.keys()]
@@ -214,6 +219,7 @@ export const useHostStore = create<HostState>((set, get) => {
     },
 
     selectHost(id: number | null) {
+      selectionCleared = id === null
       if (id === null) {
         set({ currentHostId: null })
         return
@@ -254,6 +260,7 @@ export const useHostStore = create<HostState>((set, get) => {
           error: undefined,
           pendingTrust: undefined,
         })
+        selectionCleared = false
         set({ currentHostId: hostId })
         setLastHostId(hostId)
         return { status: 'connected' }

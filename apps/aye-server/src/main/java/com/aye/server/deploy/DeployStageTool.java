@@ -87,10 +87,7 @@ public final class DeployStageTool implements Tool {
         String command = nullIfBlank(input.path("command").asText(""));
         String purpose = nullIfBlank(input.path("purpose").asText(""));
 
-        // hostId 未知时以 0 占位（上传/远程阶段会带 host_key 的工具各自解析）。
-        DeployRunStore.DeployRun run =
-                runs.createOrGet(ws.id(), ctx.sessionId(), 0);
-        runs.updateStage(run.id(), stage,
+        runs.recordStage(ws.id(), ctx.sessionId(), stage,
                 new StageState(status, command, purpose, summary, System.currentTimeMillis()));
 
         return "[stage=" + stage.id() + " " + status + "]\n"

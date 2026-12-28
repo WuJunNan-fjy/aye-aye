@@ -110,7 +110,7 @@
   cursor: not-allowed;
 }
 
-/* ── Input (32h, 8r, 1px border l2, focus brand) ── */
+/* ── Input (32h, 8r, 1px border, neutral focus) ── */
 .dsh-input-wrap {
   display: inline-flex;
   align-items: center;
@@ -128,8 +128,11 @@
 
 .dsh-input-wrap:focus-within {
   border-color: var(--focus);
-  box-shadow: 0 0 0 2px var(--selected);
+  box-shadow: none;
 }
+
+/* 外层承担聚焦反馈，避免内部输入再出现第二圈描边。 */
+.dsh-input-wrap .dsh-input:focus-visible { outline: none; }
 
 .dsh-input-icon {
   display: inline-flex;

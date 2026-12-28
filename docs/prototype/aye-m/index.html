@@ -1,0 +1,2915 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'"
+    />
+    <title>aye-aye · 新对话</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --base: #fcfbf8;
+        --rail: #fcfbf8;
+        --paper: #fff;
+        --under: #f2f2ef;
+        --on: #252825;
+        --text: #444944;
+        --muted: #6d7474;
+        --faint: #838a88;
+        --edge: #e6e6e0;
+        --stroke: #dfdfdb;
+        --focus: #b5b7b8;
+        --hover: #3234240b;
+        --picked: #e5f0ec;
+        --accent: #157870;
+        --tint: #0e6960;
+        --blue: #5079c1;
+        --purple: #876db5;
+        --gold: #b47038;
+        --signal: #25aa83;
+        --lift: 0 14px 36px -10px #37363512, 0 2px 6px #322e2906, 0 1px 2px #15120e05;
+        --menu: 0 18px 55px -12px #172c3630, 0 3px 12px #192b3809;
+        --curve: cubic-bezier(0.18, 0.77, 0.21, 1);
+        --mono: 'Cascadia Mono', Consolas, monospace;
+      }
+      [data-dark] {
+        color-scheme: dark;
+        --base: #151a21;
+        --rail: #1d222a;
+        --paper: #212731;
+        --under: #2d343e;
+        --on: #f5f4f0;
+        --text: #ccd2da;
+        --muted: #a2aab4;
+        --faint: #95a0a8;
+        --edge: #343b44;
+        --stroke: #3d444d;
+        --focus: #5e6873;
+        --hover: #fff1;
+        --picked: #253e38;
+        --accent: #69e3b5;
+        --tint: #9ae5ca;
+        --blue: #a1c6ff;
+        --purple: #c1abf1;
+        --gold: #efb375;
+        --signal: #69e3b5;
+        --lift: 0 14px 40px -14px #03070f47, 0 3px 14px #02040715;
+        --menu: 0 14px 56px #080a114d, 0 2px 6px #0002;
+      }
+      * {
+        box-sizing: border-box;
+        scrollbar-width: thin;
+        scrollbar-color: var(--stroke) transparent;
+      }
+      body {
+        margin: 0;
+        background: var(--base);
+        color: var(--on);
+        font:
+          14px/1.52 'Inter',
+          'Segoe UI Variable Text',
+          'Segoe UI',
+          'PingFang SC',
+          'Microsoft YaHei UI',
+          'Microsoft YaHei',
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      button,
+      input,
+      textarea {
+        color: inherit;
+        font: inherit;
+        min-width: 0;
+        background: none;
+        border: 0;
+        padding: 0;
+      }
+      button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        border-radius: 9px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition:
+          background 0.17s,
+          color 0.2s,
+          transform 0.22s var(--curve),
+          box-shadow 0.24s;
+      }
+      button:not(:disabled):hover {
+        background: var(--hover);
+        color: var(--on);
+      }
+      button:active:not(:disabled) {
+        transform: scale(0.975);
+      }
+      button:disabled {
+        cursor: default;
+      }
+      button:focus-visible,
+      summary:focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: 2px;
+      }
+      textarea:focus,
+      input:focus {
+        outline: 0;
+      }
+      textarea,
+      input {
+        caret-color: var(--accent);
+      }
+      ::selection {
+        background: color-mix(in srgb, var(--blue) 23%, transparent);
+      }
+      textarea::placeholder,
+      input::placeholder {
+        color: var(--muted);
+        opacity: 1;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      button:focus-visible {
+        outline-offset: 1px;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h2 {
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .icon,
+      .mark {
+        stroke: currentColor;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        fill: none;
+        flex: none;
+        display: block;
+      }
+      .wash {
+        fill: currentColor;
+        fill-opacity: 0.12;
+        stroke: none;
+      }
+      .lit {
+        fill: currentColor;
+        stroke: none;
+      }
+      .tool {
+        width: 32px;
+        height: 32px;
+        color: var(--muted);
+        flex: none;
+      }
+      .flex {
+        flex: 1;
+        min-width: 0;
+      }
+      .logo,
+      .brand,
+      header,
+      .recent-head,
+      .tools,
+      .title,
+      .trace-top,
+      .align,
+      footer,
+      footer div,
+      .row-label,
+      .dialog-row,
+      .rline {
+        display: flex;
+        align-items: center;
+      }
+
+      body {
+        transition:
+          background-color 0.42s,
+          color 0.32s;
+      }
+      #scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 4;
+        background: #27282024;
+        backdrop-filter: blur(2px);
+        animation: fade 0.22s;
+      }
+      aside {
+        position: fixed;
+        z-index: 5;
+        left: 0;
+        top: 0;
+        width: min(286px, 88vw);
+        display: flex;
+        flex-direction: column;
+        height: 100dvh;
+        padding: 0 14px 18px;
+        color: var(--text);
+        background: var(--rail);
+        border-right: 1px solid var(--edge);
+        transform: translateX(-105%);
+        visibility: hidden;
+        transition:
+          transform 0.28s var(--curve),
+          visibility 0s 0.28s;
+      }
+      .show-side aside {
+        visibility: visible;
+        transform: none;
+        transition-delay: 0s;
+      }
+      .brand {
+        padding: 0 1px 0 9px;
+        height: 77px;
+        gap: 11px;
+        flex-shrink: 0;
+        color: var(--on);
+        font-size: 20px;
+        letter-spacing: -0.7px;
+      }
+      nav,
+      .pin,
+      #conversations {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      nav button,
+      .pin button,
+      #conversations button {
+        padding: 0 13px;
+        justify-content: flex-start;
+        height: 42px;
+        gap: 12px;
+        flex-shrink: 0;
+      }
+      nav button .icon,
+      .pin button .icon {
+        color: var(--muted);
+      }
+      nav button.here {
+        font-weight: 600;
+        color: var(--tint);
+        background: var(--picked);
+      }
+      nav .here .icon {
+        color: var(--accent);
+      }
+      .recent-head {
+        color: var(--muted);
+        font-size: 12px;
+        border-top: 1px solid var(--edge);
+        margin-top: 20px;
+        padding: 16px 1px 7px 12px;
+      }
+      .recent-head .tool {
+        width: 28px;
+        height: 28px;
+      }
+      #conversations {
+        overflow: auto;
+        gap: 2px;
+      }
+      #conversations button {
+        padding: 0 11px;
+        font-size: 13px;
+        height: 37px;
+        gap: 10px;
+      }
+      #conversations .icon {
+        color: var(--muted);
+      }
+      .clip,
+      #conversations span {
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        text-align: left;
+      }
+      .pin {
+        border-top: 1px solid var(--edge);
+        margin-top: 14px;
+        padding-top: 12px;
+        gap: 1px;
+      }
+      .pin button {
+        height: 38px;
+        font-size: 13px;
+      }
+
+      main {
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        min-height: 100svh;
+        isolation: isolate;
+      }
+      header {
+        padding: 0 clamp(20px, 2.45vw, 52px);
+        height: 78px;
+        gap: 8px;
+        color: var(--muted);
+        flex: none;
+      }
+      header .tool {
+        width: 35px;
+        height: 35px;
+        color: var(--text);
+      }
+      #recent {
+        font-size: 13px;
+        color: var(--text);
+        height: 35px;
+        padding-inline: 9px;
+      }
+      .logo {
+        gap: 8px;
+        margin-left: 9px;
+        font-size: 19px;
+        font-weight: 650;
+        letter-spacing: -0.7px;
+        color: var(--on);
+      }
+      .logo svg {
+        width: 26px;
+        height: 26px;
+      }
+      .vline {
+        width: 1px;
+        height: 14px;
+        background: var(--stroke);
+        margin: 0 5px;
+      }
+      .home {
+        width: min(718px, calc(100% - 44px));
+        position: relative;
+        margin: clamp(28px, calc(41svh - 204px), 260px) auto auto;
+        z-index: 1;
+        padding-bottom: 44px;
+      }
+      #heading {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 19px;
+        margin-bottom: 33px;
+      }
+      h1 {
+        font-weight: 560;
+        letter-spacing: -0.025em;
+        font-size: clamp(28px, 2.72vw, 38px);
+        text-align: center;
+        line-height: 1.37;
+      }
+      #symbol {
+        height: 76px;
+        display: grid;
+        place-items: center;
+      }
+      .c0 {
+        --ink: var(--accent);
+      }
+      .c1 {
+        --ink: var(--blue);
+      }
+      .c2 {
+        --ink: var(--gold);
+      }
+      .c3 {
+        --ink: var(--purple);
+      }
+      .dot {
+        width: 7px;
+        height: 7px;
+        display: inline-block;
+        background: var(--signal);
+        border-radius: 50%;
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--signal) 13%, transparent);
+        flex: none;
+        margin-right: 3px;
+      }
+      @keyframes fade {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+      @keyframes enter {
+        from {
+          opacity: 0;
+          transform: translateY(5px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      .surface {
+        background: var(--paper);
+        padding: 18px 16px 14px;
+        position: relative;
+        border-radius: 24px;
+        border: 1px solid var(--stroke);
+        box-shadow: var(--lift);
+        transition:
+          border-color 0.24s,
+          box-shadow 0.24s,
+          background 0.4s;
+      }
+      .surface:focus-within {
+        border-color: var(--focus);
+        box-shadow:
+          var(--lift),
+          0 8px 30px #161e2d08;
+      }
+      textarea {
+        display: block;
+        resize: none;
+        padding: 2px 6px;
+        font-size: 16px;
+        line-height: 26px;
+        width: 100%;
+        height: 79px;
+        max-height: 158px;
+      }
+      textarea::placeholder {
+        font-size: 15px;
+      }
+      .tools {
+        gap: 3px;
+        color: var(--text);
+        font-size: 13px;
+        margin-top: 4px;
+      }
+      .tools .tool {
+        color: var(--text);
+      }
+      #add {
+        border: 1px solid var(--stroke);
+        width: 31px;
+        height: 31px;
+        margin-right: 1px;
+      }
+      .tools button[data-menu] {
+        height: 33px;
+        gap: 6px;
+        padding: 0 8px;
+      }
+      .tools button svg:last-child:not(:only-child) {
+        color: var(--muted);
+      }
+      #model svg:first-child {
+        color: var(--purple);
+      }
+      #mode svg:first-child {
+        color: var(--accent);
+      }
+      .send {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: var(--on);
+        color: var(--base);
+        margin-left: 6px;
+      }
+      .send:disabled {
+        background: var(--under);
+        color: var(--faint);
+      }
+      .send:hover:not(:disabled) {
+        color: var(--base);
+        background: var(--on);
+        transform: translateY(-1.5px);
+        box-shadow: 0 4px 10px #0002;
+      }
+
+      .tray {
+        margin: 21px auto 0;
+        display: flex;
+        justify-content: center;
+      }
+      #quick,
+      #params {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        color: var(--text);
+        animation: enter 0.22s var(--curve);
+        font-size: 13px;
+      }
+      #quick button,
+      #params button {
+        height: 36px;
+        padding: 0 13px;
+        gap: 8px;
+        border-radius: 19px;
+      }
+      #quick button:hover,
+      #params .param {
+        background: var(--paper);
+        box-shadow:
+          0 2px 9px #2533480b,
+          0 0 0 1px var(--edge);
+      }
+      #quick svg {
+        color: var(--ink);
+        transition: transform 0.24s var(--curve);
+      }
+      #quick button:hover svg {
+        transform: translateY(-1px) rotate(-8deg) scale(1.08);
+      }
+      #quick button:nth-child(4):hover svg {
+        transform: translate(2px, -2px) rotate(5deg);
+      }
+      #params {
+        gap: 9px;
+      }
+      .row-label {
+        color: var(--ink);
+        gap: 8px;
+      }
+      #clearTask {
+        padding: 0 !important;
+      }
+      .rline {
+        width: 100%;
+        gap: 12px;
+        min-height: 54px;
+        text-align: left;
+        padding: 4px 7px 4px 0;
+        border-radius: 0;
+        color: var(--text);
+        font-size: 14px;
+      }
+      .rline + .rline {
+        border-top: 1px solid var(--edge);
+      }
+      .rline:hover:not(:disabled) {
+        background: transparent;
+        color: var(--tint);
+      }
+      .rline:hover .medal {
+        background: color-mix(in srgb, var(--ink) 12%, var(--paper));
+        color: var(--ink);
+      }
+      .rline:hover .action {
+        transform: translateX(3px);
+        color: var(--accent);
+      }
+      .rline .action {
+        transition:
+          transform 0.2s,
+          color 0.2s;
+        color: var(--faint);
+        display: flex;
+      }
+      .rline time {
+        font-size: 12px;
+        color: var(--muted);
+        min-width: 72px;
+        text-align: right;
+      }
+      .medal {
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        border: 1px solid var(--edge);
+        background: var(--paper);
+        color: var(--ink, var(--muted));
+        border-radius: 10px;
+        transition: 0.2s;
+      }
+      .status {
+        font-size: 12px;
+        color: var(--muted);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 62px;
+      }
+      .status:before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--signal);
+      }
+      .status.warn:before {
+        background: var(--gold);
+      }
+
+      footer {
+        height: 62px;
+        padding: 0 28px;
+        gap: 4px;
+        color: var(--muted);
+        font-size: 13px;
+        flex: none;
+      }
+      footer button {
+        height: 33px;
+        padding: 0 11px;
+      }
+      footer .tool {
+        padding: 0;
+      }
+      footer,
+      header {
+        position: relative;
+        z-index: 2;
+      }
+      #menu,
+      dialog {
+        background: var(--paper);
+        border: 1px solid var(--edge);
+        box-shadow: var(--menu);
+        color: var(--on);
+      }
+      #menu {
+        min-width: 172px;
+        max-width: calc(100vw - 24px);
+        padding: 5px;
+        position: fixed;
+        z-index: 8;
+        border-radius: 13px;
+        animation: enter 0.14s var(--curve);
+        font-size: 13px;
+        max-height: 60dvh;
+        overflow: auto;
+      }
+      #menu button,
+      .dialog-row {
+        width: 100%;
+        justify-content: flex-start;
+        padding: 9px 11px;
+        gap: 10px;
+      }
+      #menu button.chosen {
+        background: var(--hover);
+      }
+      #menu button svg {
+        color: var(--ink, var(--accent));
+      }
+      #menu small {
+        display: block;
+        color: var(--muted);
+        padding: 6px 10px;
+      }
+      dialog {
+        width: min(474px, calc(100% - 32px));
+        padding: 0;
+        border-radius: 20px;
+        max-height: 85dvh;
+      }
+      dialog::backdrop {
+        background: rgb(12 20 26/0.3);
+        backdrop-filter: blur(3px);
+      }
+      dialog[open] {
+        animation: enter 0.22s var(--curve);
+      }
+      .title {
+        padding: 15px 16px 14px 23px;
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background: var(--paper);
+        border-bottom: 1px solid var(--edge);
+      }
+      .title h2 {
+        font-size: 16px;
+        max-width: 85%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      #content {
+        padding: 15px 20px 21px;
+        overflow-wrap: anywhere;
+      }
+      #content p {
+        line-height: 1.8;
+        color: var(--text);
+        margin: 10px 2px 17px;
+      }
+      #content small {
+        color: var(--muted);
+        display: block;
+        margin: 2px;
+      }
+      #content textarea,
+      .search {
+        border-radius: 10px;
+        background: var(--under);
+        padding: 9px 12px;
+        border: 1px solid var(--edge);
+        display: block;
+        width: 100%;
+        font-size: 13px;
+        margin-bottom: 10px;
+        line-height: 20px;
+      }
+      #content textarea {
+        min-height: 220px;
+        font-family: var(--mono);
+        max-height: 40vh;
+      }
+      #content textarea:focus,
+      .search:focus {
+        border-color: var(--focus);
+      }
+      #content .rline {
+        font-size: 13px;
+      }
+      #content .rline time {
+        display: none;
+      }
+      .dialog-row {
+        padding: 12px 9px;
+        color: var(--text);
+      }
+      .dialog-row .icon {
+        color: var(--muted);
+      }
+      .dialog-row.selected {
+        color: var(--tint);
+        background: var(--picked);
+      }
+      .dialog-row small {
+        font-size: 12px;
+      }
+      .dialog-row .clip {
+        flex: 1;
+      }
+      .dialog-row + .dialog-row {
+        margin-top: 3px;
+      }
+      .primary,
+      .minor {
+        padding: 9px 14px;
+        border: 1px solid var(--edge);
+        font-size: 13px;
+      }
+      .primary,
+      .primary:not(:disabled):hover {
+        background: var(--on);
+        border-color: var(--on);
+        color: var(--paper);
+      }
+      .align {
+        gap: 8px;
+      }
+      kbd {
+        font: 12px var(--mono);
+        color: var(--muted);
+        border: 1px solid var(--stroke);
+        padding: 3px 6px;
+        border-radius: 5px;
+      }
+      pre {
+        font: 12.5px/1.9 var(--mono);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        background: var(--under);
+        color: var(--text);
+        border-radius: 12px;
+        padding: 14px;
+      }
+      #attachment {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        margin: 0 0 8px 4px;
+        width: fit-content;
+        max-width: 90%;
+        border: 1px solid var(--edge);
+        border-radius: 10px;
+        font-size: 12px;
+        background: var(--under);
+      }
+      #attachment button {
+        padding: 6px;
+      }
+      .clip b {
+        font-weight: 500;
+      }
+      #attachment svg {
+        color: var(--muted);
+      }
+      #toast {
+        position: fixed;
+        bottom: 29px;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 9px 18px;
+        background: var(--on);
+        color: var(--paper);
+        font-size: 13px;
+        text-align: center;
+        border-radius: 12px;
+        box-shadow: var(--menu);
+        z-index: 10;
+      }
+      #activity {
+        margin-top: 18px;
+        background: var(--paper);
+        border: 1px solid var(--edge);
+        border-radius: 15px;
+        padding: 12px 17px;
+        animation: enter 0.3s var(--curve);
+      }
+      .trace-top {
+        font-size: 13px;
+        gap: 11px;
+        min-height: 25px;
+      }
+      .trace-top small {
+        font: 12px var(--mono);
+        color: var(--muted);
+      }
+      .trace-top button {
+        padding: 4px 8px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .trace-top > .icon {
+        color: var(--accent);
+      }
+      details {
+        font-size: 13px;
+        color: var(--text);
+        margin-top: 8px;
+        border-top: 1px solid var(--edge);
+        padding-top: 10px;
+      }
+      summary {
+        cursor: pointer;
+      }
+      details p {
+        margin: 9px 0 2px;
+        color: var(--muted);
+      }
+      .dots {
+        display: grid;
+        grid-template-columns: repeat(3, 4px);
+        gap: 2px;
+      }
+      .dots i {
+        height: 4px;
+        background: var(--accent);
+        border-radius: 1.5px;
+        animation: sweep 1.4s ease-in-out calc(var(--n) * 0.12s) infinite;
+      }
+      @keyframes sweep {
+        0%,
+        65%,
+        100% {
+          opacity: 0.27;
+        }
+        32% {
+          opacity: 1;
+        }
+      }
+      .shimmer {
+        background: linear-gradient(105deg, var(--text) 35%, var(--faint) 48%, var(--text) 60%) 90% / 300% 100%;
+        color: transparent;
+        background-clip: text;
+        animation: glint 2.2s linear infinite;
+      }
+      @keyframes glint {
+        to {
+          background-position: -60%;
+        }
+      }
+      [data-paused] *,
+      [data-paused] *::before {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+      }
+      [data-paused] .shimmer {
+        background: none;
+        color: var(--text);
+      }
+      [data-paused] .packet {
+        display: none;
+      }
+
+      @media (max-width: 720px) {
+        header {
+          height: 62px;
+          padding: 0 15px;
+          gap: 4px;
+        }
+        .logo {
+          font-size: 17px;
+          gap: 6px;
+          margin-left: 3px;
+        }
+        .logo svg {
+          width: 23px;
+        }
+        header button span,
+        header .vline {
+          display: none;
+        }
+        #recent {
+          padding: 0 8px;
+        }
+        .home {
+          width: calc(100% - 36px);
+          margin-top: clamp(10px, calc(37svh - 193px), 186px);
+        }
+        .tools .tool {
+          width: 30px;
+        }
+        .tools button[data-menu] {
+          padding: 0 5px;
+          font-size: 12px;
+        }
+        .tools button svg:last-child:not(:only-child) {
+          display: none;
+        }
+        #model span {
+          display: none;
+        }
+        .surface {
+          padding: 13px 12px;
+          border-radius: 20px;
+        }
+        .dot {
+          margin-right: 1px;
+        }
+        .tools .vline {
+          margin: 0 4px;
+        }
+        .send {
+          margin-left: 3px;
+          width: 34px;
+          height: 34px;
+        }
+        #quick {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(125px, 1fr));
+          gap: 6px 14px;
+        }
+        #quick button {
+          height: 34px;
+          padding-inline: 10px;
+        }
+        #params {
+          gap: 5px;
+          flex-wrap: wrap;
+          font-size: 12px;
+        }
+        #params button {
+          padding: 0 8px;
+        }
+        .tray {
+          margin-top: 14px;
+        }
+        textarea {
+          height: 73px;
+          padding-left: 4px;
+        }
+        textarea::placeholder {
+          font-size: 14px;
+        }
+        #heading {
+          gap: 12px;
+          margin-bottom: 27px;
+        }
+        h1 {
+          font-size: clamp(23px, 6.5vw, 30px);
+        }
+        footer {
+          height: 54px;
+          padding-inline: 10px;
+          font-size: 12px;
+        }
+        #toast {
+          width: max-content;
+          max-width: 90vw;
+        }
+        .rline time,
+        .action {
+          display: none;
+        }
+      }
+      @media (max-width: 450px) {
+        .row-label svg,
+        #mode .icon:first-child {
+          display: none;
+        }
+      }
+      @media (max-width: 355px) {
+        #folder {
+          display: none;
+        }
+        .row-label {
+          font-size: 0;
+        }
+        .row-label svg {
+          display: block;
+        }
+      }
+      @media (max-height: 670px) {
+        #heading {
+          gap: 9px;
+          margin-bottom: 20px;
+        }
+        .home {
+          margin-top: 9px;
+        }
+        #symbol {
+          height: 58px;
+        }
+      }
+
+      #scene {
+        position: absolute;
+        inset: auto 0 0;
+        width: 100%;
+        height: clamp(180px, 36svh, 422px);
+        pointer-events: none;
+        z-index: -1;
+        opacity: 1;
+        transition: opacity 0.36s;
+      }
+      #sky {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      header,
+      .home,
+      footer {
+        transition: color 0.3s;
+      }
+      #glider {
+        display: block;
+        width: min(280px, 66vw);
+        overflow: visible;
+        pointer-events: none;
+        color: #758e91;
+      }
+      [data-dark] #glider {
+        color: #a3bbb8;
+      }
+      #toss {
+        background: none;
+        padding: 0 10px;
+        position: relative;
+        height: 70px;
+        border-radius: 50%;
+      }
+      #toss:not(:disabled):hover {
+        background: none;
+      }
+      #toss #paper {
+        transform-origin: 140px 42px;
+        animation: float 5.6s ease-in-out infinite;
+      }
+      #folds {
+        transition: transform 0.4s var(--curve);
+        transform-origin: 144px 40px;
+      }
+      #toss:hover #folds {
+        transform: translate(3px, -4px) rotate(-5deg);
+      }
+      #track {
+        stroke-dasharray: 3.4 5;
+        stroke-width: 1.25;
+        stroke-linecap: round;
+        stroke: currentColor;
+        opacity: 0.77;
+        fill: none;
+      }
+      #toss:hover #track,
+      [data-busy] #track {
+        animation: trail 1.3s linear infinite;
+      }
+      #toss .star {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: twinkle 4s ease-in-out infinite;
+      }
+      #symbol[data-task='1'] {
+        --wing: #629fe1;
+      }
+      #symbol[data-task='2'] {
+        --wing: #e4a664;
+      }
+      #symbol[data-task='3'] {
+        --wing: #9880db;
+      }
+      #symbol {
+        --wing: #28b1a4;
+      }
+      [data-dark] #symbol {
+        --wing: #58d8b1;
+      }
+      #paper path {
+        transition: fill 0.28s;
+      }
+      @keyframes float {
+        0%,
+        100% {
+          transform: translate(0, 1px) rotate(0);
+        }
+        45% {
+          transform: translate(2px, -2px) rotate(2deg);
+        }
+      }
+      @keyframes trail {
+        to {
+          stroke-dashoffset: -25.2;
+        }
+      }
+      @keyframes twinkle {
+        0%,
+        100% {
+          transform: scale(0.82);
+          opacity: 0.6;
+        }
+        45% {
+          transform: scale(1.08);
+          opacity: 1;
+        }
+      }
+      [data-plain] #scene {
+        opacity: 0;
+      }
+      [data-plain] #symbol {
+        display: none;
+      }
+      [data-plain] .home {
+        margin-top: clamp(39px, calc(46svh - 158px), 320px);
+      }
+      html:not([data-plain]) footer {
+        color: #fff;
+        text-shadow: 0 1px 3px #19382e4d;
+      }
+      html:not([data-plain]) footer button {
+        color: inherit;
+        background: #102f3c76;
+        border-radius: 16px;
+        backdrop-filter: blur(10px);
+        height: 31px;
+        box-shadow: inset 0 0 0 1px #fff3;
+      }
+      html:not([data-plain]) footer button:hover {
+        color: white;
+        background: #0e2b3c90;
+      }
+      html[data-plain] footer .tool {
+        color: var(--muted);
+      }
+      @media (max-height: 680px) {
+        #scene {
+          height: 28svh;
+        }
+      }
+      @media (max-width: 700px) {
+        #scene {
+          height: clamp(138px, 30svh, 254px);
+        }
+        #glider {
+          width: 232px;
+        }
+        #symbol {
+          height: 68px;
+        }
+      }
+      @media (max-width: 700px) and (max-height: 710px) {
+        #scene {
+          height: 26svh;
+        }
+      }
+      @media (max-height: 560px) {
+        #scene {
+          height: 128px;
+        }
+        #symbol {
+          height: 51px;
+        }
+        #glider {
+          width: 190px;
+        }
+      }
+      @media (max-width: 700px) and (max-height: 760px) {
+        body:has(#attachment:not([hidden])) .tray,
+        body:has(#activity:not([hidden])) .tray {
+          background: color-mix(in srgb, var(--base) 90%, transparent);
+          border-radius: 18px;
+        }
+      }
+
+      @media (min-width: 721px) and (max-height: 811px) {
+        .home {
+          margin-top: max(16px, calc(55svh - 342px));
+        }
+        #heading {
+          margin-bottom: 28px;
+          gap: 15px;
+        }
+        #scene {
+          height: 30svh;
+        }
+      }
+      @media (max-height: 680px) and (min-width: 721px) {
+        .home {
+          margin-top: 7px;
+        }
+        #heading {
+          margin-bottom: 18px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #scene {
+          transition: none;
+        }
+      }
+      #flight {
+        transform-origin: 140px 42px;
+      }
+    </style>
+  </head>
+  <body>
+    <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="i-server" viewBox="0 0 24 24">
+          <rect class="wash" x="2.5" y="3.2" width="19" height="7.1" rx="2.3" />
+          <rect x="2.5" y="3.2" width="19" height="7.1" rx="2.3" />
+          <rect x="2.5" y="13.7" width="19" height="7.1" rx="2.3" />
+          <path d="M6.5 6.8H10m-3.5 10.4H10" />
+          <g class="lights">
+            <circle class="lit" cx="17.6" cy="6.8" r="1.1" />
+            <circle class="lit" cx="17.6" cy="17.2" r="1.1" />
+          </g>
+        </symbol>
+        <symbol id="i-inspect" viewBox="0 0 24 24">
+          <rect class="wash" x="2.1" y="3.5" width="19.8" height="15.7" rx="4" />
+          <rect x="2.1" y="3.5" width="19.8" height="15.7" rx="4" />
+          <path d="M9.3 21.5h5.4" />
+          <path class="pulse" d="M5.2 11.8h3.1l2.2-4.6 3.1 8 2.1-4.7h3.1" />
+        </symbol>
+        <symbol id="i-logs" viewBox="0 0 24 24">
+          <path d="M11 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8l5 5v2M14 3v5h5M8 8h2.1M8 12h3M8 16h1" />
+          <g class="lens">
+            <circle class="wash" cx="16.2" cy="15.9" r="4.1" />
+            <circle cx="16.2" cy="15.9" r="4.1" />
+            <path d="m19.3 19 2.6 2.6" />
+          </g>
+        </symbol>
+        <symbol id="i-deploy" viewBox="0 0 24 24">
+          <g class="lid">
+            <path class="wash" d="M2.4 7.2 12 2.3l9.6 4.9L12 12z" />
+            <path d="M2.4 7.2 12 2.3l9.6 4.9L12 12z" />
+          </g>
+          <path d="m2.4 12 9.6 4.8 9.6-4.8m-19.2 4.9 9.6 4.8 9.6-4.8" />
+        </symbol>
+        <symbol id="i-disk" viewBox="0 0 24 24">
+          <path d="M10 2.6a9.6 9.6 0 1 0 11.4 11.3H10z" />
+          <g class="slice">
+            <path class="wash" d="M13.6 2.4v7.9h7.9a9.4 9.4 0 0 0-7.9-7.9Z" />
+            <path d="M13.6 2.4v7.9h7.9a9.4 9.4 0 0 0-7.9-7.9Z" />
+          </g>
+        </symbol>
+        <symbol id="i-rocket" viewBox="0 0 24 24">
+          <g class="ship">
+            <path
+              class="wash"
+              d="M7.6 13.8c1-3 3.8-7.5 7.8-9.5 2.2-1.1 4.2-1.3 5.8-1.4-.1 2.8-1 5.7-2.3 7.4-2 2.8-5.6 5.1-8.7 6.1z"
+            />
+            <path
+              d="M7.6 13.8c1-3 3.8-7.5 7.8-9.5 2.2-1.1 4.2-1.3 5.8-1.4-.1 2.8-1 5.7-2.3 7.4-2 2.8-5.6 5.1-8.7 6.1z"
+            />
+            <circle cx="15.4" cy="8.7" r="1.7" />
+            <path d="M9.6 9.6 6 9.2 2.8 13l5 .8m6.6.6.5 3.6-3.9 3.3-.8-5" />
+          </g>
+          <path class="fire" d="m5.7 16.6-3.1 3.1m5.1-.9-1.8 2" />
+        </symbol>
+        <symbol id="i-folder" viewBox="0 0 24 24">
+          <path class="wash" d="M2.5 17.5V6.2Q2.5 4 5 4h5l2.5 2.5H20v12H2.5Z" />
+          <path
+            class="lid"
+            d="M3 19.2 4.7 10Q5 8 7 8h12.7q2.7 0 2.1 2.8l-1.4 7c-.3 1.4-1 2.2-2.6 2.2H5q-2.5 0-2.5-2.5v-11q0-2.6 2.6-2.6H10l2.5 2.5h6.1"
+          />
+        </symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path class="pulse" d="m4.3 12.2 5 5L20 6.8" /></symbol>
+        <symbol id="i-shield" viewBox="0 0 24 24">
+          <path d="M12 2.5q3.8 2.9 8.4 3.5v4.8q-.2 6.7-8.4 10.9-8.2-4.2-8.4-10.9V6Q8 5.4 12 2.5Z" />
+          <path class="pulse" d="m8.6 11.7 2.3 2.3 4.5-4.7" />
+        </symbol>
+        <symbol id="i-terminal" viewBox="0 0 24 24">
+          <rect x="2" y="3.8" width="20" height="16.4" rx="3.5" />
+          <path d="m6.3 8.7 3.4 3.3-3.4 3.3" />
+          <path class="lights" d="M12.6 15.4h4.6" />
+        </symbol>
+        <symbol id="i-history" viewBox="0 0 24 24">
+          <path d="M3 4v5h5M3.4 8.8a9.1 9.1 0 1 1 .2 7.1" />
+          <path class="hands" d="M12 7v5l3.6 2" />
+        </symbol>
+        <symbol id="i-search" viewBox="0 0 24 24">
+          <circle cx="10.3" cy="10.3" r="7.4" />
+          <path d="m16 16 5 5" />
+        </symbol>
+        <symbol id="i-panel" viewBox="0 0 24 24">
+          <rect x="2.2" y="3.5" width="19.6" height="17" rx="3.3" />
+          <path class="railbar" d="M9 4v16" />
+          <path class="wash" d="M9 4H5Q2 4 2 7v10q0 3 3 3h4Z" />
+        </symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14" /></symbol>
+        <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" /></symbol>
+        <symbol id="i-swap" viewBox="0 0 24 24"><path d="m7 9 5-5 5 5M7 15l5 5 5-5" /></symbol>
+        <symbol id="i-down" viewBox="0 0 24 24"><path d="m5.5 9 6.5 6.5L18.5 9" /></symbol>
+        <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></symbol>
+        <symbol id="i-compose" viewBox="0 0 24 24">
+          <path d="M12 3.4H6.7Q3 3.4 3 7.2v10Q3 21 6.7 21h10.4q3.7 0 3.7-3.8V12" />
+          <path class="pen" d="m9 15.2.9-4L18 3.1q1.4-1.5 2.9 0t0 2.9l-8.1 8.2z" />
+        </symbol>
+        <symbol id="i-file" viewBox="0 0 24 24">
+          <path
+            d="M14 2.8H6.7a2.5 2.5 0 0 0-2.5 2.5v13.4a2.5 2.5 0 0 0 2.5 2.5h10.6c1.4 0 2.5-1.1 2.5-2.5V8.6z"
+          />
+          <path d="M14 3v5.5h5.6M8.5 12h6.8M8.5 16.3H13" />
+        </symbol>
+        <symbol id="i-text" viewBox="0 0 24 24">
+          <path d="M9 3h6a6.9 6.9 0 0 1 7 7v2.5a7 7 0 0 1-7 7h-4.4L5 22v-3.9Q2 16 2 12.5V10a7 7 0 0 1 7-7Z" />
+          <path d="M7.5 9h9m-9 4h5.5" />
+        </symbol>
+        <symbol id="i-sun" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="4.35" />
+          <path
+            d="M12 1.5V4m0 16v2.5m7.5-18-1.8 1.8M6.3 17.7l-1.8 1.8M1.5 12H4m16 0h2.5m-18-7.5 1.8 1.8m11.4 11.4 1.8 1.8"
+          />
+        </symbol>
+        <symbol id="i-moon" viewBox="0 0 24 24">
+          <path d="M20.9 14.6A9.3 9.3 0 0 1 9.5 3.2 9.2 9.2 0 1 0 20.9 14.6Z" />
+          <path
+            class="lit twinkle"
+            d="M16 1.9Q16.6 7 21.9 7.8Q16.6 8.6 16 13.7Q15.1 8.5 10.1 7.8Q15.1 7 16 1.9Z"
+          />
+        </symbol>
+        <symbol id="i-gear" viewBox="0 0 24 24">
+          <path
+            d="M9.4 3.8 10 2h4l.7 2.1 2.3 1.3 2.2-.4 2.1 3.6-1.6 1.9v3l1.6 1.9-2.1 3.6-2.2-.4-2.3 1.3L14 22h-4l-.7-2.1L7 18.6l-2.2.4-2.1-3.6 1.6-1.9v-3L2.7 8.6 4.8 5l2.2.4 2.3-1.3z"
+          />
+          <circle cx="12" cy="12" r="3.45" />
+        </symbol>
+        <symbol id="i-keys" viewBox="0 0 24 24">
+          <rect x="1.6" y="4.8" width="20.8" height="14.4" rx="2.7" />
+          <path d="M5.2 9h.2m4.2 0h.2m4.2 0h.2m4.2 0h.2M5.2 12.1h.2m4.2 0h.2m4.2 0h.2m4.2 0h.2M8.5 15.4h7" />
+        </symbol>
+        <symbol id="i-model" viewBox="0 0 24 24">
+          <ellipse cx="12" cy="12" rx="4.6" ry="10.2" transform="rotate(0 12 12)" />
+          <ellipse cx="12" cy="12" rx="4.6" ry="10.2" transform="rotate(60 12 12)" />
+          <ellipse cx="12" cy="12" rx="4.6" ry="10.2" transform="rotate(120 12 12)" />
+        </symbol>
+        <symbol id="i-clock" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9.3" />
+          <path class="hands" d="M12 6.7V12l3.6 2.1" />
+        </symbol>
+        <symbol id="i-paper" viewBox="0 0 24 24">
+          <path
+            d="m7.9 12.5 8.4-8.4a3.5 3.5 0 1 1 5 5L10.1 20.3a5.4 5.4 0 0 1-7.6-7.6L12.8 2.4M6 16.2l9.2-9.3"
+          />
+        </symbol>
+        <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></symbol>
+        <symbol id="i-return" viewBox="0 0 24 24"><path d="M20 5v8q0 2-2 2H4m5-5-5 5 5 5" /></symbol>
+        <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 5 19 12 6 19Z" fill="currentColor" /></symbol>
+        <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3" /></symbol>
+        <symbol id="i-paperplane" viewBox="0 0 24 24"><path d="m12 19 0-14m-6.7 6.6L12 5l6.7 6.6" /></symbol>
+        <symbol id="i-task" viewBox="0 0 24 24">
+          <path d="M9.5 4H5a2 2 0 0 0-2 2v11a2.2 2.2 0 0 0 2.2 2.2H7v2.3l3.3-2.3H18a2 2 0 0 0 2-2v-4" />
+          <path
+            d="M16.4 1.5Q17.2 6.8 22 7.5 17 8.3 16.4 13.4 15.5 8.3 10.8 7.5 15.6 6.8 16.4 1.5Z"
+            fill="currentColor"
+            stroke-width=".7"
+          />
+          <path d="M7 13.3h4.2" />
+        </symbol>
+        <symbol id="i-stop" viewBox="0 0 24 24">
+          <rect class="lit" x="5" y="5" width="14" height="14" rx="3" />
+        </symbol>
+        <symbol id="i-db" viewBox="0 0 24 24">
+          <ellipse cx="12" cy="5.5" rx="8.4" ry="3.3" />
+          <path d="M3.6 5.5v13c0 4.4 16.8 4.4 16.8 0v-13M3.6 12c0 4.4 16.8 4.4 16.8 0" />
+        </symbol>
+        <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7v8l9-12h-7z" /></symbol>
+        <symbol id="i-alert" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9.5" />
+          <path d="M12 6.7v6.8M12 17v.15" />
+        </symbol>
+        <symbol id="i-world" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9.6" />
+          <path d="M3 12h18M12 2.5Q3.8 12 12 21.5 20.2 12 12 2.5Z" />
+        </symbol>
+        <symbol id="i-trash" viewBox="0 0 24 24">
+          <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15m-9 4v7m4-7v7" />
+        </symbol>
+        <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20.6 3.4V9h-5.7m5.4-.5a9 9 0 1 0 .3 6" /></symbol>
+        <symbol id="i-copy" viewBox="0 0 24 24">
+          <rect x="8.5" y="8.5" width="12.6" height="12.6" rx="2.6" />
+          <path d="M15 5V4q0-1.3-1.5-1.3h-8Q2.7 2.7 2.7 5.5v8Q2.7 15 4 15h1" />
+        </symbol>
+        <symbol id="i-scene" viewBox="0 0 24 24">
+          <rect x="2.7" y="4" width="18.6" height="16" rx="4" />
+          <circle cx="8" cy="9.4" r="1.65" />
+          <path d="m3.6 18 5.1-4.7q1.1-.9 2.2 0l2.4 2.2m-1.2-1.1 4.2-4.4q.9-1 2-.1l2.9 2.8" />
+        </symbol>
+        <symbol id="i-time" viewBox="0 0 24 24">
+          <path d="M3 5v5h5M3 10a9 9 0 1 1 .8 6.6" />
+          <path d="M12 7v5l3.5 2" />
+        </symbol>
+      </defs>
+    </svg>
+    <div id="scrim" hidden></div>
+    <aside id="library" aria-label="侧栏" inert>
+      <div class="brand">
+        <svg role="img" aria-label="aye-aye" width="29" height="29" viewBox="0 0 32 32">
+          <circle cx="15" cy="16" r="11.4" fill="none" stroke="currentColor" stroke-width="4" />
+          <path d="M26.6 4.5v23" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
+          <circle cx="15" cy="16" r="4.4" fill="var(--accent)" />
+        </svg>
+        <strong>aye-aye</strong><span class="flex"></span
+        ><button class="tool" id="fold" title="收起侧栏" aria-label="收起侧栏">
+          <svg class="icon" width="18" height="18" aria-hidden="true"><use href="#i-panel" /></svg>
+        </button>
+      </div>
+      <nav>
+        <button data-action="new" aria-label="新对话" class="here">
+          <svg class="icon" width="20" height="20" aria-hidden="true"><use href="#i-task" /></svg
+          ><span>新对话</span>
+        </button>
+        <button data-action="hosts" aria-label="我的主机">
+          <svg class="icon" width="19" height="19" aria-hidden="true"><use href="#i-server" /></svg
+          ><span>我的主机</span>
+        </button>
+        <button data-action="sites" aria-label="我的网站">
+          <svg class="icon" width="20" height="20" aria-hidden="true"><use href="#i-deploy" /></svg
+          ><span>我的网站</span>
+        </button>
+      </nav>
+      <div class="recent-head">
+        最近对话<span class="flex"></span
+        ><button class="tool" id="search" title="搜索对话  Ctrl K" aria-label="搜索对话  Ctrl K">
+          <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-search" /></svg></button
+        ><button class="tool" id="fresh" title="新对话" aria-label="新对话">
+          <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-compose" /></svg>
+        </button>
+      </div>
+      <div id="conversations"></div>
+      <div class="flex"></div>
+      <div class="pin">
+        <button data-action="records" aria-label="运行记录">
+          <svg class="icon" width="18" height="18" aria-hidden="true"><use href="#i-history" /></svg
+          ><span>运行记录</span>
+        </button>
+        <button data-action="settings" aria-label="偏好设置">
+          <svg class="icon" width="18" height="18" aria-hidden="true"><use href="#i-gear" /></svg
+          ><span>偏好设置</span>
+        </button>
+      </div>
+    </aside>
+    <main>
+      <div id="scene" aria-hidden="true"><canvas id="sky"></canvas></div>
+      <header>
+        <button type="button" class="tool" id="expand" title="对话、主机和网站" aria-label="对话、主机和网站">
+          <svg class="icon" width="20" height="20" aria-hidden="true"><use href="#i-panel" /></svg>
+        </button>
+        <div class="logo">
+          <svg role="img" aria-label="aye-aye" width="29" height="29" viewBox="0 0 32 32">
+            <circle cx="15" cy="16" r="11.4" fill="none" stroke="currentColor" stroke-width="4" />
+            <path d="M26.6 4.5v23" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
+            <circle cx="15" cy="16" r="4.4" fill="var(--accent)" />
+          </svg>
+          <strong>aye-aye</strong>
+        </div>
+        <span class="flex"></span>
+        <button id="recent" title="历史对话  Ctrl K" data-action="search" aria-label="历史对话">
+          <svg class="icon" width="18" height="18" aria-hidden="true"><use href="#i-time" /></svg
+          ><span>历史对话</span>
+        </button>
+        <i class="vline"></i>
+        <button type="button" class="tool" id="scenery" title="切换风景" aria-label="切换风景">
+          <svg class="icon" width="19" height="19" aria-hidden="true"><use href="#i-scene" /></svg>
+        </button>
+        <button type="button" class="tool" id="theme" title="切换主题" aria-label="切换主题">
+          <svg class="icon" width="19" height="19" aria-hidden="true"><use href="#i-moon" /></svg>
+        </button>
+      </header>
+      <div class="home">
+        <div id="heading">
+          <div id="symbol">
+            <button id="toss" aria-label="放飞纸飞机" title="放飞纸飞机">
+              <svg id="glider" viewBox="0 0 280 90" aria-hidden="true">
+                <defs>
+                  <linearGradient
+                    id="planeTop"
+                    gradientUnits="userSpaceOnUse"
+                    x1="106"
+                    y1="63"
+                    x2="180"
+                    y2="15"
+                  >
+                    <stop stop-color="var(--wing)" />
+                    <stop offset=".53" stop-color="color-mix(in srgb,var(--wing) 70%,white)" />
+                    <stop offset="1" stop-color="color-mix(in srgb,var(--wing) 28%,white)" />
+                  </linearGradient>
+                  <linearGradient
+                    id="planeBottom"
+                    gradientUnits="userSpaceOnUse"
+                    x1="148"
+                    y1="70"
+                    x2="167"
+                    y2="23"
+                  >
+                    <stop stop-color="color-mix(in srgb,var(--wing) 80%,#174552)" />
+                    <stop offset="1" stop-color="var(--wing)" />
+                  </linearGradient>
+                </defs>
+                <path id="track" d="M6 52c23 17 61 8 66-5 6-18-11-19-13-7-3 17 18 43 65 16" />
+                <g id="flight">
+                  <g id="paper">
+                    <g id="folds" stroke-linejoin="round">
+                      <path
+                        d="M104 36Q103 35 107 34L179 11Q181 10 180 13L150 70Q149 72 147 70L132 56 119 68 122 46Z"
+                        fill="url(#planeTop)"
+                      />
+                      <path d="M122 46 180 11 119 68Z" fill="color-mix(in srgb,var(--wing) 63%,#06354c)" />
+                      <path d="M129 52 119 68 138 56Z" fill="color-mix(in srgb,var(--wing) 46%,#062a49)" />
+                      <path d="M129 52 180 11 150 70Q149 72 147 70Z" fill="url(#planeBottom)" />
+                      <path
+                        d="M105 36 178 12 122 46M129 52 178 13"
+                        stroke="#fff"
+                        stroke-opacity=".74"
+                        stroke-width="1.2"
+                        fill="none"
+                      />
+                    </g>
+                  </g>
+                </g>
+                <path
+                  class="star"
+                  fill="#efb164"
+                  d="m88 21 1.8 6.1L96 29l-6.2 1.7L88 37l-1.8-6.3L80 29l6.2-1.9z"
+                />
+                <path
+                  class="star"
+                  fill="var(--wing)"
+                  style="animation-delay: -2s"
+                  d="M194 36q.8 8 7 9-6.3 1-7 9-1-8-7-9 6-1 7-9"
+                />
+                <circle cx="208" cy="33" r="1.8" fill="#e9a149" />
+                <circle cx="166" cy="68" r="1.6" fill="currentColor" />
+              </svg>
+            </button>
+          </div>
+          <h1>今天想折腾点什么？</h1>
+        </div>
+        <section class="entry" aria-label="任务输入">
+          <div class="surface">
+            <div id="attachment" hidden></div>
+            <textarea
+              id="prompt"
+              aria-label="写下你的想法"
+              placeholder="说说你的想法，或者把报错贴在这里…"
+              rows="2"
+              maxlength="6000"
+            ></textarea>
+            <div class="tools">
+              <button class="tool" id="add" title="添加文本附件" aria-label="添加文本附件">
+                <svg class="icon" width="19" height="19" aria-hidden="true"><use href="#i-plus" /></svg></button
+              ><input type="file" hidden accept=".log,.txt,.md,.json,.csv" id="pickFile" />
+              <button class="tool" id="folder" title="选择示例文件" aria-label="选择示例文件">
+                <svg class="icon" width="17" height="17" aria-hidden="true">
+                  <use href="#i-folder" />
+                </svg></button
+              ><i class="vline"></i>
+              <button data-menu="host" id="target" aria-label="切换主机">
+                <i class="dot"></i><span id="host">我的博客</span
+                ><svg class="icon" width="13" height="13" aria-hidden="true">
+                  <use href="#i-down" />
+                </svg></button
+              ><button id="mode" data-menu="mode">
+                <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-shield" /></svg
+                ><span>只读</span
+                ><svg class="icon" width="13" height="13" aria-hidden="true"><use href="#i-down" /></svg>
+              </button>
+              <div class="flex"></div>
+              <button id="model" data-menu="model" aria-label="切换模型">
+                <svg class="icon" width="18" height="18" aria-hidden="true"><use href="#i-model" /></svg
+                ><span>DeepSeek V4 Pro</span
+                ><svg class="icon" width="13" height="13" aria-hidden="true"><use href="#i-down" /></svg>
+              </button>
+              <button id="send" class="send" aria-label="发送预览" title="发送预览  Enter" disabled>
+                <svg class="icon" width="21" height="21" aria-hidden="true"><use href="#i-paperplane" /></svg>
+              </button>
+            </div>
+          </div>
+          <div class="tray">
+            <div id="quick">
+              <button data-quick="0" class="c0">
+                <svg class="icon" width="19" height="19" aria-hidden="true"><use href="#i-inspect" /></svg
+                >看看主机</button
+              ><button data-quick="1" class="c1">
+                <svg class="icon" width="19" height="19" aria-hidden="true"><use href="#i-logs" /></svg
+                >查报错</button
+              ><button data-quick="2" class="c2">
+                <svg class="icon" width="19" height="19" aria-hidden="true"><use href="#i-disk" /></svg
+                >找大文件</button
+              ><button data-quick="3" class="c3">
+                <svg class="icon" width="19" height="19" aria-hidden="true"><use href="#i-rocket" /></svg
+                >部署项目
+              </button>
+            </div>
+            <div id="params" hidden></div>
+          </div>
+        </section>
+        <div id="activity" aria-live="polite" aria-relevant="additions" hidden></div>
+      </div>
+      <footer>
+        <button data-action="term" title="终端">
+          <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-terminal" /></svg>终端
+        </button>
+        <button data-action="files" title="文件">
+          <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-folder" /></svg>文件
+        </button>
+        <span class="flex"></span>
+        <button type="button" class="tool" id="motion" title="暂停动效" aria-label="暂停动效">
+          <svg class="icon" width="14" height="14" aria-hidden="true"><use href="#i-pause" /></svg>
+        </button>
+        <button type="button" class="tool" id="shortcuts" title="快捷键" aria-label="快捷键">
+          <svg class="icon" width="18" height="18" aria-hidden="true"><use href="#i-keys" /></svg>
+        </button>
+      </footer>
+    </main>
+    <div id="menu" hidden></div>
+    <dialog id="sheet" aria-labelledby="sheetName">
+      <div class="title">
+        <h2 id="sheetName"></h2>
+        <div class="flex"></div>
+        <button class="tool" id="close" title="关闭" aria-label="关闭">
+          <svg class="icon" width="17" height="17" aria-hidden="true"><use href="#i-x" /></svg>
+        </button>
+      </div>
+      <div id="content"></div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+    <script>
+      'use strict'
+      const $ = (s) => document.querySelector(s)
+      const all = (s) => [...document.querySelectorAll(s)]
+      const I = (name, sz = 18) =>
+        '<svg class="icon" width="' +
+        sz +
+        '" height="' +
+        sz +
+        '" aria-hidden="true"><use href="#i-' +
+        name +
+        '"/></svg>'
+      const esc = (s) => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+      const names = ['看看主机', '查报错', '找大文件', '部署项目']
+      const glyph = ['inspect', 'logs', 'disk', 'rocket']
+      const hosts = ['我的博客', '家里的 NAS', '小实验室']
+
+      const topics = [
+        '为什么博客加载有点慢',
+        '发布新写的游记',
+        '看看什么占了磁盘',
+        '给相册做个备份',
+        '给博客换个域名',
+      ]
+      const tasks = [
+        {
+          name: '排查 Nginx 502 错误',
+          icon: 1,
+          ago: '18 分钟前',
+          detail: '发现 3 条上游超时记录。建议先对照应用日志，确认请求耗时。',
+          warn: true,
+        },
+        {
+          name: '更新博客静态资源',
+          icon: 3,
+          ago: '2 小时前',
+          detail: '已发布至 blog.example.com，首页检查通过。',
+        },
+        { name: '检查磁盘空间占用', icon: 2, ago: '昨天', detail: '系统盘占用 61%，剩余 39 GB。' },
+        { name: '检查相册备份', icon: 0, ago: '昨天', detail: '上次备份完成，新增 12 张照片。' },
+        { name: '检查证书有效期', icon: 0, ago: '3 天前', detail: '证书距离到期还有 58 天。' },
+      ]
+      let host = 0
+      const current = () =>
+        tasks.filter((t) => t.host === host).sort((a, b) => (b.created || 0) - (a.created || 0))
+      const table = (items = current()) =>
+        items
+          .map(
+            (t) =>
+              '<button class="rline c' +
+              t.icon +
+              '" data-record="' +
+              tasks.indexOf(t) +
+              '"><span class="medal">' +
+              I(glyph[t.icon], 17) +
+              '</span><span class="clip flex">' +
+              esc(t.name) +
+              '</span><span class="status ' +
+              (t.warn ? 'warn' : '') +
+              '">' +
+              (t.warn ? '待跟进' : '已完成') +
+              '</span><time>' +
+              t.ago +
+              '</time><span class="action">' +
+              I('chevron', 14) +
+              '</span></button>',
+          )
+          .join('')
+      tasks.forEach((t) => (t.host = 0))
+      tasks.push(
+        { host: 1, name: '检查照片备份空间', icon: 0, ago: '43 分钟前', detail: '应用内存稳定，未发现异常。' },
+        { host: 1, name: '验证相册访问', icon: 3, ago: '昨天', detail: '相册可以正常打开。' },
+        { host: 2, name: '看看实验室还剩多少空间', icon: 2, ago: '1 小时前', detail: '可用容量 82 GB。' },
+      )
+      function refresh() {
+        $('#conversations').innerHTML = topics
+          .map(
+            (name, i) =>
+              '<button data-record="' +
+              i +
+              '">' +
+              I(['logs', 'text', 'disk', 'db', 'shield', 'inspect'][i], 16) +
+              '<span>' +
+              esc(name) +
+              '</span></button>',
+          )
+          .join('')
+      }
+      refresh()
+      const doc = document.documentElement,
+        body = document.body,
+        menu = $('#menu'),
+        input = $('#prompt'),
+        sheet = $('#sheet'),
+        send = $('#send')
+      const quick = all('[data-quick]'),
+        area = $('#activity'),
+        slot = $('#params')
+      let choice = -1,
+        autoText = '',
+        attachment = null,
+        owner = null,
+        menuKey = '',
+        cursor = 0,
+        timer = 0,
+        toast = 0
+      let started = 0
+      const system = matchMedia('(prefers-reduced-motion: reduce)')
+      let paused = system.matches || location.hash.includes('still')
+      const labels = {
+        host: hosts,
+        mode: ['只读', '每步确认'],
+        model: ['DeepSeek V4 Pro', 'DeepSeek V4 Flash'],
+        subject0: ['整台主机', '系统服务', '网络连接'],
+        range0: ['当前状态', '最近 1 小时', '最近 24 小时'],
+        subject1: ['Nginx', '应用服务', '系统日志'],
+        range1: ['最近 1 小时', '最近 24 小时', '最近 7 天'],
+        subject2: ['根目录 /', '/var', '/home'],
+        range2: ['前 10 项', '前 20 项', '前 50 项'],
+        subject3: ['个人博客', '旅行相册'],
+        range3: ['生成计划', '检查配置'],
+      }
+      const selected = Object.fromEntries(Object.keys(labels).map((k) => [k, 0]))
+      const value = (k) => labels[k][selected[k]]
+      const iconAction = (id, key, tip) => {
+        const el = $(id)
+        el.innerHTML = I(key, id === '#motion' ? 14 : 18)
+        el.title = tip
+        el.setAttribute('aria-label', tip)
+      }
+      function theme() {
+        const dark = doc.hasAttribute('data-dark')
+        if (!plain) redraw()
+        iconAction('#theme', dark ? 'sun' : 'moon', dark ? '切换浅色模式' : '切换深色模式')
+      }
+      function motion() {
+        doc.toggleAttribute('data-paused', paused)
+        iconAction('#motion', paused ? 'play' : 'pause', paused ? '播放动效' : '暂停动效')
+        animateScene()
+      }
+      function say(s) {
+        clearTimeout(toast)
+        $('#toast').hidden = false
+        $('#toast').textContent = s
+        toast = setTimeout(() => ($('#toast').hidden = true), 2350)
+      }
+      function guide(i) {
+        if (i < 0) return '说说你的想法，或者把报错贴在这里…'
+        const s = value('subject' + i),
+          r = value('range' + i)
+        return [
+          '帮我看看' + s + '的运行情况（' + r + '），哪些地方需要留意？',
+          '帮我看看 ' + s + ' ' + r + '报了哪些错，有什么办法能修好？',
+          '帮我找一下 ' + s + ' 下面最大的文件，列出' + r + '，先别删除。',
+          '我想把「' + s + '」发到网上，先帮我' + r + '。',
+        ][i]
+      }
+      function light(i) {
+        $('#symbol').dataset.task = i
+        if (choice < 0 && !timer) input.placeholder = guide(i)
+      }
+      function closeMenu() {
+        menu.hidden = true
+        if (owner) owner.setAttribute('aria-expanded', 'false')
+        owner = null
+        menuKey = ''
+        light(choice)
+      }
+      function sync() {
+        input.style.height = ''
+        if (input.scrollHeight > input.clientHeight + 1)
+          input.style.height = Math.min(input.scrollHeight, 158) + 'px'
+        send.disabled = !timer && !attachment && (!input.value.trim() || input.value === '/')
+      }
+      function params() {
+        const i = choice
+        $('#quick').hidden = i >= 0
+        slot.hidden = i < 0
+        if (i < 0) {
+          slot.replaceChildren()
+          return
+        }
+        slot.innerHTML =
+          '<span class="row-label c' +
+          i +
+          '">' +
+          I(glyph[i], 18) +
+          names[i] +
+          '</span>' +
+          ['subject', 'range']
+            .map(
+              (param) =>
+                '<button data-menu="' +
+                param +
+                i +
+                '" class="param">' +
+                value(param + i) +
+                I('down', 13) +
+                '</button>',
+            )
+            .join('') +
+          '<span class="flex"></span><button id="clearTask" class="tool" aria-label="取消选择" title="取消选择">' +
+          I('x', 16) +
+          '</button>'
+      }
+      function choose(i) {
+        if (timer) return
+        closeMenu()
+        if (!input.value.trim() || input.value === '/' || input.value === autoText) {
+          input.value = autoText = i < 0 ? '' : guide(i)
+        } else autoText = ''
+        choice = i
+        params()
+        light(i)
+        sync()
+        input.focus({ preventScroll: true })
+      }
+      function chooseHost(n) {
+        host = selected.host = n
+        $('#host').textContent = hosts[n]
+        area.hidden = true
+        refresh()
+      }
+      function pick(idx) {
+        const k = menuKey,
+          viaSlash = k === 'slash'
+        const opener = owner
+        closeMenu()
+        if (viaSlash) {
+          choose(idx)
+          return
+        }
+        selected[k] = idx
+        if (k === 'host') chooseHost(idx)
+        else if (k === 'mode' || k === 'model') $('#' + k + ' span').textContent = value(k)
+        else {
+          choose(choice)
+          return
+        }
+        opener?.focus({ preventScroll: true })
+      }
+      function highlight(n) {
+        const cells = all('#menu button')
+        cursor = (n + cells.length) % cells.length
+        cells.forEach((b, i) => b.classList.toggle('chosen', cursor === i))
+        if (menuKey === 'slash') light(cursor)
+      }
+      function openMenu(key, target) {
+        if (timer) return
+        const again = menuKey === key
+        closeMenu()
+        if (again) return
+        owner = target
+        target.setAttribute('aria-expanded', 'true')
+        menuKey = key
+        const slash = key === 'slash',
+          options = slash ? names : labels[key]
+        menu.innerHTML =
+          (slash ? '<small>快捷指令</small>' : '') +
+          options
+            .map(
+              (opt, i) =>
+                '<button data-pick="' +
+                i +
+                '" class="c' +
+                i +
+                '">' +
+                (slash ? I(glyph[i], 16) : '') +
+                esc(opt) +
+                '<span class="flex"></span>' +
+                (!slash && selected[key] === i ? I('check', 15) : '') +
+                '</button>',
+            )
+            .join('')
+        menu.hidden = false
+        const r = target.getBoundingClientRect()
+        menu.style.left = Math.min(Math.max(12, r.x), innerWidth - menu.offsetWidth - 12) + 'px'
+        const start = r.top + (slash ? 32 : r.height) + 5
+        menu.style.top =
+          (start + menu.offsetHeight > innerHeight - 10 ? Math.max(12, r.top - menu.offsetHeight - 5) : start) +
+          'px'
+        highlight(slash ? 0 : selected[key])
+        if (!slash) all('#menu button')[cursor].focus({ preventScroll: true })
+        all('#menu button').forEach((b, i) => (b.onpointermove = () => highlight(i)))
+      }
+      quick.forEach((b, i) => {
+        b.onpointerenter = b.onfocus = () => {
+          if (!timer) light(i)
+        }
+        b.onpointerleave = b.onblur = () => light(choice)
+        b.onclick = () => choose(i)
+      })
+      function attach(text = '', name = '') {
+        attachment = text ? { text, name } : null
+        const a = $('#attachment')
+        a.hidden = !attachment
+        a.innerHTML = attachment
+          ? '<button id="editLog" class="clip">' +
+            I('file', 15) +
+            '<span class="clip">' +
+            esc(name) +
+            '</span> · ' +
+            text.split('\n').length +
+            ' 行</button><button id="removeLog" aria-label="移除附件">' +
+            I('x', 14) +
+            '</button>'
+          : ''
+        sync()
+      }
+      input.addEventListener('paste', (e) => {
+        const text = e.clipboardData.getData('text/plain')
+        if (timer || attachment || !text || text.length > 160000 || text.split('\n').length < 6) return
+        e.preventDefault()
+        attach(text, '粘贴的文本.txt')
+        say('已折叠为文本附件，可点击编辑')
+      })
+      input.oninput = () => {
+        sync()
+        if (input.value === '/') openMenu('slash', input)
+        else if (menuKey) closeMenu()
+      }
+      $('#pickFile').onchange = async (e) => {
+        const file = e.target.files[0]
+        e.target.value = ''
+        if (!file) return
+        if (file.size > 160000) return say('原型支持 160 KB 以内的文本文件')
+        const text = await file.text()
+        if (!text) return say('文件内容为空')
+        if (!timer) attach(text, file.name)
+      }
+
+      const steps = [
+        ['读取主机状态', '检查系统资源', '汇总巡检结果'],
+        ['读取日志', '归类异常', '整理排查建议'],
+        ['统计磁盘用量', '按目录排序', '汇总空间分布'],
+        ['核对项目配置', '检查目标主机', '整理部署计划'],
+        ['读取请求', '梳理任务', '生成示例回复'],
+      ]
+      const dotGrid =
+        '<span class="dots">' +
+        [0, 1, 2, 1, 2, 3, 2, 3, 4].map((n) => '<i style="--n:' + n + '"></i>').join('') +
+        '</span>'
+      function lock(on) {
+        body.toggleAttribute('data-busy', on)
+        for (const b of all('.tools button:not(#send),#target,#quick button,#params button,#attachment button'))
+          b.disabled = on
+        input.readOnly = on
+        send.innerHTML = I(on ? 'stop' : 'paperplane', on ? 17 : 21)
+        send.title = on ? '停止预览' : '发送预览  Enter'
+        send.setAttribute('aria-label', on ? '停止预览' : '发送预览')
+        sync()
+      }
+      function stop() {
+        clearInterval(timer)
+        timer = 0
+        lock(false)
+        area.hidden = true
+        light(-1)
+      }
+      function preview() {
+        if (timer) {
+          stop()
+          say('已停止，草稿已保留')
+          return
+        }
+        if (send.disabled) return
+        closeMenu()
+        const i = choice < 0 ? 4 : choice
+        const phase = steps[i]
+        const taskName =
+          choice < 0
+            ? input.value.trim().slice(0, 32) || '阅读文本附件'
+            : names[i] + ' · ' + value('subject' + i)
+        const description = [
+          '主机状态稳定，CPU 占用 18%，内存占用 42%。',
+          '发现 3 条同类超时记录，建议检查上游应用的响应耗时。',
+          '已用空间占 61%，日志目录占用最高，共 8.6 GB。',
+          '配置检查、构建、发布与回滚步骤已列出，未变更线上服务。',
+          '此处展示对话完成状态。你的输入仅留在本地，未调用模型。',
+        ][i]
+        started = performance.now()
+        area.innerHTML =
+          '<div class="trace-top">' +
+          dotGrid +
+          '<span class="shimmer" id="phase">' +
+          phase[0] +
+          '</span><div class="flex"></div><small id="seconds">0.0 s</small><button id="abort">停止</button></div>'
+        area.hidden = false
+        light(choice)
+        lock(true)
+        timer = setInterval(() => {
+          const elapsed = (performance.now() - started) / 1000
+          const next = phase[Math.min(2, Math.floor(elapsed / 1.2))]
+          if ($('#phase').textContent !== next) $('#phase').textContent = next
+          $('#seconds').textContent = elapsed.toFixed(1) + ' s'
+          if (elapsed < 3.6) return
+          stop()
+          tasks.push({
+            name: taskName,
+            host,
+            ago: '刚刚',
+            icon: i % 4,
+            created: Date.now(),
+            detail: description,
+          })
+          refresh()
+          input.value = autoText = ''
+          attach()
+          choice = -1
+          params()
+          light(-1)
+          area.innerHTML =
+            '<div class="trace-top">' +
+            I('check', 17) +
+            '<span class="flex clip">预览完成 · ' +
+            esc(taskName) +
+            '</span><small>' +
+            elapsed.toFixed(1) +
+            ' s</small><button id="dismiss" aria-label="隐藏结果">' +
+            I('x', 16) +
+            '</button></div><details><summary>查看示例结果</summary><p>' +
+            description +
+            '</p></details>'
+          area.hidden = false
+          sync()
+        }, 100)
+      }
+      function drawer(title, html) {
+        closeMenu()
+        $('#sheetName').textContent = title
+        $('#content').innerHTML = html
+        if (!sheet.open) sheet.showModal()
+        sheet.scrollTop = 0
+      }
+      const row = (icon, text, label, attrs = '') =>
+        '<button class="dialog-row" ' +
+        attrs +
+        '>' +
+        I(icon, 17) +
+        '<span class="clip">' +
+        esc(text) +
+        '</span><small>' +
+        esc(label) +
+        '</small>' +
+        I('chevron', 13) +
+        '</button>'
+      function showRecord(index) {
+        const record = tasks[index]
+        drawer(
+          record.name,
+          '<small>' +
+            hosts[record.host] +
+            ' · ' +
+            record.ago +
+            '</small><p>' +
+            esc(record.detail) +
+            '</p><div class="align"><small>示例结果</small><div class="flex"></div><button class="primary" data-use="' +
+            index +
+            '">继续对话' +
+            I('arrow', 16) +
+            '</button></div>',
+        )
+      }
+      const files = [
+        [
+          'nginx-error.log',
+          '[15:32] upstream timed out\n[15:35] upstream timed out\n[15:37] upstream timed out',
+        ],
+        ['deploy.log', 'Build completed\nPublish succeeded'],
+        ['disk.txt', 'Available 39 GB\nUsed 61 GB'],
+      ]
+      function action(k) {
+        if (timer && !['settings', 'records', 'term', 'shortcuts'].includes(k)) return say('请先停止当前预览')
+        switch (k) {
+          case 'new':
+            area.hidden = true
+            choose(-1)
+            input.value = autoText = ''
+            attach()
+            input.focus()
+            break
+          case 'search':
+            drawer(
+              '历史对话',
+              '<input class="search" aria-label="搜索对话" placeholder="搜索聊过的内容"><div id="found"></div>',
+            )
+            $('.search').oninput = (e) => {
+              const q = e.target.value.trim().toLowerCase()
+              $('#found').innerHTML =
+                tasks
+                  .map((t, i) =>
+                    ((topics[i] || '') + t.name).toLowerCase().includes(q)
+                      ? row(glyph[t.icon], topics[i] || t.name, t.ago, 'data-record="' + i + '"')
+                      : '',
+                  )
+                  .join('') || '<p>没有匹配的对话</p>'
+            }
+            $('.search').dispatchEvent(new Event('input'))
+            $('.search').focus()
+            break
+          case 'hosts':
+            drawer(
+              '切换主机',
+              hosts
+                .map((s, i) => row('server', s, i === host ? '当前主机' : '', 'data-host="' + i + '"'))
+                .join(''),
+            )
+            break
+          case 'records':
+            drawer('运行记录', '<small>' + hosts[host] + '</small>' + table())
+            break
+          case 'files':
+            drawer(
+              '选择示例文件',
+              files.map(([name], i) => row('file', name, '附加到任务', 'data-file="' + i + '"')).join(''),
+            )
+            break
+          case 'sites':
+            drawer(
+              '我的网站',
+              ['个人博客', '旅行相册']
+                .map((s, i) => row('world', s, '运行中', 'data-site="' + i + '"'))
+                .join(''),
+            )
+            break
+          case 'term':
+            drawer(
+              '终端预览',
+              '<small>' +
+                hosts[host] +
+                ' · 示例输出</small><pre>$ uptime\n  up 16 days, 2 users\n  load average: 0.24, 0.30, 0.37\n\n$ df -h /\n  Size   Used   Avail   Use%\n  100G    61G     39G    61%</pre>',
+            )
+            break
+          case 'settings':
+            drawer(
+              '偏好设置',
+              row('moon', '切换外观', doc.hasAttribute('data-dark') ? '深色' : '浅色', 'data-setting="theme"') +
+                row('play', '首页动效', paused ? '已暂停' : '播放中', 'data-setting="motion"'),
+            )
+            break
+          case 'shortcuts':
+            drawer(
+              '键盘快捷键',
+              [
+                ['搜索对话', 'Ctrl K'],
+                ['快捷指令', '/'],
+                ['发送预览', 'Enter'],
+                ['输入换行', 'Shift Enter'],
+                ['关闭菜单', 'Esc'],
+              ]
+                .map(
+                  ([s, key]) =>
+                    '<div class="dialog-row">' + s + '<div class="flex"></div><kbd>' + key + '</kbd></div>',
+                )
+                .join(''),
+            )
+            break
+        }
+      }
+      function sidebar(show) {
+        body.classList.toggle('show-side', show)
+        $('#scrim').hidden = !show
+        $('#library').inert = !show
+        $('main').inert = show
+        $('#expand').setAttribute('aria-expanded', show)
+        if (show) $('#fold').focus({ preventScroll: true })
+        else $('#expand').focus({ preventScroll: true })
+      }
+      function toggle(name) {
+        if (name === 'theme') {
+          doc.toggleAttribute('data-dark')
+          theme()
+        }
+        if (name === 'motion') {
+          paused = !paused
+          motion()
+        }
+      }
+      document.addEventListener('click', (e) => {
+        const b = e.target.closest('button')
+        if (!b) return
+        const d = b.dataset
+        if (b.id === 'scenery') {
+          closeMenu()
+          toggleScene()
+          return
+        }
+        if (b.closest('aside') && b.id !== 'fold') sidebar(false)
+        if (d.menu) return openMenu(d.menu, b)
+        if (d.pick != null) return pick(+d.pick)
+        if (menuKey) closeMenu()
+        if (d.action) return action(d.action)
+        if (d.record != null) return showRecord(+d.record)
+        if (d.setting) {
+          toggle(d.setting)
+          action('settings')
+          return
+        }
+        if (d.use != null && timer) {
+          sheet.close()
+          say('请先停止当前预览')
+          return
+        }
+        if (d.use != null) {
+          const t = tasks[+d.use]
+          sheet.close()
+          chooseHost(t.host)
+          choose(-1)
+          input.value = '继续「' + t.name + '」' + (input.value ? '\n' + input.value : '，建议下一步怎么做？')
+          sync()
+          input.focus()
+          return
+        }
+        if (d.host != null) {
+          chooseHost(+d.host)
+          sheet.close()
+          return
+        }
+        if (d.file != null) {
+          const [file, text] = files[+d.file]
+          attach(text, file)
+          sheet.close()
+          input.focus()
+          return
+        }
+        if (d.site != null) {
+          const n = +d.site
+          drawer(
+            labels.subject3[n],
+            '<small>运行中 · ' +
+              (n ? 'photos' : 'blog') +
+              '.example.com</small><p>上次部署成功，当前线上版本为 v1.3.' +
+              (n + 2) +
+              '。</p><button class="primary" data-plan="' +
+              n +
+              '">准备部署请求</button>',
+          )
+          return
+        }
+        if (d.plan != null) {
+          selected.subject3 = +d.plan
+          sheet.close()
+          choose(3)
+          return
+        }
+        switch (b.id) {
+          case 'expand':
+            sidebar(true)
+            break
+          case 'fold':
+            sidebar(false)
+            break
+          case 'fresh':
+            action('new')
+            break
+          case 'search':
+          case 'shortcuts':
+            action(b.id)
+            break
+          case 'theme':
+          case 'motion':
+            toggle(b.id)
+            break
+          case 'folder':
+            action('files')
+            break
+          case 'add':
+            $('#pickFile').click()
+            break
+          case 'removeLog':
+            attach()
+            break
+          case 'editLog':
+            drawer(
+              attachment.name,
+              '<textarea id="logData" aria-label="附件内容"></textarea><button class="primary" id="saveText">保存内容</button>',
+            )
+            $('#logData').value = attachment.text
+            break
+          case 'saveText':
+            attach($('#logData').value, attachment.name)
+            sheet.close()
+            break
+          case 'close':
+            sheet.close()
+            break
+          case 'clearTask':
+            choose(-1)
+            break
+          case 'send':
+            preview()
+            break
+          case 'abort':
+            stop()
+            break
+          case 'dismiss':
+            area.hidden = true
+            break
+        }
+      })
+      $('#scrim').onclick = () => sidebar(false)
+      document.addEventListener('pointerdown', (e) => {
+        if (!menu.hidden && !menu.contains(e.target) && !owner.contains(e.target)) closeMenu()
+      })
+      document.addEventListener('keydown', (e) => {
+        if (e.isComposing || sheet.open) return
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault()
+          if (body.classList.contains('show-side')) sidebar(false)
+          action('search')
+          return
+        }
+        if (menuKey) {
+          if (e.key === 'Escape' || e.key === 'Tab') {
+            const b = owner
+            closeMenu()
+            b.focus()
+            return
+          }
+          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault()
+            highlight(cursor + (e.key === 'ArrowDown' ? 1 : -1))
+            return
+          }
+          if (e.key === 'Enter') {
+            e.preventDefault()
+            pick(cursor)
+            return
+          }
+        }
+        if (e.key === 'Escape') {
+          if (body.classList.contains('show-side')) sidebar(false)
+          else if (choice >= 0 && !timer) choose(-1)
+          else input.blur()
+        }
+        if (e.target === input && e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault()
+          if (!timer) preview()
+        }
+      })
+      addEventListener('resize', () => {
+        if (menuKey) closeMenu()
+      })
+      addEventListener('scroll', () => {
+        if (menuKey) closeMenu()
+      })
+      document.addEventListener('visibilitychange', motion)
+      system.addEventListener('change', (e) => {
+        paused = e.matches
+        motion()
+      })
+      doc.toggleAttribute('data-dark', location.hash.includes('dark'))
+
+      // Draw the coast only on resize or theme changes. Moving details use a second layer.
+      const sky = $('#sky'),
+        brush = sky.getContext('2d')
+      const coast = document.createElement('canvas'),
+        ink = coast.getContext('2d')
+      const pi = Math.PI,
+        cos = Math.cos,
+        sin = Math.sin
+      let w,
+        h,
+        water,
+        night,
+        unit,
+        pixel,
+        beamX,
+        beamY,
+        clock = 0,
+        last = 0,
+        raf = 0,
+        seed = 55,
+        plain = location.hash.includes('plain')
+      function random() {
+        seed = (1664525 * seed + 1013904223) >>> 0
+        return seed / 4294967296
+      }
+      const colour = (a, b) => (night ? b : a)
+      function paint(c, path, fill, stroke, weight = 1) {
+        const p = new Path2D(path)
+        if (fill) {
+          c.fillStyle = fill
+          c.fill(p)
+        }
+        if (stroke) {
+          c.lineWidth = weight
+          c.strokeStyle = stroke
+          c.stroke(p)
+        }
+      }
+      function line(c, x, y, u, v, color, width = 1) {
+        c.strokeStyle = color
+        c.lineWidth = width
+        c.beginPath()
+        c.moveTo(x, y)
+        c.lineTo(u, v)
+        c.stroke()
+      }
+      function oval(c, x, y, r, s, color) {
+        c.fillStyle = color
+        c.beginPath()
+        c.ellipse(x, y, r, s, 0, 0, pi * 2)
+        c.fill()
+      }
+      function band(c, y0, y1, stops) {
+        const p = c.createLinearGradient(0, y0, 0, y1)
+        stops.forEach(([offset, col]) => p.addColorStop(offset, col))
+        return p
+      }
+      function haze(c, x, y, rx, ry, color) {
+        c.save()
+        c.translate(x, y)
+        c.scale(rx, ry)
+        const g = c.createRadialGradient(0, 0, 0, 0, 0, 1)
+        g.addColorStop(0, color)
+        g.addColorStop(1, color.slice(0, 7) + '00')
+        c.fillStyle = g
+        c.fillRect(-1, -1, 2, 2)
+        c.restore()
+      }
+      function hill(x0, y0, length, height, col) {
+        const c = ink
+        c.fillStyle = col
+        c.beginPath()
+        c.moveTo(x0, y0)
+        let drift = 0
+        for (let x = 0; x < length; x += 1.5) {
+          const z = x / length
+          drift = drift * 0.89 + random() * 1.7 - 0.8
+          const a = (0.69 + 0.19 * sin(z * 16) + 0.12 * sin(z * 35 + 0.7)) * sin(pi * z)
+          c.lineTo(x0 + x, y0 - height * a - drift)
+        }
+        c.lineTo(x0 + length, y0)
+        c.fill()
+      }
+      function cloud(x, y, s) {
+        const c = ink
+        c.save()
+        c.translate(x, y)
+        c.scale(s, s)
+        const lumps = Array.from({ length: 40 }, (_, i) => {
+          const dx = random() * 250 - 125
+          const r = (8 + random() * 27) * (1 - Math.abs(dx) / 135)
+          return [dx, -r * (0.4 + random() * 0.55), 1.35 * r, r * 0.9]
+        })
+        for (const [dx, dy, r, a] of lumps) oval(c, dx, dy, r, a, colour('#fffaf2', '#505878'))
+        for (const [dx, dy, r, a] of lumps) oval(c, dx, dy + 6, r, a, colour('#f8ede1', '#343e60'))
+        c.globalAlpha *= 0.74
+        for (let i = 0; i < 42; i++) {
+          const dx = random() * 340 - 170
+          oval(c, dx, random() * 11 - 3, random() * 33 + 6, 0.5 + random() * 2, colour('#fffcf2', '#3a4361'))
+        }
+        c.restore()
+      }
+      function lighthouse(x, y, s) {
+        const c = ink
+        beamX = x
+        beamY = y - 96 * s
+        c.save()
+        c.translate(x, y)
+        c.scale(s, s)
+        c.lineJoin = 'round'
+        const red = colour('#ce5137', '#b95346'),
+          shade = colour('#ad3e2d', '#743944')
+        const cream = colour('#fff5de', '#bbc8d1'),
+          wall = colour('#f5dfbd', '#627692'),
+          shadow = colour('#b7bbc2', '#36445e')
+        const dark = colour('#334754', '#17233e'),
+          light = colour('#96d0dc', '#ffca71')
+        // Keeper's cottage, with dormers, chimney, and copper roofs.
+        paint(c, 'M-88 1V-22L-72-38H-28L-14-21V0Z', wall)
+        paint(c, 'M-71-38H-29L-12-20H-56Z', shade)
+        paint(c, 'M-88 0V-20L-72-37L-56-20V1Z', cream)
+        paint(c, 'M-91-20L-72-40H-30L-14-22H-56L-72-35L-87-19Z', red)
+        paint(c, 'M-45-31v-12h6v14Z', dark)
+        paint(c, 'M-80 0v-14h8V0Z', dark)
+        for (const u of [-65, -49, -34]) {
+          c.fillStyle = dark
+          c.fillRect(u, -15, 7, 9)
+          c.fillStyle = light
+          c.fillRect(u + 1, -14, 5, 6)
+        }
+        // Tower, sunlit side, gallery rails, glazing and weather vane.
+        paint(c, 'M-18 1L-10-84H10L18 1Z', cream)
+        paint(c, 'M2 1 4-84H10L18 1Z', shadow)
+        paint(c, 'M-14-35L-12-57Q0-53 12-57L14-35Q1-30-14-35Z', red)
+        paint(c, 'M3-33V-55L12-57 14-35Z', shade)
+        paint(c, 'M-13-80H13L17-86H-17Z', dark)
+        paint(c, 'M-10-86V-105H10V-86Z', dark)
+        paint(c, 'M-8-90V-102H8V-90Z', light)
+        for (const u of [-4, 4]) line(c, u, -103, u, -89, dark, 1)
+        paint(c, 'M-14-104Q-8-114 0-114Q10-114 14-104Z', red)
+        line(c, 0, -114, 0, -127, dark, 1.7)
+        paint(c, 'M0-126Q9-122 17-126L14-121Q7-119 0-120Z', red)
+        line(c, -16, -93, 16, -93, dark, 1)
+        for (let u = -16; u <= 16; u += 4) line(c, u, -93, u, -86, dark, 0.9)
+        for (const y of [-74, -50, -26]) {
+          c.fillStyle = dark
+          c.fillRect(-5, y, 4, 7)
+        }
+        paint(c, 'M-7 0V-12Q-3-18 1-12V0Z', dark)
+        if (night) {
+          haze(c, -48, -10, 12, 14, '#ffaf495e')
+          haze(c, 0, -96, 50, 50, '#ffbf5559')
+          oval(c, 0, -96, 6, 5, '#ffe9a6')
+        }
+        c.restore()
+      }
+      function tree(c, x, y, r) {
+        line(c, x, y, x, y - 1.1 * r, colour('#694e36', '#152239'), 1.3)
+        for (let i = 0; i < 58; i++) {
+          const v = random(),
+            dx = (random() - 0.5) * r * 0.56 * sin(pi * v)
+          oval(
+            c,
+            x + dx,
+            y - r * (0.15 + v),
+            r * (0.08 + 0.08 * random()),
+            r * 0.14,
+            dx < 0 ? colour('#527a55', '#234151') : colour('#355e54', '#172f42'),
+          )
+        }
+      }
+      function bluff(side, base, length, z) {
+        const c = ink
+        c.save()
+        c.translate(side === 1 ? w : 0, base)
+        c.scale(-side * z, z)
+        const top = (u) =>
+          -9 +
+          Math.pow(Math.max(0, (u / length - 0.46) / 0.54), 1.8) * Math.max(118, (h - base) / z + 20) +
+          3.4 * sin(u * 0.04) +
+          1.8 * cos(u * 0.092)
+        c.beginPath()
+        c.moveTo(0, 300)
+        for (let i = 0; i <= length; i += 2) c.lineTo(i, top(i) + random() * 3)
+        c.lineTo(length, 300)
+        c.fillStyle = band(c, -10, 100, [
+          [0, colour('#aac781', '#527373')],
+          [0.45, colour('#7fa775', '#36605f')],
+          [1, colour('#33715b', '#1a3c43')],
+        ])
+        c.fill()
+        for (let i = 0; i < 3600; i++) {
+          const x = random() * length,
+            y = top(x) + random() * 164
+          c.globalAlpha = 0.25 + 0.68 * random()
+          const v = random()
+          const col =
+            v < 0.28
+              ? colour('#ffc76f', '#70ae99')
+              : v < 0.39
+                ? colour('#fbfcde', '#adc2bc')
+                : v < 0.58
+                  ? colour('#31675b', '#193847')
+                  : colour('#638c5b', '#25545c')
+          if (v < 0.07) oval(c, x, y, 1.3, 1, colour('#fff3a1', '#ffe095'))
+          else line(c, x, y, x - 2 + random() * 5, y - 2 - random() * 5, col, 0.4 + random() * 0.7)
+        }
+        c.globalAlpha = 1
+        for (let i = 0; i < 22; i++) {
+          const x = random() * length * 0.82,
+            y = top(x) + 24 + random() * 64
+          oval(c, x, y, 6 + random() * 14, 8 + random() * 8, colour('#477d57', '#224b48'))
+          for (let k = 0; k < 38; k++)
+            oval(
+              c,
+              x + random() * 26 - 13,
+              y + random() * 16 - 9,
+              1 + random() * 3,
+              1 + random() * 5,
+              k % 3 ? colour('#5f975a', '#2c5652') : colour('#437456', '#204344'),
+            )
+        }
+        for (let i = 0; i < 170; i++) {
+          const x = random() * length,
+            y = top(x) + random() * 120
+          oval(
+            c,
+            x,
+            y,
+            random() * 1.8 + 0.65,
+            random() * 1.5 + 0.4,
+            i % 2 ? colour('#fffad8', '#6b9b9a') : colour('#f0aa4b', '#4a838c'),
+          )
+        }
+        c.restore()
+      }
+      function redraw() {
+        night = doc.hasAttribute('data-dark')
+        seed = 157
+        w = Math.max(1, sky.clientWidth)
+        h = Math.max(1, sky.clientHeight)
+        pixel = Math.min(2, Math.max(1.25, devicePixelRatio))
+        unit = Math.min(w < 660 ? 0.74 : 1.22, h / 295, w / 645)
+        water = h * 0.68
+        const c = ink
+        sky.width = coast.width = Math.round(w * pixel)
+        sky.height = coast.height = Math.round(h * pixel)
+        c.setTransform(pixel, 0, 0, pixel, 0, 0)
+        c.lineCap = 'round'
+        c.fillStyle = band(c, 0, water, [
+          [0, colour('#fcfbf800', '#151a2100')],
+          [0.33, colour('#ebf4f670', '#1b293f80')],
+          [0.75, colour('#c5e4f6', '#294361')],
+          [1, colour('#ffebcf', '#59617d')],
+        ])
+        c.fillRect(0, 0, w, h)
+        haze(c, w * 0.24, water - 23, 280 * unit, 112 * unit, colour('#ffe8c9', '#89739c91'))
+        if (!night) {
+          c.globalAlpha = 0.77
+          cloud(0.03 * w, water - 52 * unit, 1.26 * unit)
+          cloud(0.33 * w, water - 21 * unit, 0.57 * unit)
+          cloud(0.69 * w, water - 39 * unit, 0.87 * unit)
+          cloud(w * 0.95, water - 69 * unit, 1.17 * unit)
+          c.globalAlpha = 1
+        } else {
+          haze(c, 0.36 * w, water, 380 * unit, 139 * unit, '#367387a6')
+          const x = w * 0.18,
+            y = water - 83 * unit
+          haze(c, x, y, 56 * unit, 56 * unit, '#fee9b946')
+          c.save()
+          c.translate(x, y)
+          c.scale(unit, unit)
+          paint(c, 'M-5 -14A15 15 0 1 0 14 4A13 13 0 0 1 -5 -14Z', '#ffedbf')
+          c.restore()
+          c.globalAlpha = 0.26
+          cloud(0.095 * w, water - 39 * unit, 1.12 * unit)
+          cloud(0.65 * w, water - 21 * unit, 0.76 * unit)
+          c.globalAlpha = 1
+        }
+        for (let i = 0; i < 8; i++)
+          hill(
+            -w * 0.15 + i * w * 0.155,
+            water + 1,
+            w * (0.18 + 0.18 * random()),
+            unit * (8 + 34 * random()),
+            i % 2 ? colour('#b8ced5', '#3e5273') : colour('#a8c6d1', '#415576'),
+          )
+        hill(-16, water + 2, 0.28 * w, 49 * unit, colour('#8eafb8', '#233e59'))
+        hill(0.52 * w, water + 1, 0.54 * w, 34 * unit, colour('#90b5bf', '#274860'))
+        c.fillStyle = band(c, water, h, [
+          [0, colour('#a1cfdb', '#386276')],
+          [0.48, colour('#64b3c7', '#1e4a61')],
+          [1, colour('#378fae', '#142e48')],
+        ])
+        c.fillRect(0, water, w, h)
+        for (let i = 0; i < w * 1.55; i++) {
+          const x = random() * w,
+            y = water + random() * (h - water)
+          line(
+            c,
+            x,
+            y,
+            x + random() * 34,
+            y,
+            random() > 0.5 ? colour('#ffffff57', '#98d5df3d') : colour('#2e75982b', '#0b304359'),
+            0.3 + random(),
+          )
+        }
+        hill(-94, water + 10 * unit, w * 0.34, 46 * unit, colour('#609692', '#19364b'))
+        hill(w * 0.71, water + 4 * unit, w * 0.4, 55 * unit, colour('#72a8a1', '#234958'))
+        const s = unit * (w < 600 ? 0.92 : 1),
+          x = w - Math.min(w * 0.19, 151 * s),
+          y = water + 8 * s
+        tree(c, x + 51 * s, y, 55 * s)
+        tree(c, x + 68 * s, y + 3 * s, 72 * s)
+        tree(c, x + 85 * s, y, 38 * s)
+        lighthouse(x, y, s)
+        // A rocky outcrop joins the cottage to the grassy bank.
+        c.save()
+        c.translate(x, y)
+        c.scale(s, s)
+        paint(c, 'M-111 6 -92 -2 -13 -4 47 -6 95 0 106 37 -35 32 -91 15Z', colour('#688e72', '#2b514e'))
+        for (let j = 0; j < 77; j++) {
+          const dx = random() * 116 - 112
+          oval(
+            c,
+            dx,
+            2 + random() * 7,
+            random() * 6 + 1,
+            random() * 5 + 1,
+            j % 3 ? colour('#80a665', '#305659') : colour('#507955', '#1c4242'),
+          )
+        }
+        c.restore()
+        bluff(1, y + 4 * s, Math.min((w * 0.51) / s, 421), s)
+        bluff(-1, water + 50 * s, Math.min((w * 0.38) / s, 331), s)
+        // Fine print grain remains still when water and stars move.
+        const grain = c.getImageData(0, 0, coast.width, coast.height)
+        for (let i = 0; i < grain.data.length; i += 4) {
+          const n = (random() - 0.5) * (night ? 5 : 8)
+          for (let j = i; j < i + 3; j++) grain.data[j] += n
+        }
+        c.putImageData(grain, 0, 0)
+        renderScene()
+      }
+
+      function renderScene() {
+        if (plain) return
+        const c = brush,
+          t = clock
+        c.setTransform(1, 0, 0, 1, 0, 0)
+        c.clearRect(0, 0, sky.width, sky.height)
+        c.drawImage(coast, 0, 0)
+        c.setTransform(pixel, 0, 0, pixel, 0, 0)
+        seed = 3021
+        if (night) {
+          for (let i = 0; i < w * 0.074; i++) {
+            const x = random() * w,
+              y = random() * water * 0.87
+            if (x > w * 0.23 && x < w * 0.77 && y < water * 0.36) continue
+            c.globalAlpha = (0.48 + 0.43 * sin(t * 0.84 + i)) * Math.min(1, y / 65)
+            oval(c, x, y, random() + 0.4, 1, '#c4e7fe')
+          }
+          c.globalAlpha = 0.43 + 0.29 * cos(t * 0.92)
+          const length = Math.min(w * 0.54, 340 * unit),
+            angle = sin(t * 0.92) * 24 * unit
+          const g = c.createLinearGradient(beamX - length, 0, beamX, 0)
+          g.addColorStop(0, '#fff7bd00')
+          g.addColorStop(0.86, '#ffecac4a')
+          g.addColorStop(1, '#ffdea284')
+          c.beginPath()
+          c.moveTo(beamX, beamY)
+          c.lineTo(beamX - length, beamY + angle - 36 * unit)
+          c.lineTo(beamX - length, beamY + angle + 38 * unit)
+          c.fillStyle = g
+          c.fill()
+          haze(c, beamX, beamY, 42 * unit, 42 * unit, '#ffe29599')
+          c.globalAlpha = 1
+        } else {
+          c.save()
+          c.translate(w * 0.21 + sin(t * 0.19) * 24, water - unit * 97)
+          c.scale(unit, unit)
+          for (let j = 0; j < 5; j++) {
+            const u = 16 * j,
+              v = sin(t * 2.4 + j) * 1.7 + cos(j * 1.45) * 7
+            const span = 4.5 + (j % 3)
+            c.beginPath()
+            c.moveTo(u - span, v - 3)
+            c.quadraticCurveTo(u - 1, v - 3 + sin(t * 2 + j) * 2, u, v)
+            c.quadraticCurveTo(u + 1, v - 3 + sin(t * 2 + j) * 2, u + span, v - 3)
+            c.lineWidth = 1
+            c.strokeStyle = '#456273'
+            c.stroke()
+          }
+          c.restore()
+        }
+        for (let i = 0; i < 210; i++) {
+          const x = widthPoint(random(), i, t),
+            y = water + random() * (h - water)
+          c.globalAlpha = Math.pow(0.5 + 0.5 * sin(t * 1.15 + i), 4) * 0.82
+          line(c, x, y, x + 1 + 10 * random(), y, colour('#ffffff', '#c6f4eb'), 0.4 + random() * 1.4)
+        }
+        c.globalAlpha = 1
+        const boat = w * (0.427 + 0.06 * sin(t * 0.091)),
+          hull = water + (h - water) * 0.31 + sin(t * 1.7) * unit
+        c.save()
+        c.translate(boat, hull)
+        c.scale(unit, unit)
+        c.rotate(0.046 * sin(t * 1.7))
+        oval(c, 1, 5, 22, 1.45, colour('#ffffff8f', '#bae5ff75'))
+        paint(c, 'M-17-3H17L11 3H-9Z', colour('#374e61', '#0e2438'))
+        line(c, 2, -34, 2, 0, colour('#7e6752', '#c4c2b4'), 1.2)
+        paint(c, 'M0-33Q-1-20-14-6H0Z', colour('#fffdf5', '#93a5b9'))
+        paint(c, 'M4-29L16-6H4Z', colour('#eb895c', '#d99962'))
+        if (night) {
+          haze(c, 4, -5, 11, 11, '#ffda7cab')
+          oval(c, 5, -6, 1.7, 1.7, '#fff4b7')
+        }
+        c.restore()
+      }
+      function widthPoint(u, i, t) {
+        return w * (0.24 + u * 0.47) + sin(i + t * 0.5) * 4
+      }
+      function tick(now) {
+        if (plain || paused || document.hidden) return
+        if (now - last >= 49) {
+          clock += last ? Math.min(0.2, (now - last) / 1000) : 0
+          last = now
+          renderScene()
+        }
+        raf = requestAnimationFrame(tick)
+      }
+      function animateScene() {
+        cancelAnimationFrame(raf)
+        last = 0
+        if (!paused && !plain && !document.hidden) raf = requestAnimationFrame(tick)
+        if (paused) flight?.cancel()
+      }
+      function toggleScene() {
+        plain = !plain
+        setView()
+      }
+      function setView() {
+        doc.toggleAttribute('data-plain', plain)
+        const button = $('#scenery')
+        button.title = plain ? '显示海边风景' : '切到纯色背景'
+        button.setAttribute('aria-label', button.title)
+        button.setAttribute('aria-pressed', !plain)
+        if (!plain) redraw()
+        else flight?.cancel()
+        animateScene()
+      }
+      let flight
+      $('#toss').onclick = () => {
+        if (paused) return say('动效已暂停，可在右下角开启')
+        if (flight?.playState === 'running') return
+        flight = $('#flight').animate(
+          [
+            { transform: 'translate(0,0) rotate(0)', opacity: 1 },
+            { transform: 'translate(-9px,5px) rotate(3deg)', opacity: 1, offset: 0.13 },
+            { transform: 'translate(120px,-42px) rotate(-4deg)', opacity: 1, offset: 0.4 },
+            { transform: 'translate(227px,-100px) rotate(-8deg)', opacity: 0, offset: 0.54 },
+            { transform: 'translate(-149px,4px) rotate(12deg)', opacity: 0, offset: 0.55 },
+            { transform: 'translate(-79px,20px) rotate(-3deg)', opacity: 0.85, offset: 0.76 },
+            { transform: 'translate(0,0) rotate(0)', opacity: 1 },
+          ],
+          { duration: 1610, easing: 'ease-in-out' },
+        )
+      }
+      new ResizeObserver(() => {
+        if (!plain) redraw()
+      }).observe(sky)
+      setView()
+      motion()
+      iconAction(
+        '#theme',
+        doc.hasAttribute('data-dark') ? 'sun' : 'moon',
+        doc.hasAttribute('data-dark') ? '切换浅色模式' : '切换深色模式',
+      )
+      sync()
+    </script>
+  </body>
+</html>

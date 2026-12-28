@@ -1,0 +1,2909 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'"
+    />
+    <title>aye-aye · 新对话</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --base: #fafbfc;
+        --rail: #f2f4f6;
+        --paper: #fff;
+        --under: #f3f5f7;
+        --on: #191f27;
+        --text: #414a57;
+        --muted: #707b89;
+        --faint: #8a95a2;
+        --edge: #e3e7eb;
+        --stroke: #d9dfe4;
+        --focus: #aeb7c3;
+        --hover: #1725390a;
+        --picked: #dfefef;
+        --accent: #0c807e;
+        --tint: #087271;
+        --blue: #4779d5;
+        --purple: #8361c8;
+        --gold: #c17f2d;
+        --signal: #0eac85;
+        --lift: 0 12px 32px -12px #142c4e1a, 0 3px 8px #15243d06, 0 1px 2px #15243d06;
+        --menu: 0 20px 56px -12px #0c213431, 0 3px 9px #0c23380c;
+        --grid: #d5e1e8;
+        --junction: #9fb8c9;
+        --object-stroke: #adc0cf;
+        --shellA: #fff;
+        --shellB: #eef5fc;
+        --rim: white;
+        --inset: #dfebf4;
+        --inner: #a1afc4;
+        --edgeHi: #8efff4;
+        --steelA: #e6f0fb;
+        --steelB: #c4d1df;
+        --steelC: #e7eff8;
+        --steelD: #90a3b7;
+        --steelE: #b3c7d7;
+        --g1: #34bdcd;
+        --g2: #06aca8;
+        --g3: #21d2b3;
+        --shade: #176984;
+        --sidebar: clamp(220px, 17.7vw, 264px);
+        --curve: cubic-bezier(0.18, 0.77, 0.21, 1);
+        --mono: 'Cascadia Mono', Consolas, monospace;
+      }
+      [data-dark] {
+        color-scheme: dark;
+        --base: #141619;
+        --rail: #0f1113;
+        --paper: #1f2226;
+        --under: #191c20;
+        --on: #f2f4f7;
+        --text: #c3c9d1;
+        --muted: #959eab;
+        --faint: #858e9c;
+        --edge: #2a2e34;
+        --stroke: #363b42;
+        --focus: #565f69;
+        --hover: #ffffff0c;
+        --picked: #18322c;
+        --accent: #69e3b5;
+        --tint: #93eacf;
+        --blue: #88b5ff;
+        --purple: #b5a2fc;
+        --gold: #edb262;
+        --signal: #69e3b5;
+        --lift: 0 16px 38px -12px #0004, 0 2px 6px #0002;
+        --menu: 0 14px 60px #0005, 0 2px 6px #0002;
+        --grid: #36444e;
+        --junction: #526875;
+        --object-stroke: #5c7184;
+        --shellA: #313c48;
+        --shellB: #252f3a;
+        --rim: #647781;
+        --inset: #19242f;
+        --inner: #102b39;
+        --edgeHi: #64edc0;
+        --steelA: #8092a7;
+        --steelB: #384553;
+        --steelC: #506373;
+        --steelD: #131a25;
+        --steelE: #2a3948;
+        --g1: #0fb7b0;
+        --g2: #09948e;
+        --g3: #37dfb1;
+        --shade: #000;
+      }
+      * {
+        box-sizing: border-box;
+        scrollbar-width: thin;
+        scrollbar-color: var(--stroke) transparent;
+      }
+      body {
+        display: grid;
+        grid-template-columns: var(--sidebar) minmax(0, 1fr);
+        margin: 0;
+        background: var(--base);
+        color: var(--on);
+        font:
+          14px/1.52 'Inter',
+          'Segoe UI Variable Text',
+          'Segoe UI',
+          'PingFang SC',
+          'Microsoft YaHei UI',
+          'Microsoft YaHei',
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      button,
+      input,
+      textarea {
+        color: inherit;
+        font: inherit;
+        min-width: 0;
+        background: none;
+        border: 0;
+        padding: 0;
+      }
+      button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        border-radius: 9px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition:
+          background 0.17s,
+          color 0.2s,
+          transform 0.22s var(--curve),
+          box-shadow 0.24s;
+      }
+      button:not(:disabled):hover {
+        background: var(--hover);
+        color: var(--on);
+      }
+      button:active:not(:disabled) {
+        transform: scale(0.975);
+      }
+      button:disabled {
+        cursor: default;
+      }
+      button:focus-visible,
+      summary:focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: 2px;
+      }
+      textarea:focus,
+      input:focus {
+        outline: 0;
+      }
+      textarea,
+      input {
+        caret-color: var(--accent);
+      }
+      ::selection {
+        background: color-mix(in srgb, var(--blue) 23%, transparent);
+      }
+      textarea::placeholder,
+      input::placeholder {
+        color: var(--muted);
+        opacity: 1;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h2 {
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .icon,
+      .mark {
+        stroke: currentColor;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        fill: none;
+        flex: none;
+        display: block;
+      }
+      .wash {
+        fill: currentColor;
+        fill-opacity: 0.12;
+        stroke: none;
+      }
+      .lit {
+        fill: currentColor;
+        stroke: none;
+      }
+      .tool {
+        width: 32px;
+        height: 32px;
+        color: var(--muted);
+        flex: none;
+      }
+      .flex {
+        flex: 1;
+        min-width: 0;
+      }
+      .brand,
+      .top,
+      .recent-head,
+      .breadcrumb,
+      .context,
+      .ping,
+      .tools,
+      .section-title,
+      .title,
+      .trace-top,
+      .align,
+      footer,
+      footer div,
+      .row-label,
+      .dialog-row,
+      .rline {
+        display: flex;
+        align-items: center;
+      }
+      aside {
+        display: flex;
+        flex-direction: column;
+        height: 100dvh;
+        position: sticky;
+        top: 0;
+        background: var(--rail);
+        border-right: 1px solid var(--edge);
+        padding: 0 14px 16px;
+        color: var(--text);
+        white-space: nowrap;
+      }
+      .brand {
+        padding: 0 1px 0 9px;
+        height: 77px;
+        gap: 11px;
+        flex-shrink: 0;
+        color: var(--on);
+        font-size: 20px;
+        letter-spacing: -0.7px;
+      }
+      nav,
+      .pin,
+      #conversations {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      nav button,
+      .pin button,
+      #conversations button {
+        padding: 0 13px;
+        justify-content: flex-start;
+        height: 42px;
+        gap: 12px;
+        flex-shrink: 0;
+      }
+      nav button .icon,
+      .pin button .icon {
+        color: var(--muted);
+      }
+      nav button.here {
+        font-weight: 600;
+        color: var(--tint);
+        background: var(--picked);
+      }
+      nav .here .icon {
+        color: var(--accent);
+      }
+      .recent-head {
+        color: var(--muted);
+        font-size: 12px;
+        border-top: 1px solid var(--edge);
+        margin-top: 20px;
+        padding: 16px 1px 7px 12px;
+      }
+      .recent-head .tool {
+        width: 28px;
+        height: 28px;
+      }
+      #conversations {
+        overflow: auto;
+        gap: 2px;
+      }
+      #conversations button {
+        padding: 0 11px;
+        font-size: 13px;
+        height: 37px;
+        gap: 10px;
+      }
+      #conversations .icon {
+        color: var(--muted);
+      }
+      .clip,
+      #conversations span {
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        text-align: left;
+      }
+      .pin {
+        border-top: 1px solid var(--edge);
+        margin-top: 14px;
+        padding-top: 12px;
+        gap: 1px;
+      }
+      .pin button {
+        height: 38px;
+        font-size: 13px;
+      }
+      main {
+        display: flex;
+        flex-direction: column;
+        min-height: 100dvh;
+        min-width: 0;
+      }
+      .top {
+        gap: 7px;
+        padding: 0 clamp(17px, 2.3vw, 40px);
+        height: 70px;
+        color: var(--muted);
+        font-size: 13px;
+        flex: none;
+      }
+      .top strong {
+        color: var(--on);
+        font-weight: 550;
+      }
+      .top button {
+        height: 32px;
+        gap: 7px;
+        padding: 0 8px;
+      }
+      .breadcrumb {
+        gap: 10px;
+      }
+      .breadcrumb svg {
+        color: var(--faint);
+      }
+      .vline {
+        width: 1px;
+        height: 15px;
+        background: var(--stroke);
+        margin: 0 7px;
+      }
+      #expand {
+        display: none;
+      }
+      .home {
+        width: min(820px, calc(100% - 92px));
+        margin: clamp(0px, calc(47dvh - 384px), 140px) auto auto;
+        padding: 0 0 clamp(36px, 6.5vh, 96px);
+      }
+      .intro {
+        position: relative;
+        display: flex;
+        align-items: center;
+        height: clamp(169px, 23vh, 213px);
+        isolation: isolate;
+      }
+      .greeting {
+        position: relative;
+        padding: 6px 0 0 3px;
+        z-index: 1;
+      }
+      h1 {
+        font-size: clamp(29px, 2.52vw, 37px);
+        font-weight: 600;
+        line-height: 1.32;
+        letter-spacing: -0.045em;
+      }
+      .context {
+        font-size: 13px;
+        margin-top: 16px;
+        color: var(--muted);
+        gap: 5px;
+      }
+      #target {
+        margin-left: -7px;
+        color: var(--text);
+        height: 29px;
+        padding: 0 8px;
+        gap: 9px;
+      }
+      .dot {
+        width: 7px;
+        height: 7px;
+        display: inline-block;
+        background: var(--signal);
+        border-radius: 50%;
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--signal) 14%, transparent);
+        flex: none;
+      }
+      .ping {
+        gap: 7px;
+        font: 12px var(--mono);
+      }
+      .ping svg {
+        color: var(--signal);
+      }
+      #art {
+        position: absolute;
+        width: 56.8%;
+        right: -2.7%;
+        bottom: -2px;
+        max-height: 112%;
+        aspect-ratio: 530/238;
+      }
+      #machine {
+        display: block;
+        overflow: visible;
+        height: 100%;
+        width: 100%;
+        user-select: none;
+      }
+      .c0 {
+        --ink: var(--accent);
+      }
+      .c1 {
+        --ink: var(--blue);
+      }
+      .c2 {
+        --ink: var(--gold);
+      }
+      .c3 {
+        --ink: var(--purple);
+      }
+      .mark {
+        color: color-mix(in srgb, var(--ink) 83%, var(--text));
+        stroke-width: 2;
+      }
+      .railpath {
+        stroke: var(--junction);
+        stroke-width: 1.35;
+        opacity: 0.68;
+      }
+      .current {
+        stroke: var(--ink);
+        stroke-width: 2;
+        stroke-dasharray: 100;
+        stroke-dashoffset: 100;
+        transition: stroke-dashoffset 0.45s var(--curve);
+      }
+      .route.hot .current {
+        stroke-dashoffset: 0;
+      }
+      .packet {
+        fill: var(--ink);
+        opacity: 0;
+        transition: opacity 0.24s;
+        filter: drop-shadow(0 0 3px var(--ink));
+      }
+      .route.hot .packet {
+        opacity: 1;
+      }
+      .endpoint {
+        cursor: pointer;
+      }
+      .endpoint > g {
+        transition:
+          translate 0.36s var(--curve),
+          filter 0.32s;
+      }
+      .endpoint.hot > g {
+        translate: 0 -5px;
+      }
+      .endpoint.hot > g:first-child {
+        filter: drop-shadow(0 4px 4px color-mix(in srgb, var(--ink) 32%, transparent));
+      }
+      #cap {
+        animation: breathe 5.5s ease-in-out infinite;
+        transition: translate .32s var(--curve);
+        translate: var(--dx, 0px) var(--dy, 0px);
+      }
+      #rack {
+        transition: translate .42s var(--curve);
+        translate: var(--dx, 0px) var(--dy, 0px);
+      }
+      #cap .shine {
+        translate: var(--reflection, 0px) 0;
+        transition: translate .45s var(--curve);
+      }
+      [data-paused] #cap, [data-paused] #rack, [data-paused] #cap .shine {
+        translate: none;
+      }
+      [data-busy] .leds {
+        animation-duration: 1.1s;
+      }
+      @media (max-width:700px) {
+        main .home {margin-top: 0}
+      }
+      .shine {
+        animation: gleam 10s ease-in-out infinite;
+      }
+      .leds {
+        animation: led 4.5s ease-in-out infinite;
+      }
+      @keyframes led {
+        0%,
+        50%,
+        100% {
+          opacity: 1;
+        }
+        55%,
+        69% {
+          opacity: 0.45;
+        }
+      }
+      @keyframes breathe {
+        0%,
+        100% {
+          transform: translateY(1px);
+        }
+        50% {
+          transform: translateY(-3px);
+        }
+      }
+      @keyframes gleam {
+        0%,
+        14% {
+          transform: translateX(-32px);
+          opacity: 0.25;
+        }
+        42% {
+          opacity: 0.86;
+        }
+        74%,
+        100% {
+          transform: translateX(56px);
+          opacity: 0.18;
+        }
+      }
+      @keyframes enter {
+        from {
+          opacity: 0;
+          transform: translateY(4px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      .entry {
+        position: relative;
+        background: var(--under);
+        border-radius: 23px;
+        border: 1px solid var(--stroke);
+        box-shadow: var(--lift);
+        transition: box-shadow 0.22s;
+      }
+      .surface {
+        background: var(--paper);
+        padding: 18px 17px 13px;
+        position: relative;
+        z-index: 1;
+        margin: -1px;
+        border-radius: 22px 22px 18px 18px;
+        border: 1px solid var(--stroke);
+        box-shadow: 0 3px 6px #17253c06;
+        transition: border-color 0.22s;
+      }
+      .surface:focus-within {
+        border-color: var(--focus);
+      }
+      .entry:focus-within {
+        box-shadow:
+          var(--lift),
+          0 8px 28px #0b223409;
+      }
+      textarea {
+        display: block;
+        resize: none;
+        padding: 2px 6px;
+        font-size: 16px;
+        line-height: 26px;
+        width: 100%;
+        height: 84px;
+        max-height: 158px;
+      }
+      textarea::placeholder {
+        font-size: 15px;
+      }
+      .tools {
+        gap: 3px;
+        color: var(--text);
+        font-size: 13px;
+        margin-top: 4px;
+      }
+      .tools .tool {
+        color: var(--text);
+      }
+      #add {
+        border: 1px solid var(--stroke);
+        width: 31px;
+        height: 31px;
+        margin-right: 1px;
+      }
+      .tools button[data-menu] {
+        height: 33px;
+        gap: 6px;
+        padding: 0 8px;
+      }
+      .tools button svg:last-child:not(:only-child) {
+        color: var(--muted);
+      }
+      #model svg:first-child {
+        color: var(--purple);
+      }
+      #mode svg:first-child {
+        color: var(--accent);
+      }
+      .send {
+        width: 36px;
+        height: 36px;
+        border-radius: 13px;
+        background: var(--on);
+        color: var(--base);
+        margin-left: 6px;
+      }
+      .send:disabled {
+        background: var(--under);
+        color: var(--faint);
+      }
+      .send:hover:not(:disabled) {
+        color: var(--base);
+        background: var(--on);
+        transform: translateY(-1.5px);
+        box-shadow: 0 4px 10px #0002;
+      }
+      .tray {
+        padding: 9px 12px 8px;
+      }
+      #quick,
+      #params {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        min-height: 34px;
+        animation: enter 0.23s var(--curve);
+      }
+      #quick button {
+        height: 34px;
+        flex: 1;
+        gap: 9px;
+        font-size: 13px;
+        color: var(--text);
+        position: relative;
+      }
+      #quick button + button:before {
+        content: '';
+        position: absolute;
+        left: -2px;
+        height: 14px;
+        border-left: 1px solid var(--stroke);
+      }
+      #quick svg {
+        color: var(--ink);
+        transition: transform 0.28s var(--curve);
+      }
+      #quick button:hover,
+      #quick button:focus-visible {
+        color: var(--on);
+        background: var(--paper);
+        box-shadow: 0 1px 4px #0d2d4112;
+      }
+      #quick button:hover .icon {
+        transform: translateY(-1px) scale(1.06);
+      }
+      #params {
+        font-size: 13px;
+        gap: 8px;
+      }
+      #params button {
+        height: 31px;
+        gap: 6px;
+        color: var(--text);
+        padding: 0 9px;
+      }
+      #params .param {
+        background: var(--paper);
+        border: 1px solid var(--edge);
+      }
+      .row-label {
+        color: var(--ink);
+        gap: 8px;
+        padding: 0 7px;
+      }
+      .recent {
+        margin: 35px 4px 0;
+      }
+      .section-title {
+        padding-bottom: 9px;
+      }
+      .section-title h2 {
+        font-size: 14px;
+      }
+      .section-title button {
+        padding: 6px;
+        font-size: 12px;
+        color: var(--muted);
+        gap: 4px;
+      }
+      .rline {
+        width: 100%;
+        gap: 12px;
+        min-height: 54px;
+        text-align: left;
+        padding: 4px 7px 4px 0;
+        border-radius: 0;
+        color: var(--text);
+        font-size: 14px;
+      }
+      .rline + .rline {
+        border-top: 1px solid var(--edge);
+      }
+      .rline:hover:not(:disabled) {
+        background: transparent;
+        color: var(--tint);
+      }
+      .rline:hover .medal {
+        background: color-mix(in srgb, var(--ink) 12%, var(--paper));
+        color: var(--ink);
+      }
+      .rline:hover .action {
+        transform: translateX(3px);
+        color: var(--accent);
+      }
+      .rline .action {
+        transition:
+          transform 0.2s,
+          color 0.2s;
+        color: var(--faint);
+        display: flex;
+      }
+      .rline time {
+        font-size: 12px;
+        color: var(--muted);
+        min-width: 72px;
+        text-align: right;
+      }
+      .medal {
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        border: 1px solid var(--edge);
+        background: var(--paper);
+        color: var(--ink, var(--muted));
+        border-radius: 10px;
+        transition: 0.2s;
+      }
+      .status {
+        font-size: 12px;
+        color: var(--muted);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 62px;
+      }
+      .status:before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--signal);
+      }
+      .status.warn:before {
+        background: var(--gold);
+      }
+      footer {
+        height: 40px;
+        justify-content: center;
+        color: var(--faint);
+        font-size: 11px;
+        gap: 6px;
+        margin-bottom: 7px;
+      }
+      footer div {
+        gap: 6px;
+      }
+      footer button.tool {
+        width: 24px;
+        height: 24px;
+        border-radius: 7px;
+        color: var(--faint);
+      }
+
+      #menu,
+      dialog {
+        background: var(--paper);
+        border: 1px solid var(--edge);
+        box-shadow: var(--menu);
+        color: var(--on);
+      }
+      #menu {
+        min-width: 172px;
+        max-width: calc(100vw - 24px);
+        padding: 5px;
+        position: fixed;
+        z-index: 8;
+        border-radius: 13px;
+        animation: enter 0.14s var(--curve);
+        font-size: 13px;
+        max-height: 60dvh;
+        overflow: auto;
+      }
+      #menu button,
+      .dialog-row {
+        width: 100%;
+        justify-content: flex-start;
+        padding: 9px 11px;
+        gap: 10px;
+      }
+      #menu button.chosen {
+        background: var(--hover);
+      }
+      #menu button svg {
+        color: var(--ink, var(--accent));
+      }
+      #menu small {
+        display: block;
+        color: var(--muted);
+        padding: 6px 10px;
+      }
+      dialog {
+        width: min(474px, calc(100% - 32px));
+        padding: 0;
+        border-radius: 20px;
+        max-height: 85dvh;
+      }
+      dialog::backdrop {
+        background: rgb(12 20 26/0.3);
+        backdrop-filter: blur(3px);
+      }
+      dialog[open] {
+        animation: enter 0.22s var(--curve);
+      }
+      .title {
+        padding: 15px 16px 14px 23px;
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background: var(--paper);
+        border-bottom: 1px solid var(--edge);
+      }
+      .title h2 {
+        font-size: 16px;
+        max-width: 85%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      #content {
+        padding: 15px 20px 21px;
+        overflow-wrap: anywhere;
+      }
+      #content p {
+        line-height: 1.8;
+        color: var(--text);
+        margin: 10px 2px 17px;
+      }
+      #content small {
+        color: var(--muted);
+        display: block;
+        margin: 2px;
+      }
+      #content textarea,
+      .search {
+        border-radius: 10px;
+        background: var(--under);
+        padding: 9px 12px;
+        border: 1px solid var(--edge);
+        display: block;
+        width: 100%;
+        font-size: 13px;
+        margin-bottom: 10px;
+        line-height: 20px;
+      }
+      #content textarea {
+        min-height: 220px;
+        font-family: var(--mono);
+        max-height: 40vh;
+      }
+      #content textarea:focus,
+      .search:focus {
+        border-color: var(--focus);
+      }
+      #content .rline {
+        font-size: 13px;
+      }
+      #content .rline time {
+        display: none;
+      }
+      .dialog-row {
+        padding: 12px 9px;
+        color: var(--text);
+      }
+      .dialog-row .icon {
+        color: var(--muted);
+      }
+      .dialog-row.selected {
+        color: var(--tint);
+        background: var(--picked);
+      }
+      .dialog-row small {
+        font-size: 12px;
+      }
+      .dialog-row .clip {
+        flex: 1;
+      }
+      .dialog-row + .dialog-row {
+        margin-top: 3px;
+      }
+      .primary,
+      .minor {
+        padding: 9px 14px;
+        border: 1px solid var(--edge);
+        font-size: 13px;
+      }
+      .primary,
+      .primary:not(:disabled):hover {
+        background: var(--on);
+        border-color: var(--on);
+        color: var(--paper);
+      }
+      .align {
+        gap: 8px;
+      }
+      kbd {
+        font: 12px var(--mono);
+        color: var(--muted);
+        border: 1px solid var(--stroke);
+        padding: 3px 6px;
+        border-radius: 5px;
+      }
+      pre {
+        font: 12.5px/1.9 var(--mono);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        background: var(--under);
+        color: var(--text);
+        border-radius: 12px;
+        padding: 14px;
+      }
+      #attachment {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        margin: 0 0 8px 4px;
+        width: fit-content;
+        max-width: 90%;
+        border: 1px solid var(--edge);
+        border-radius: 10px;
+        font-size: 12px;
+        background: var(--under);
+      }
+      #attachment button {
+        padding: 6px;
+      }
+      .clip b {
+        font-weight: 500;
+      }
+      #attachment svg {
+        color: var(--muted);
+      }
+      #toast {
+        position: fixed;
+        bottom: 29px;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 9px 18px;
+        background: var(--on);
+        color: var(--paper);
+        font-size: 13px;
+        text-align: center;
+        border-radius: 12px;
+        box-shadow: var(--menu);
+        z-index: 10;
+      }
+      #activity {
+        margin-top: 18px;
+        background: var(--paper);
+        border: 1px solid var(--edge);
+        border-radius: 15px;
+        padding: 12px 17px;
+        animation: enter 0.3s var(--curve);
+      }
+      .trace-top {
+        font-size: 13px;
+        gap: 11px;
+        min-height: 25px;
+      }
+      .trace-top small {
+        font: 12px var(--mono);
+        color: var(--muted);
+      }
+      .trace-top button {
+        padding: 4px 8px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .trace-top > .icon {
+        color: var(--accent);
+      }
+      details {
+        font-size: 13px;
+        color: var(--text);
+        margin-top: 8px;
+        border-top: 1px solid var(--edge);
+        padding-top: 10px;
+      }
+      summary {
+        cursor: pointer;
+      }
+      details p {
+        margin: 9px 0 2px;
+        color: var(--muted);
+      }
+      .dots {
+        display: grid;
+        grid-template-columns: repeat(3, 4px);
+        gap: 2px;
+      }
+      .dots i {
+        height: 4px;
+        background: var(--accent);
+        border-radius: 1.5px;
+        animation: sweep 1.4s ease-in-out calc(var(--n) * 0.12s) infinite;
+      }
+      @keyframes sweep {
+        0%,
+        65%,
+        100% {
+          opacity: 0.27;
+        }
+        32% {
+          opacity: 1;
+        }
+      }
+      .shimmer {
+        background: linear-gradient(105deg, var(--text) 35%, var(--faint) 48%, var(--text) 60%) 90% / 300% 100%;
+        color: transparent;
+        background-clip: text;
+        animation: glint 2.2s linear infinite;
+      }
+      @keyframes glint {
+        to {
+          background-position: -60%;
+        }
+      }
+      [data-paused] *,
+      [data-paused] *::before {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+      }
+      [data-paused] .shimmer {
+        background: none;
+        color: var(--text);
+      }
+      [data-paused] .packet {
+        display: none;
+      }
+      @media (min-width: 981px) {
+        .folded {
+          --sidebar: 0px;
+        }
+        .folded aside {
+          display: none;
+        }
+        .folded #expand {
+          display: inline-flex;
+        }
+      }
+      @media (max-height: 760px) and (min-width: 701px) {
+        .top {
+          height: 53px;
+        }
+        .home {
+          padding: 0 0 16px;
+        }
+        .intro {
+          height: 166px;
+        }
+        #art {
+          width: 51%;
+          right: 0;
+        }
+        .recent {
+          margin-top: 23px;
+        }
+        .section-title {
+          padding-bottom: 4px;
+        }
+        .rline {
+          min-height: 49px;
+        }
+        footer {
+          margin: 0;
+          height: 35px;
+        }
+        textarea {
+          height: 74px;
+        }
+      }
+      @media (max-width: 980px) {
+        body {
+          display: block;
+        }
+        aside {
+          position: fixed;
+          left: 0;
+          top: 0;
+          bottom: 0;
+          width: 246px;
+          z-index: 6;
+          display: none;
+        }
+        body.show-side aside {
+          display: flex;
+          animation: enter 0.2s;
+        }
+        #scrim {
+          position: fixed;
+          inset: 0;
+          background: #0a101966;
+          backdrop-filter: blur(2px);
+          z-index: 5;
+        }
+        #expand {
+          display: inline-flex;
+        }
+        .home {
+          width: min(820px, calc(100% - 60px));
+        }
+      }
+      @media (max-width: 700px) {
+        .home {
+          width: calc(100% - 36px);
+          padding-bottom: 15px;
+        }
+        .top {
+          height: 58px;
+          padding: 0 10px;
+          gap: 3px;
+        }
+        .top button span,
+        .breadcrumb {
+          display: none;
+        }
+        .intro {
+          flex-direction: column;
+          justify-content: flex-end;
+          text-align: center;
+          height: auto;
+          padding: 0 0 19px;
+        }
+        #art {
+          position: relative;
+          inset: auto;
+          width: min(100%, 380px);
+          max-height: none;
+          order: -1;
+        }
+        .greeting {
+          padding: 0;
+        }
+        h1 {
+          font-size: clamp(22px, 6vw, 28px);
+        }
+        .context {
+          justify-content: center;
+          margin-top: 8px;
+          font-size: 12px;
+        }
+        .surface {
+          padding: 13px 12px;
+          border-radius: 19px;
+        }
+        textarea {
+          height: 73px;
+          font-size: 16px;
+          padding-left: 4px;
+        }
+        textarea::placeholder {
+          font-size: 14px;
+        }
+        .tools {
+          font-size: 12px;
+          gap: 2px;
+        }
+        .tools .vline {
+          margin: 0 3px;
+        }
+        .tools button[data-menu] {
+          padding: 0 5px;
+          gap: 4px;
+        }
+        #model span {
+          max-width: 116px;
+          text-overflow: ellipsis;
+          overflow: hidden;
+        }
+        .send {
+          margin-left: 3px;
+          width: 33px;
+          height: 33px;
+        }
+        .tray {
+          padding: 8px;
+        }
+        #quick {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 3px;
+        }
+        #quick button + button::before {
+          display: none;
+        }
+        #params {
+          gap: 4px;
+          font-size: 12px;
+          flex-wrap: wrap;
+        }
+        #params button {
+          padding: 0 6px;
+          gap: 2px;
+        }
+        #params .row-label {
+          padding: 0 3px;
+          gap: 4px;
+        }
+        .recent {
+          margin: 22px 0 0;
+        }
+        .section-title {
+          padding-bottom: 3px;
+        }
+        .rline {
+          font-size: 13px;
+          gap: 8px;
+          padding-right: 0;
+          min-height: 50px;
+        }
+        .rline time {
+          font-size: 11px;
+          min-width: 52px;
+        }
+        .status {
+          min-width: auto;
+          font-size: 11px;
+        }
+        .rline .action {
+          display: none;
+        }
+        footer {
+          height: 35px;
+          margin-bottom: 5px;
+        }
+        #toast {
+          width: max-content;
+          max-width: 88vw;
+        }
+      }
+      @media (max-width: 435px) {
+        #model span,
+        #mode svg:last-child,
+        .row-label .icon {
+          display: none;
+        }
+        .tools {
+          gap: 3px;
+        }
+        .tools button[data-menu] {
+          gap: 6px;
+        }
+      }
+      @media (max-width: 369px) {
+        .row-label {
+          font-size: 0;
+        }
+        .row-label .icon {
+          display: block;
+        }
+        .rline time {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="i-server" viewBox="0 0 24 24">
+          <rect class="wash" x="2.5" y="3.2" width="19" height="7.1" rx="2.3" />
+          <rect x="2.5" y="3.2" width="19" height="7.1" rx="2.3" />
+          <rect x="2.5" y="13.7" width="19" height="7.1" rx="2.3" />
+          <path d="M6.5 6.8H10m-3.5 10.4H10" />
+          <g class="lights">
+            <circle class="lit" cx="17.6" cy="6.8" r="1.1" />
+            <circle class="lit" cx="17.6" cy="17.2" r="1.1" />
+          </g>
+        </symbol>
+        <symbol id="i-inspect" viewBox="0 0 24 24">
+          <rect class="wash" x="2.1" y="3.5" width="19.8" height="15.7" rx="4" />
+          <rect x="2.1" y="3.5" width="19.8" height="15.7" rx="4" />
+          <path d="M9.3 21.5h5.4" />
+          <path class="pulse" d="M5.2 11.8h3.1l2.2-4.6 3.1 8 2.1-4.7h3.1" />
+        </symbol>
+        <symbol id="i-logs" viewBox="0 0 24 24">
+          <path d="M11 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8l5 5v2M14 3v5h5M8 8h2.1M8 12h3M8 16h1" />
+          <g class="lens">
+            <circle class="wash" cx="16.2" cy="15.9" r="4.1" />
+            <circle cx="16.2" cy="15.9" r="4.1" />
+            <path d="m19.3 19 2.6 2.6" />
+          </g>
+        </symbol>
+        <symbol id="i-deploy" viewBox="0 0 24 24">
+          <g class="lid">
+            <path class="wash" d="M2.4 7.2 12 2.3l9.6 4.9L12 12z" />
+            <path d="M2.4 7.2 12 2.3l9.6 4.9L12 12z" />
+          </g>
+          <path d="m2.4 12 9.6 4.8 9.6-4.8m-19.2 4.9 9.6 4.8 9.6-4.8" />
+        </symbol>
+        <symbol id="i-disk" viewBox="0 0 24 24">
+          <path d="M10 2.6a9.6 9.6 0 1 0 11.4 11.3H10z" />
+          <g class="slice">
+            <path class="wash" d="M13.6 2.4v7.9h7.9a9.4 9.4 0 0 0-7.9-7.9Z" />
+            <path d="M13.6 2.4v7.9h7.9a9.4 9.4 0 0 0-7.9-7.9Z" />
+          </g>
+        </symbol>
+        <symbol id="i-rocket" viewBox="0 0 24 24">
+          <g class="ship">
+            <path
+              class="wash"
+              d="M7.6 13.8c1-3 3.8-7.5 7.8-9.5 2.2-1.1 4.2-1.3 5.8-1.4-.1 2.8-1 5.7-2.3 7.4-2 2.8-5.6 5.1-8.7 6.1z"
+            />
+            <path
+              d="M7.6 13.8c1-3 3.8-7.5 7.8-9.5 2.2-1.1 4.2-1.3 5.8-1.4-.1 2.8-1 5.7-2.3 7.4-2 2.8-5.6 5.1-8.7 6.1z"
+            />
+            <circle cx="15.4" cy="8.7" r="1.7" />
+            <path d="M9.6 9.6 6 9.2 2.8 13l5 .8m6.6.6.5 3.6-3.9 3.3-.8-5" />
+          </g>
+          <path class="fire" d="m5.7 16.6-3.1 3.1m5.1-.9-1.8 2" />
+        </symbol>
+        <symbol id="i-folder" viewBox="0 0 24 24">
+          <path class="wash" d="M2.5 17.5V6.2Q2.5 4 5 4h5l2.5 2.5H20v12H2.5Z" />
+          <path
+            class="lid"
+            d="M3 19.2 4.7 10Q5 8 7 8h12.7q2.7 0 2.1 2.8l-1.4 7c-.3 1.4-1 2.2-2.6 2.2H5q-2.5 0-2.5-2.5v-11q0-2.6 2.6-2.6H10l2.5 2.5h6.1"
+          />
+        </symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path class="pulse" d="m4.3 12.2 5 5L20 6.8" /></symbol>
+        <symbol id="i-shield" viewBox="0 0 24 24">
+          <path d="M12 2.5q3.8 2.9 8.4 3.5v4.8q-.2 6.7-8.4 10.9-8.2-4.2-8.4-10.9V6Q8 5.4 12 2.5Z" />
+          <path class="pulse" d="m8.6 11.7 2.3 2.3 4.5-4.7" />
+        </symbol>
+        <symbol id="i-terminal" viewBox="0 0 24 24">
+          <rect x="2" y="3.8" width="20" height="16.4" rx="3.5" />
+          <path d="m6.3 8.7 3.4 3.3-3.4 3.3" />
+          <path class="lights" d="M12.6 15.4h4.6" />
+        </symbol>
+        <symbol id="i-history" viewBox="0 0 24 24">
+          <path d="M3 4v5h5M3.4 8.8a9.1 9.1 0 1 1 .2 7.1" />
+          <path class="hands" d="M12 7v5l3.6 2" />
+        </symbol>
+        <symbol id="i-search" viewBox="0 0 24 24">
+          <circle cx="10.3" cy="10.3" r="7.4" />
+          <path d="m16 16 5 5" />
+        </symbol>
+        <symbol id="i-panel" viewBox="0 0 24 24">
+          <rect x="2.2" y="3.5" width="19.6" height="17" rx="3.3" />
+          <path class="railbar" d="M9 4v16" />
+          <path class="wash" d="M9 4H5Q2 4 2 7v10q0 3 3 3h4Z" />
+        </symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14" /></symbol>
+        <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" /></symbol>
+        <symbol id="i-swap" viewBox="0 0 24 24"><path d="m7 9 5-5 5 5M7 15l5 5 5-5" /></symbol>
+        <symbol id="i-down" viewBox="0 0 24 24"><path d="m5.5 9 6.5 6.5L18.5 9" /></symbol>
+        <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></symbol>
+        <symbol id="i-compose" viewBox="0 0 24 24">
+          <path d="M12 3.4H6.7Q3 3.4 3 7.2v10Q3 21 6.7 21h10.4q3.7 0 3.7-3.8V12" />
+          <path class="pen" d="m9 15.2.9-4L18 3.1q1.4-1.5 2.9 0t0 2.9l-8.1 8.2z" />
+        </symbol>
+        <symbol id="i-file" viewBox="0 0 24 24">
+          <path
+            d="M14 2.8H6.7a2.5 2.5 0 0 0-2.5 2.5v13.4a2.5 2.5 0 0 0 2.5 2.5h10.6c1.4 0 2.5-1.1 2.5-2.5V8.6z"
+          />
+          <path d="M14 3v5.5h5.6M8.5 12h6.8M8.5 16.3H13" />
+        </symbol>
+        <symbol id="i-text" viewBox="0 0 24 24">
+          <path d="M9 3h6a6.9 6.9 0 0 1 7 7v2.5a7 7 0 0 1-7 7h-4.4L5 22v-3.9Q2 16 2 12.5V10a7 7 0 0 1 7-7Z" />
+          <path d="M7.5 9h9m-9 4h5.5" />
+        </symbol>
+        <symbol id="i-sun" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="4.35" />
+          <path
+            d="M12 1.5V4m0 16v2.5m7.5-18-1.8 1.8M6.3 17.7l-1.8 1.8M1.5 12H4m16 0h2.5m-18-7.5 1.8 1.8m11.4 11.4 1.8 1.8"
+          />
+        </symbol>
+        <symbol id="i-moon" viewBox="0 0 24 24">
+          <path d="M20.9 14.6A9.3 9.3 0 0 1 9.5 3.2 9.2 9.2 0 1 0 20.9 14.6Z" />
+          <path
+            class="lit twinkle"
+            d="M16 1.9Q16.6 7 21.9 7.8Q16.6 8.6 16 13.7Q15.1 8.5 10.1 7.8Q15.1 7 16 1.9Z"
+          />
+        </symbol>
+        <symbol id="i-gear" viewBox="0 0 24 24">
+          <path
+            d="M9.4 3.8 10 2h4l.7 2.1 2.3 1.3 2.2-.4 2.1 3.6-1.6 1.9v3l1.6 1.9-2.1 3.6-2.2-.4-2.3 1.3L14 22h-4l-.7-2.1L7 18.6l-2.2.4-2.1-3.6 1.6-1.9v-3L2.7 8.6 4.8 5l2.2.4 2.3-1.3z"
+          />
+          <circle cx="12" cy="12" r="3.45" />
+        </symbol>
+        <symbol id="i-keys" viewBox="0 0 24 24">
+          <rect x="1.6" y="4.8" width="20.8" height="14.4" rx="2.7" />
+          <path d="M5.2 9h.2m4.2 0h.2m4.2 0h.2m4.2 0h.2M5.2 12.1h.2m4.2 0h.2m4.2 0h.2m4.2 0h.2M8.5 15.4h7" />
+        </symbol>
+        <symbol id="i-model" viewBox="0 0 24 24">
+          <ellipse cx="12" cy="12" rx="4.6" ry="10.2" transform="rotate(0 12 12)" />
+          <ellipse cx="12" cy="12" rx="4.6" ry="10.2" transform="rotate(60 12 12)" />
+          <ellipse cx="12" cy="12" rx="4.6" ry="10.2" transform="rotate(120 12 12)" />
+        </symbol>
+        <symbol id="i-clock" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9.3" />
+          <path class="hands" d="M12 6.7V12l3.6 2.1" />
+        </symbol>
+        <symbol id="i-paper" viewBox="0 0 24 24">
+          <path
+            d="m7.9 12.5 8.4-8.4a3.5 3.5 0 1 1 5 5L10.1 20.3a5.4 5.4 0 0 1-7.6-7.6L12.8 2.4M6 16.2l9.2-9.3"
+          />
+        </symbol>
+        <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></symbol>
+        <symbol id="i-return" viewBox="0 0 24 24"><path d="M20 5v8q0 2-2 2H4m5-5-5 5 5 5" /></symbol>
+        <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 5 19 12 6 19Z" fill="currentColor" /></symbol>
+        <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3" /></symbol>
+        <symbol id="i-paperplane" viewBox="0 0 24 24"><path d="m12 19 0-14m-6.7 6.6L12 5l6.7 6.6" /></symbol>
+        <symbol id="i-task" viewBox="0 0 24 24">
+          <path d="M9.5 4H5a2 2 0 0 0-2 2v11a2.2 2.2 0 0 0 2.2 2.2H7v2.3l3.3-2.3H18a2 2 0 0 0 2-2v-4" />
+          <path
+            d="M16.4 1.5Q17.2 6.8 22 7.5 17 8.3 16.4 13.4 15.5 8.3 10.8 7.5 15.6 6.8 16.4 1.5Z"
+            fill="currentColor"
+            stroke-width=".7"
+          />
+          <path d="M7 13.3h4.2" />
+        </symbol>
+        <symbol id="i-stop" viewBox="0 0 24 24">
+          <rect class="lit" x="5" y="5" width="14" height="14" rx="3" />
+        </symbol>
+        <symbol id="i-db" viewBox="0 0 24 24">
+          <ellipse cx="12" cy="5.5" rx="8.4" ry="3.3" />
+          <path d="M3.6 5.5v13c0 4.4 16.8 4.4 16.8 0v-13M3.6 12c0 4.4 16.8 4.4 16.8 0" />
+        </symbol>
+        <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7v8l9-12h-7z" /></symbol>
+        <symbol id="i-alert" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9.5" />
+          <path d="M12 6.7v6.8M12 17v.15" />
+        </symbol>
+        <symbol id="i-world" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9.6" />
+          <path d="M3 12h18M12 2.5Q3.8 12 12 21.5 20.2 12 12 2.5Z" />
+        </symbol>
+        <symbol id="i-trash" viewBox="0 0 24 24">
+          <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15m-9 4v7m4-7v7" />
+        </symbol>
+        <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20.6 3.4V9h-5.7m5.4-.5a9 9 0 1 0 .3 6" /></symbol>
+        <symbol id="i-copy" viewBox="0 0 24 24">
+          <rect x="8.5" y="8.5" width="12.6" height="12.6" rx="2.6" />
+          <path d="M15 5V4q0-1.3-1.5-1.3h-8Q2.7 2.7 2.7 5.5v8Q2.7 15 4 15h1" />
+        </symbol>
+      </defs>
+    </svg>
+    <div id="scrim" hidden></div>
+    <aside>
+      <div class="brand">
+        <svg role="img" aria-label="aye-aye" width="29" height="29" viewBox="0 0 32 32">
+          <circle cx="15" cy="16" r="11.4" fill="none" stroke="currentColor" stroke-width="4" />
+          <path d="M26.6 4.5v23" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
+          <circle cx="15" cy="16" r="4.4" fill="var(--accent)" />
+        </svg>
+        <strong>aye-aye</strong><span class="flex"></span
+        ><button class="tool" id="fold" title="收起侧栏" aria-label="收起侧栏">
+          <svg class="icon" width="18" height="18" aria-hidden="true"><use href="#i-panel" /></svg>
+        </button>
+      </div>
+      <nav>
+        <button data-action="new" aria-label="AI 对话" class="here">
+          <svg class="icon" width="20" height="20" aria-hidden="true"><use href="#i-task" /></svg
+          ><span>AI 对话</span>
+        </button>
+        <button data-action="hosts" aria-label="我的主机">
+          <svg class="icon" width="19" height="19" aria-hidden="true"><use href="#i-server" /></svg
+          ><span>我的主机</span>
+        </button>
+        <button data-action="sites" aria-label="我的部署">
+          <svg class="icon" width="20" height="20" aria-hidden="true"><use href="#i-deploy" /></svg
+          ><span>我的部署</span>
+        </button>
+      </nav>
+      <div class="recent-head">
+        最近对话<span class="flex"></span
+        ><button class="tool" id="search" title="搜索对话  Ctrl K" aria-label="搜索对话  Ctrl K">
+          <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-search" /></svg></button
+        ><button class="tool" id="fresh" title="新对话" aria-label="新对话">
+          <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-compose" /></svg>
+        </button>
+      </div>
+      <div id="conversations"></div>
+      <div class="flex"></div>
+      <div class="pin">
+        <button data-action="records" aria-label="运行记录">
+          <svg class="icon" width="18" height="18" aria-hidden="true"><use href="#i-history" /></svg
+          ><span>运行记录</span>
+        </button>
+        <button data-action="settings" aria-label="偏好设置">
+          <svg class="icon" width="18" height="18" aria-hidden="true"><use href="#i-gear" /></svg
+          ><span>偏好设置</span>
+        </button>
+      </div>
+    </aside>
+    <main>
+      <div class="top">
+        <button class="tool" id="expand" title="展开侧栏" aria-label="展开侧栏">
+          <svg class="icon" width="19" height="19" aria-hidden="true"><use href="#i-panel" /></svg>
+        </button>
+        <span class="breadcrumb"
+          >AI 对话<svg class="icon" width="13" height="13" aria-hidden="true">
+            <use href="#i-chevron" /></svg></span
+        ><strong>新对话</strong>
+        <div class="flex"></div>
+        <button data-action="term">
+          <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-terminal" /></svg
+          ><span>终端</span>
+        </button>
+        <button data-action="files">
+          <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-folder" /></svg
+          ><span>文件</span>
+        </button>
+        <i class="vline"></i>
+        <button class="tool" id="shortcuts" title="快捷键" aria-label="快捷键">
+          <svg class="icon" width="18" height="18" aria-hidden="true"><use href="#i-keys" /></svg>
+        </button>
+        <button class="tool" id="theme" title="切换主题" aria-label="切换主题">
+          <svg class="icon" width="18" height="18" aria-hidden="true"><use href="#i-moon" /></svg>
+        </button>
+      </div>
+      <div class="home">
+        <div class="intro">
+          <div class="greeting">
+            <h1><span id="hello">你好</span>，从哪里开始？</h1>
+            <div class="context">
+              <button data-menu="host" id="target">
+                <i class="dot"></i><span id="host">上海 · 生产环境</span
+                ><svg class="icon" width="14" height="14" aria-hidden="true"><use href="#i-down" /></svg>
+              </button>
+              <i class="vline"></i>
+              <span class="ping"
+                ><svg width="48" height="19" viewBox="0 0 52 19" aria-hidden="true">
+                  <path
+                    d="M1 11H5L8 8l4 3h4l3-6 3 9 4-12 3 9 4-2 2 2h3l3-4 4 4h6"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linejoin="round"
+                    stroke-linecap="round"
+                  /></svg
+                ><span id="ping"></span
+              ></span>
+            </div>
+          </div>
+          <div id="art">
+            <svg
+              viewBox="0 0 530 238"
+              id="machine"
+              role="img"
+              aria-label="主机与四个任务节点"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <defs>
+                <path
+                  id="plate"
+                  d="M -89 -6 L -12 -45 Q 0 -51 12 -45 L 89 -6 Q 101 0 89 6 L 12 45 Q 0 51 -12 45 L -89 6 Q -101 0 -89 -6 Z"
+                />
+                <clipPath id="glass-clip"><use href="#plate" /></clipPath>
+                <filter id="blur" x="-60%" width="220%" y="-100%" height="300%">
+                  <feGaussianBlur stdDeviation="5" />
+                </filter>
+                <filter id="blur2" x="-60%" width="220%" y="-100%" height="300%">
+                  <feGaussianBlur stdDeviation="12" />
+                </filter>
+                <linearGradient id="metal">
+                  <stop offset="0%" stop-color="var(--steelA)" stop-opacity="1" />
+                  <stop offset="3%" stop-color="var(--steelB)" stop-opacity="1" />
+                  <stop offset="18%" stop-color="var(--steelC)" stop-opacity="1" />
+                  <stop offset="43%" stop-color="var(--steelB)" stop-opacity="1" />
+                  <stop offset="48%" stop-color="var(--steelC)" stop-opacity="1" />
+                  <stop offset="51%" stop-color="var(--steelD)" stop-opacity="1" />
+                  <stop offset="54%" stop-color="var(--steelE)" stop-opacity="1" />
+                  <stop offset="78%" stop-color="var(--steelD)" stop-opacity="1" />
+                  <stop offset="97%" stop-color="var(--steelE)" stop-opacity="1" />
+                  <stop offset="100%" stop-color="var(--steelA)" stop-opacity="1" />
+                </linearGradient>
+                <linearGradient id="shell" x1="10%" y1="15%" x2="83%" y2="87%">
+                  <stop offset="0%" stop-color="var(--rim)" stop-opacity="1" />
+                  <stop offset="43%" stop-color="var(--shellA)" stop-opacity="1" />
+                  <stop offset="72%" stop-color="var(--shellB)" stop-opacity="1" />
+                  <stop offset="100%" stop-color="var(--shellA)" stop-opacity="1" />
+                </linearGradient>
+                <linearGradient id="crystal">
+                  <stop offset="0%" stop-color="#c2fff7" stop-opacity="1" />
+                  <stop offset="6%" stop-color="#53eadd" stop-opacity="1" />
+                  <stop offset="26%" stop-color="#11b6bb" stop-opacity="1" />
+                  <stop offset="45%" stop-color="#72f4db" stop-opacity="1" />
+                  <stop offset="49%" stop-color="#e1fffa" stop-opacity="1" />
+                  <stop offset="51%" stop-color="#12bfa5" stop-opacity="1" />
+                  <stop offset="57%" stop-color="#067e92" stop-opacity="1" />
+                  <stop offset="78%" stop-color="#27d9cd" stop-opacity="1" />
+                  <stop offset="92%" stop-color="#0199a9" stop-opacity="1" />
+                  <stop offset="100%" stop-color="#76ffe4" stop-opacity="1" />
+                </linearGradient>
+                <linearGradient id="glass" x1="10%" y1="15%" x2="83%" y2="87%">
+                  <stop offset="0%" stop-color="#80edeb" stop-opacity="1" />
+                  <stop offset="20%" stop-color="var(--g1)" stop-opacity="1" />
+                  <stop offset="45%" stop-color="var(--g2)" stop-opacity="1" />
+                  <stop offset="77%" stop-color="var(--g3)" stop-opacity="1" />
+                  <stop offset="100%" stop-color="#51f4ba" stop-opacity="1" />
+                </linearGradient>
+                <linearGradient id="shine">
+                  <stop offset="0%" stop-color="#fff" stop-opacity="0" />
+                  <stop offset="26%" stop-color="#fff" stop-opacity="0.06" />
+                  <stop offset="45%" stop-color="#fff" stop-opacity="0.61" />
+                  <stop offset="47%" stop-color="#fff" stop-opacity="0.35" />
+                  <stop offset="71%" stop-color="#fff" stop-opacity="0" />
+                  <stop offset="100%" stop-color="#fff" stop-opacity="0" />
+                </linearGradient>
+                <linearGradient id="glassRim">
+                  <stop offset="0%" stop-color="#eeffff" stop-opacity="1" />
+                  <stop offset="31%" stop-color="#7ff4ff" stop-opacity="1" />
+                  <stop offset="53%" stop-color="#fff" stop-opacity="1" />
+                  <stop offset="81%" stop-color="#c2ffde" stop-opacity="1" />
+                  <stop offset="100%" stop-color="#f4fffb" stop-opacity="1" />
+                </linearGradient>
+                <pattern id="grid" width="64" height="32" patternUnits="userSpaceOnUse">
+                  <path d="M0 0 64 32M0 32 64 0" fill="none" stroke="var(--grid)" stroke-width=".76" />
+                  <g fill="var(--junction)">
+                    <circle r=".95" cx="32" cy="16" />
+                    <circle r="1" cx="0" cy="0" />
+                  </g>
+                </pattern>
+                <radialGradient id="falloff">
+                  <stop offset="29%" stop-color="white" />
+                  <stop offset="71%" stop-color="white" stop-opacity=".7" />
+                  <stop offset="99%" stop-color="white" stop-opacity="0" />
+                </radialGradient>
+                <mask id="fade"><rect width="530" height="238" fill="url(#falloff)" /></mask>
+              </defs>
+              <g mask="url(#fade)">
+                <rect width="530" height="238" fill="url(#grid)" />
+                <g fill="none" stroke="var(--junction)" stroke-width=".9" opacity=".58" stroke-dasharray="3 4">
+                  <path
+                    d="m0 136 212-106 73 36 133-67M35 166 144 111 361 219 527 136M235 214 425 119 528 171M318 14 544 127"
+                  />
+                </g>
+                <g fill="var(--junction)">
+                  <path d="M160 48m-4 0h8m-4 -4v8" stroke="var(--junction)" />
+                  <path d="M396 104m-4 0h8m-4 -4v8" stroke="var(--junction)" />
+                  <path d="M70 136m-4 0h8m-4 -4v8" stroke="var(--junction)" />
+                  <path d="M128 192m-4 0h8m-4 -4v8" stroke="var(--junction)" />
+                  <path d="M424 192m-4 0h8m-4 -4v8" stroke="var(--junction)" />
+                  <path d="M376 45m-4 0h8m-4 -4v8" stroke="var(--junction)" />
+                  <path d="M267 207m-4 0h8m-4 -4v8" stroke="var(--junction)" />
+                  <path d="M85 83m-4 0h8m-4 -4v8" stroke="var(--junction)" />
+                  <path d="M448 113m-4 0h8m-4 -4v8" stroke="var(--junction)" />
+                </g>
+              </g>
+              <g fill="none" stroke-linecap="round">
+                <g class="route c0" data-node="0">
+                  <path id="r0" d="M107 79l-40 21q-9 5 0 10l69 35q8 4 16 0l57-29" class="railpath" />
+                  <path d="M107 79l-40 21q-9 5 0 10l69 35q8 4 16 0l57-29" class="current" pathLength="100" />
+                  <circle r="3.2" class="packet">
+                    <animateMotion
+                      dur="1.55s"
+                      repeatCount="indefinite"
+                      path="M107 79l-40 21q-9 5 0 10l69 35q8 4 16 0l57-29"
+                    />
+                  </circle>
+                </g>
+                <g class="route c1" data-node="1">
+                  <path id="r1" d="M113 177l41 20q8 4 16 0l82-42" class="railpath" />
+                  <path d="M113 177l41 20q8 4 16 0l82-42" class="current" pathLength="100" />
+                  <circle r="3.2" class="packet">
+                    <animateMotion dur="1.55s" repeatCount="indefinite" path="M113 177l41 20q8 4 16 0l82-42" />
+                  </circle>
+                </g>
+                <g class="route c2" data-node="2">
+                  <path id="r2" d="M426 76l31 16q10 5 0 10l-63 32q-8 4-16 0l-44-22" class="railpath" />
+                  <path d="M426 76l31 16q10 5 0 10l-63 32q-8 4-16 0l-44-22" class="current" pathLength="100" />
+                  <circle r="3.2" class="packet">
+                    <animateMotion
+                      dur="1.55s"
+                      repeatCount="indefinite"
+                      path="M426 76l31 16q10 5 0 10l-63 32q-8 4-16 0l-44-22"
+                    />
+                  </circle>
+                </g>
+                <g class="route c3" data-node="3">
+                  <path id="r3" d="M406 175l-45 23q-8 4-16 0l-71-36" class="railpath" />
+                  <path d="M406 175l-45 23q-8 4-16 0l-71-36" class="current" pathLength="100" />
+                  <circle r="3.2" class="packet">
+                    <animateMotion
+                      dur="1.55s"
+                      repeatCount="indefinite"
+                      path="M406 175l-45 23q-8 4-16 0l-71-36"
+                    />
+                  </circle>
+                </g>
+              </g>
+              <g transform="translate(107 69)" class="endpoint c0" data-node="0">
+                <g transform="scale(.335)">
+                  <use
+                    href="#plate"
+                    transform="translate(0 29)"
+                    fill="#203755"
+                    filter="url(#blur2)"
+                    opacity=".2"
+                  />
+                  <path
+                    d="M-95 0 Q-95 3 -89 6 L-12 45 Q0 51 12 45 L89 6 Q95 3 95 0 v15 q0 3 -6 6 l-77 39 q-12 6 -24 0 l-77 -39 q-6 -3 -6 -6 Z"
+                    fill="url(#metal)"
+                    stroke="var(--object-stroke)"
+                    stroke-width="2"
+                  />
+                  <use href="#plate" fill="url(#shell)" stroke="var(--rim)" stroke-width="2.7" />
+                </g>
+                <g transform="matrix(.84 .41 -.84 .41 0 -10)" class="mark">
+                  <rect class="wash" x="2.1" y="3.5" width="19.8" height="15.7" rx="4" />
+                  <rect class="" x="2.1" y="3.5" width="19.8" height="15.7" rx="4" />
+                  <path class="" d="M9.3 21.5h5.4" />
+                  <path class="pulse" d="M5.2 11.8h3.1l2.2-4.6 3.1 8 2.1-4.7h3.1" />
+                </g>
+              </g>
+              <g transform="translate(113 166)" class="endpoint c1" data-node="1">
+                <g transform="scale(.335)">
+                  <use
+                    href="#plate"
+                    transform="translate(0 29)"
+                    fill="#203755"
+                    filter="url(#blur2)"
+                    opacity=".2"
+                  />
+                  <path
+                    d="M-95 0 Q-95 3 -89 6 L-12 45 Q0 51 12 45 L89 6 Q95 3 95 0 v15 q0 3 -6 6 l-77 39 q-12 6 -24 0 l-77 -39 q-6 -3 -6 -6 Z"
+                    fill="url(#metal)"
+                    stroke="var(--object-stroke)"
+                    stroke-width="2"
+                  />
+                  <use href="#plate" fill="url(#shell)" stroke="var(--rim)" stroke-width="2.7" />
+                </g>
+                <g transform="matrix(.84 .41 -.84 .41 0 -10)" class="mark">
+                  <path
+                    class=""
+                    d="M11 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8l5 5v2M14 3v5h5M8 8h2.1M8 12h3M8 16h1"
+                  />
+                  <g class="lens">
+                    <circle class="wash" cx="16.2" cy="15.9" r="4.1" />
+                    <circle class="" cx="16.2" cy="15.9" r="4.1" />
+                    <path class="" d="m19.3 19 2.6 2.6" />
+                  </g>
+                </g>
+              </g>
+              <g transform="translate(426 66)" class="endpoint c2" data-node="2">
+                <g transform="scale(.335)">
+                  <use
+                    href="#plate"
+                    transform="translate(0 29)"
+                    fill="#203755"
+                    filter="url(#blur2)"
+                    opacity=".2"
+                  />
+                  <path
+                    d="M-95 0 Q-95 3 -89 6 L-12 45 Q0 51 12 45 L89 6 Q95 3 95 0 v15 q0 3 -6 6 l-77 39 q-12 6 -24 0 l-77 -39 q-6 -3 -6 -6 Z"
+                    fill="url(#metal)"
+                    stroke="var(--object-stroke)"
+                    stroke-width="2"
+                  />
+                  <use href="#plate" fill="url(#shell)" stroke="var(--rim)" stroke-width="2.7" />
+                </g>
+                <g transform="matrix(.84 .41 -.84 .41 0 -10)" class="mark">
+                  <path class="" d="M10 2.6a9.6 9.6 0 1 0 11.4 11.3H10z" />
+                  <g class="slice">
+                    <path class="wash" d="M13.6 2.4v7.9h7.9a9.4 9.4 0 0 0-7.9-7.9Z" />
+                    <path class="" d="M13.6 2.4v7.9h7.9a9.4 9.4 0 0 0-7.9-7.9Z" />
+                  </g>
+                </g>
+              </g>
+              <g transform="translate(406 164)" class="endpoint c3" data-node="3">
+                <g transform="scale(.335)">
+                  <use
+                    href="#plate"
+                    transform="translate(0 29)"
+                    fill="#203755"
+                    filter="url(#blur2)"
+                    opacity=".2"
+                  />
+                  <path
+                    d="M-95 0 Q-95 3 -89 6 L-12 45 Q0 51 12 45 L89 6 Q95 3 95 0 v15 q0 3 -6 6 l-77 39 q-12 6 -24 0 l-77 -39 q-6 -3 -6 -6 Z"
+                    fill="url(#metal)"
+                    stroke="var(--object-stroke)"
+                    stroke-width="2"
+                  />
+                  <use href="#plate" fill="url(#shell)" stroke="var(--rim)" stroke-width="2.7" />
+                </g>
+                <g transform="matrix(.84 .41 -.84 .41 0 -10)" class="mark">
+                  <g class="ship">
+                    <path
+                      class="wash"
+                      d="M7.6 13.8c1-3 3.8-7.5 7.8-9.5 2.2-1.1 4.2-1.3 5.8-1.4-.1 2.8-1 5.7-2.3 7.4-2 2.8-5.6 5.1-8.7 6.1z"
+                    />
+                    <path
+                      class=""
+                      d="M7.6 13.8c1-3 3.8-7.5 7.8-9.5 2.2-1.1 4.2-1.3 5.8-1.4-.1 2.8-1 5.7-2.3 7.4-2 2.8-5.6 5.1-8.7 6.1z"
+                    />
+                    <circle class="" cx="15.4" cy="8.7" r="1.7" />
+                    <path class="" d="M9.6 9.6 6 9.2 2.8 13l5 .8m6.6.6.5 3.6-3.9 3.3-.8-5" />
+                  </g>
+                  <path class="fire" d="m5.7 16.6-3.1 3.1m5.1-.9-1.8 2" />
+                </g>
+              </g>
+              <g id="rack">
+                <g transform="translate(268 144)">
+                  <use href="#plate" fill="var(--shade)" opacity=".32" filter="url(#blur2)" />
+                </g>
+                <g transform="translate(268 122)">
+                  <use
+                    href="#plate"
+                    transform="translate(0,14)"
+                    fill="#1d526a"
+                    opacity=".3"
+                    filter="url(#blur)"
+                  />
+                  <path
+                    d="M-95 0 Q-95 3 -89 6 L-12 45 Q0 51 12 45 L89 6 Q95 3 95 0 v15 q0 3 -6 6 l-77 39 q-12 6 -24 0 l-77 -39 q-6 -3 -6 -6 Z"
+                    fill="url(#metal)"
+                    stroke="var(--object-stroke)"
+                    stroke-width=".8"
+                  />
+                  <use href="#plate" fill="url(#shell)" stroke="var(--rim)" stroke-width="1.6" />
+                  <use href="#plate" transform="scale(.91)" fill="var(--inset)" stroke="var(--rim)" />
+                  <use
+                    href="#plate"
+                    transform="scale(.82)"
+                    fill="var(--inner)"
+                    stroke="var(--edgeHi)"
+                    stroke-width="2"
+                  />
+                  <g transform="matrix(1 .506 0 1 -81 20)">
+                    <rect x="-3" y="-3.5" width="40" height="6.5" rx="3" fill="#081e30" opacity=".45" />
+                    <rect class="leds" x="-.5" y="-1.75" width="23" height="3" rx="1.5" fill="#6dfbda" />
+                    <g fill="#a2fff0">
+                      <circle cx="28" r="1.3" />
+                      <circle cx="33" r="1.3" />
+                    </g>
+                    <rect x="54" y="-3.3" rx=".8" width="1.4" height="6" fill="#284561" opacity=".55" />
+                    <rect x="56.7" y="-3.3" rx=".8" width="1.4" height="6" fill="#284561" opacity=".55" />
+                    <rect x="59.4" y="-3.3" rx=".8" width="1.4" height="6" fill="#284561" opacity=".55" />
+                    <rect x="62.1" y="-3.3" rx=".8" width="1.4" height="6" fill="#284561" opacity=".55" />
+                    <rect x="64.8" y="-3.3" rx=".8" width="1.4" height="6" fill="#284561" opacity=".55" />
+                    <rect x="67.5" y="-3.3" rx=".8" width="1.4" height="6" fill="#284561" opacity=".55" />
+                    <rect x="70.2" y="-3.3" rx=".8" width="1.4" height="6" fill="#284561" opacity=".55" />
+                    <rect x="72.9" y="-3.3" rx=".8" width="1.4" height="6" fill="#284561" opacity=".55" />
+                    <rect x="75.6" y="-3.3" rx=".8" width="1.4" height="6" fill="#284561" opacity=".55" />
+                  </g>
+                  <g transform="matrix(1 -.506 0 1 42 40)">
+                    <rect x="0" y="-4.4" width="2" height="7.5" rx="1" fill="#0c2439" opacity=".52" />
+                    <rect x="3.5" y="-4.4" width="2" height="7.5" rx="1" fill="#0c2439" opacity=".52" />
+                    <rect x="7" y="-4.4" width="2" height="7.5" rx="1" fill="#0c2439" opacity=".52" />
+                    <rect x="10.5" y="-4.4" width="2" height="7.5" rx="1" fill="#0c2439" opacity=".52" />
+                    <rect x="14" y="-4.4" width="2" height="7.5" rx="1" fill="#0c2439" opacity=".52" />
+                    <rect x="17.5" y="-4.4" width="2" height="7.5" rx="1" fill="#0c2439" opacity=".52" />
+                    <rect x="21" y="-4.4" width="2" height="7.5" rx="1" fill="#0c2439" opacity=".52" />
+                    <rect x="24.5" y="-4.4" width="2" height="7.5" rx="1" fill="#0c2439" opacity=".52" />
+                    <rect x="28" y="-4.4" width="2" height="7.5" rx="1" fill="#0c2439" opacity=".52" />
+                    <rect x="31.5" y="-4.4" width="2" height="7.5" rx="1" fill="#0c2439" opacity=".52" />
+                    <rect x="35" y="-4.4" width="2" height="7.5" rx="1" fill="#0c2439" opacity=".52" />
+                  </g>
+                </g>
+                <g transform="translate(268 100)">
+                  <use
+                    href="#plate"
+                    transform="translate(0,14)"
+                    fill="#1d526a"
+                    opacity=".3"
+                    filter="url(#blur)"
+                  />
+                  <path
+                    d="M-95 0 Q-95 3 -89 6 L-12 45 Q0 51 12 45 L89 6 Q95 3 95 0 v15 q0 3 -6 6 l-77 39 q-12 6 -24 0 l-77 -39 q-6 -3 -6 -6 Z"
+                    fill="url(#metal)"
+                    stroke="var(--object-stroke)"
+                    stroke-width=".8"
+                  />
+                  <use href="#plate" fill="url(#shell)" stroke="var(--rim)" stroke-width="1.6" />
+                  <use href="#plate" transform="scale(.91)" fill="var(--inset)" stroke="var(--rim)" />
+                  <use
+                    href="#plate"
+                    transform="scale(.82)"
+                    fill="var(--inner)"
+                    stroke="var(--edgeHi)"
+                    stroke-width="2"
+                  />
+                  <g transform="matrix(1 .506 0 1 -81 20)">
+                    <rect x="-3" y="-3.5" width="40" height="6.5" rx="3" fill="#081e30" opacity=".45" />
+                    <rect class="leds" x="-.5" y="-1.75" width="23" height="3" rx="1.5" fill="#6dfbda" />
+                    <g fill="#a2fff0">
+                      <circle cx="28" r="1.3" />
+                      <circle cx="33" r="1.3" />
+                    </g>
+                    <rect x="54" y="-3.3" rx=".8" width="1.4" height="6" fill="#284561" opacity=".55" />
+                    <rect x="56.7" y="-3.3" rx=".8" width="1.4" height="6" fill="#284561" opacity=".55" />
+                    <rect x="59.4" y="-3.3" rx=".8" width="1.4" height="6" fill="#284561" opacity=".55" />
+                    <rect x="62.1" y="-3.3" rx=".8" width="1.4" height="6" fill="#284561" opacity=".55" />
+                    <rect x="64.8" y="-3.3" rx=".8" width="1.4" height="6" fill="#284561" opacity=".55" />
+                    <rect x="67.5" y="-3.3" rx=".8" width="1.4" height="6" fill="#284561" opacity=".55" />
+                    <rect x="70.2" y="-3.3" rx=".8" width="1.4" height="6" fill="#284561" opacity=".55" />
+                    <rect x="72.9" y="-3.3" rx=".8" width="1.4" height="6" fill="#284561" opacity=".55" />
+                    <rect x="75.6" y="-3.3" rx=".8" width="1.4" height="6" fill="#284561" opacity=".55" />
+                  </g>
+                  <g transform="matrix(1 -.506 0 1 42 40)">
+                    <rect x="0" y="-4.4" width="2" height="7.5" rx="1" fill="#0c2439" opacity=".52" />
+                    <rect x="3.5" y="-4.4" width="2" height="7.5" rx="1" fill="#0c2439" opacity=".52" />
+                    <rect x="7" y="-4.4" width="2" height="7.5" rx="1" fill="#0c2439" opacity=".52" />
+                    <rect x="10.5" y="-4.4" width="2" height="7.5" rx="1" fill="#0c2439" opacity=".52" />
+                    <rect x="14" y="-4.4" width="2" height="7.5" rx="1" fill="#0c2439" opacity=".52" />
+                    <rect x="17.5" y="-4.4" width="2" height="7.5" rx="1" fill="#0c2439" opacity=".52" />
+                    <rect x="21" y="-4.4" width="2" height="7.5" rx="1" fill="#0c2439" opacity=".52" />
+                    <rect x="24.5" y="-4.4" width="2" height="7.5" rx="1" fill="#0c2439" opacity=".52" />
+                    <rect x="28" y="-4.4" width="2" height="7.5" rx="1" fill="#0c2439" opacity=".52" />
+                    <rect x="31.5" y="-4.4" width="2" height="7.5" rx="1" fill="#0c2439" opacity=".52" />
+                    <rect x="35" y="-4.4" width="2" height="7.5" rx="1" fill="#0c2439" opacity=".52" />
+                  </g>
+                </g>
+                <g transform="translate(268 94)">
+                  <use href="#plate" fill="#36fce5" opacity=".34" filter="url(#blur)" />
+                  <use
+                    href="#plate"
+                    transform="scale(.84)"
+                    fill="url(#crystal)"
+                    stroke="#bbfff7"
+                    stroke-width="2"
+                  />
+                  <use href="#plate" transform="scale(.72)" fill="#defff9" />
+                </g>
+                <g id="cap">
+                  <g transform="translate(268 65)">
+                    <use
+                      href="#plate"
+                      transform="translate(0,20)"
+                      fill="#2affce"
+                      opacity=".55"
+                      filter="url(#blur)"
+                    />
+                    <path
+                      d="M-95 0 Q-95 3 -89 6 L-12 45 Q0 51 12 45 L89 6 Q95 3 95 0 v17 q0 3 -6 6 l-77 39 q-12 6 -24 0 l-77 -39 q-6 -3 -6 -6 Z"
+                      fill="url(#crystal)"
+                      stroke="#39bec0"
+                      stroke-opacity=".6"
+                    />
+                    <use
+                      href="#plate"
+                      transform="translate(0 16)"
+                      stroke="url(#glassRim)"
+                      stroke-width="1.2"
+                      opacity=".76"
+                      fill="none"
+                    />
+                    <use
+                      href="#plate"
+                      transform="translate(0 12)"
+                      stroke="white"
+                      stroke-width=".65"
+                      opacity=".58"
+                      fill="none"
+                    />
+                    <use href="#plate" fill="url(#glass)" stroke="url(#glassRim)" stroke-width="1.4" />
+                    <use
+                      href="#plate"
+                      stroke="#dcfff8"
+                      opacity=".63"
+                      fill="none"
+                      stroke-width=".8"
+                      transform="scale(.948)"
+                    />
+                    <g clip-path="url(#glass-clip)">
+                      <g class="shine">
+                        <path fill="url(#shine)" d="M-112 58 -44 -58H5L-63 58Z M-38 58 30 -58H91L23 58Z" />
+                      </g>
+                      <path d="M-101 8 -60 0Q14 -22 57 12L89 35 47 71-50 81Z" fill="#fff" opacity=".1" />
+                    </g>
+                    <g transform="matrix(1.33 .68 -1.33 .68 0 0)">
+                      <g
+                        transform="translate(0 1.6)"
+                        stroke="#046872"
+                        stroke-width="4.4"
+                        fill="none"
+                        stroke-linecap="round"
+                        opacity=".55"
+                      >
+                        <circle cx="-.7" r="11.3" />
+                        <path d="M10.6-11V11" />
+                      </g>
+                      <g stroke="#ffffff" stroke-width="4.5" fill="none" stroke-linecap="round">
+                        <circle cx="-.7" r="11.3" />
+                        <path d="M10.6-11V11" />
+                      </g>
+                      <circle cx="-.7" r="4.15" fill="white" />
+                    </g>
+                  </g>
+                </g>
+              </g>
+            </svg>
+          </div>
+        </div>
+        <section class="entry" aria-label="任务输入">
+          <div class="surface">
+            <div id="attachment" hidden></div>
+            <textarea
+              id="prompt"
+              aria-label="描述任务"
+              placeholder="描述任务，或输入 / 查看快捷指令"
+              rows="2"
+              maxlength="6000"
+            ></textarea>
+            <div class="tools">
+              <button class="tool" id="add" title="添加文本附件" aria-label="添加文本附件">
+                <svg class="icon" width="19" height="19" aria-hidden="true"><use href="#i-plus" /></svg></button
+              ><input type="file" hidden accept=".log,.txt,.md,.json,.csv" id="pickFile" />
+              <button class="tool" id="folder" title="选择示例文件" aria-label="选择示例文件">
+                <svg class="icon" width="17" height="17" aria-hidden="true">
+                  <use href="#i-folder" />
+                </svg></button
+              ><i class="vline"></i>
+              <button id="mode" data-menu="mode">
+                <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#i-shield" /></svg
+                ><span>只读</span
+                ><svg class="icon" width="13" height="13" aria-hidden="true"><use href="#i-down" /></svg>
+              </button>
+              <div class="flex"></div>
+              <button id="model" data-menu="model">
+                <svg class="icon" width="18" height="18" aria-hidden="true"><use href="#i-model" /></svg
+                ><span>DeepSeek V4 Pro</span
+                ><svg class="icon" width="13" height="13" aria-hidden="true"><use href="#i-down" /></svg>
+              </button>
+              <button id="send" class="send" aria-label="发送预览" title="发送预览  Enter" disabled>
+                <svg class="icon" width="21" height="21" aria-hidden="true"><use href="#i-paperplane" /></svg>
+              </button>
+            </div>
+          </div>
+          <div class="tray">
+            <div id="quick">
+              <button data-quick="0" class="c0">
+                <svg class="icon" width="19" height="19" aria-hidden="true"><use href="#i-inspect" /></svg
+                >巡检主机</button
+              ><button data-quick="1" class="c1">
+                <svg class="icon" width="19" height="19" aria-hidden="true"><use href="#i-logs" /></svg
+                >排查日志</button
+              ><button data-quick="2" class="c2">
+                <svg class="icon" width="19" height="19" aria-hidden="true"><use href="#i-disk" /></svg
+                >分析磁盘</button
+              ><button data-quick="3" class="c3">
+                <svg class="icon" width="19" height="19" aria-hidden="true"><use href="#i-rocket" /></svg
+                >部署项目
+              </button>
+            </div>
+            <div id="params" hidden></div>
+          </div>
+        </section>
+        <div id="activity" aria-live="polite" aria-relevant="additions" hidden></div>
+        <section class="recent" aria-label="最近任务">
+          <div class="section-title">
+            <h2>最近任务</h2>
+            <span class="flex"></span
+            ><button data-action="records">
+              查看全部<svg class="icon" width="13" height="13" aria-hidden="true">
+                <use href="#i-chevron" />
+              </svg>
+            </button>
+          </div>
+          <div id="tasks"></div>
+        </section>
+      </div>
+      <footer>
+        <div>本地原型<span>·</span>示例数据</div>
+        <button class="tool" id="motion" title="暂停动效" aria-label="暂停动效">
+          <svg class="icon" width="13" height="13" aria-hidden="true"><use href="#i-pause" /></svg>
+        </button>
+      </footer>
+    </main>
+    <div id="menu" hidden></div>
+    <dialog id="sheet" aria-labelledby="sheetName">
+      <div class="title">
+        <h2 id="sheetName"></h2>
+        <div class="flex"></div>
+        <button class="tool" id="close" title="关闭" aria-label="关闭">
+          <svg class="icon" width="17" height="17" aria-hidden="true"><use href="#i-x" /></svg>
+        </button>
+      </div>
+      <div id="content"></div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+    <script>
+      'use strict'
+      const $ = (s) => document.querySelector(s)
+      const all = (s) => [...document.querySelectorAll(s)]
+      const I = (name, sz = 18) =>
+        '<svg class="icon" width="' +
+        sz +
+        '" height="' +
+        sz +
+        '" aria-hidden="true"><use href="#i-' +
+        name +
+        '"/></svg>'
+      const esc = (s) => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+      const names = ['巡检主机', '排查日志', '分析磁盘', '部署项目']
+      const glyph = ['inspect', 'logs', 'disk', 'rocket']
+      const hosts = ['上海 · 生产环境', '杭州 · 测试环境', '新加坡 · 备用节点']
+      const latency = [24, 38, 76]
+      const topics = [
+        '网关响应变慢的原因',
+        '个人博客发布',
+        '主机资源使用情况',
+        'Redis 内存波动',
+        '站点证书续期',
+      ]
+      const tasks = [
+        {
+          name: '排查 Nginx 502 错误',
+          icon: 1,
+          ago: '18 分钟前',
+          detail: '发现 3 条上游超时记录。建议先对照应用日志，确认请求耗时。',
+          warn: true,
+        },
+        {
+          name: '更新博客静态资源',
+          icon: 3,
+          ago: '2 小时前',
+          detail: '已发布至 blog.example.com，首页检查通过。',
+        },
+        { name: '检查磁盘空间占用', icon: 2, ago: '昨天', detail: '系统盘占用 61%，剩余 39 GB。' },
+        { name: '查看 Redis 内存变化', icon: 0, ago: '昨天', detail: '与上次巡检相比，内存占用下降 2%。' },
+        { name: '检查证书有效期', icon: 0, ago: '3 天前', detail: '证书距离到期还有 58 天。' },
+      ]
+      let host = 0
+      const current = () =>
+        tasks.filter((t) => t.host === host).sort((a, b) => (b.created || 0) - (a.created || 0))
+      const table = (items = current()) =>
+        items
+          .map(
+            (t) =>
+              '<button class="rline c' +
+              t.icon +
+              '" data-record="' +
+              tasks.indexOf(t) +
+              '"><span class="medal">' +
+              I(glyph[t.icon], 17) +
+              '</span><span class="clip flex">' +
+              esc(t.name) +
+              '</span><span class="status ' +
+              (t.warn ? 'warn' : '') +
+              '">' +
+              (t.warn ? '待跟进' : '已完成') +
+              '</span><time>' +
+              t.ago +
+              '</time><span class="action">' +
+              I('chevron', 14) +
+              '</span></button>',
+          )
+          .join('')
+      tasks.forEach((t) => (t.host = 0))
+      tasks.push(
+        { host: 1, name: '检查测试环境内存', icon: 0, ago: '43 分钟前', detail: '应用内存稳定，未发现异常。' },
+        { host: 1, name: '验证测试站部署', icon: 3, ago: '昨天', detail: '测试站验证通过。' },
+        { host: 2, name: '核对备用节点容量', icon: 2, ago: '1 小时前', detail: '可用容量 82 GB。' },
+      )
+      function refresh() {
+        $('#conversations').innerHTML = topics
+          .map(
+            (name, i) =>
+              '<button data-record="' +
+              i +
+              '">' +
+              I(['logs', 'text', 'disk', 'db', 'shield', 'inspect'][i], 16) +
+              '<span>' +
+              esc(name) +
+              '</span></button>',
+          )
+          .join('')
+        $('#tasks').innerHTML = table(current().slice(0, 3))
+      }
+      refresh()
+      const hour = new Date().getHours()
+      $('#hello').textContent =
+        hour < 6 || hour >= 18 ? '晚上好' : hour < 11 ? '早上好' : hour < 14 ? '中午好' : '下午好'
+      $('#ping').textContent = '24 ms'
+
+      const doc = document.documentElement,
+        body = document.body,
+        menu = $('#menu'),
+        input = $('#prompt'),
+        sheet = $('#sheet'),
+        send = $('#send')
+      const quick = all('[data-quick]'),
+        area = $('#activity'),
+        slot = $('#params')
+      let choice = -1,
+        autoText = '',
+        attachment = null,
+        owner = null,
+        menuKey = '',
+        cursor = 0,
+        timer = 0,
+        toast = 0
+      let started = 0
+      const system = matchMedia('(prefers-reduced-motion: reduce)')
+      let paused = system.matches || location.hash.includes('still')
+      const labels = {
+        host: hosts,
+        mode: ['只读', '每步确认'],
+        model: ['DeepSeek V4 Pro', 'DeepSeek V4 Flash'],
+        subject0: ['整台主机', '系统服务', '网络连接'],
+        range0: ['当前状态', '最近 1 小时', '最近 24 小时'],
+        subject1: ['Nginx', '应用服务', '系统日志'],
+        range1: ['最近 1 小时', '最近 24 小时', '最近 7 天'],
+        subject2: ['根目录 /', '/var', '/home'],
+        range2: ['前 10 项', '前 20 项', '前 50 项'],
+        subject3: ['个人博客', '项目文档'],
+        range3: ['生成计划', '检查配置'],
+      }
+      const selected = Object.fromEntries(Object.keys(labels).map((k) => [k, 0]))
+      const value = (k) => labels[k][selected[k]]
+      const iconAction = (id, key, tip) => {
+        const el = $(id)
+        el.innerHTML = I(key, id === '#motion' ? 14 : 18)
+        el.title = tip
+        el.setAttribute('aria-label', tip)
+      }
+      function theme() {
+        const dark = doc.hasAttribute('data-dark')
+        iconAction('#theme', dark ? 'sun' : 'moon', dark ? '切换浅色模式' : '切换深色模式')
+      }
+      function motion() {
+        doc.toggleAttribute('data-paused', paused)
+        iconAction('#motion', paused ? 'play' : 'pause', paused ? '播放动效' : '暂停动效')
+        const svg = $('#machine')
+        if (paused || document.hidden) svg.pauseAnimations()
+        else svg.unpauseAnimations()
+      }
+      function say(s) {
+        clearTimeout(toast)
+        $('#toast').hidden = false
+        $('#toast').textContent = s
+        toast = setTimeout(() => ($('#toast').hidden = true), 2350)
+      }
+      function guide(i) {
+        if (i < 0) return '描述任务，或输入 / 查看快捷指令'
+        const s = value('subject' + i),
+          r = value('range' + i)
+        return [
+          '巡检' + s + '，汇总' + r + '的资源使用情况和服务异常。',
+          '查看 ' + s + ' ' + r + '的错误日志，按原因归类并给出排查建议。',
+          '分析 ' + s + ' 的磁盘占用，列出占用最高的' + r + '。',
+          '为「' + s + '」' + r + '，先说明风险和回滚方式。',
+        ][i]
+      }
+      function light(i) {
+        all('[data-node]').forEach((el) => el.classList.toggle('hot', +el.dataset.node === i))
+        if (choice < 0 && !timer) input.placeholder = guide(i)
+      }
+      function closeMenu() {
+        menu.hidden = true
+        if (owner) owner.setAttribute('aria-expanded', 'false')
+        owner = null
+        menuKey = ''
+        light(choice)
+      }
+      function sync() {
+        input.style.height = ''
+        if (input.scrollHeight > input.clientHeight + 1)
+          input.style.height = Math.min(input.scrollHeight, 158) + 'px'
+        send.disabled = !timer && !attachment && (!input.value.trim() || input.value === '/')
+      }
+      function params() {
+        const i = choice
+        $('#quick').hidden = i >= 0
+        slot.hidden = i < 0
+        if (i < 0) {
+          slot.replaceChildren()
+          return
+        }
+        slot.innerHTML =
+          '<span class="row-label c' +
+          i +
+          '">' +
+          I(glyph[i], 18) +
+          names[i] +
+          '</span>' +
+          ['subject', 'range']
+            .map(
+              (param) =>
+                '<button data-menu="' +
+                param +
+                i +
+                '" class="param">' +
+                value(param + i) +
+                I('down', 13) +
+                '</button>',
+            )
+            .join('') +
+          '<span class="flex"></span><button id="clearTask" class="tool" aria-label="取消选择" title="取消选择">' +
+          I('x', 16) +
+          '</button>'
+      }
+      function choose(i) {
+        if (timer) return
+        closeMenu()
+        if (!input.value.trim() || input.value === '/' || input.value === autoText) {
+          input.value = autoText = i < 0 ? '' : guide(i)
+        } else autoText = ''
+        choice = i
+        params()
+        light(i)
+        sync()
+        input.focus({ preventScroll: true })
+      }
+      function chooseHost(n) {
+        host = selected.host = n
+        $('#host').textContent = hosts[n]
+        $('#ping').textContent = latency[n] + ' ms'
+        $('#ping').parentElement.title = '示例延迟 ' + latency[n] + ' 毫秒'
+        area.hidden = true
+        refresh()
+      }
+      function pick(idx) {
+        const k = menuKey,
+          viaSlash = k === 'slash'
+        const opener = owner
+        closeMenu()
+        if (viaSlash) {
+          choose(idx)
+          return
+        }
+        selected[k] = idx
+        if (k === 'host') chooseHost(idx)
+        else if (k === 'mode' || k === 'model') $('#' + k + ' span').textContent = value(k)
+        else {
+          choose(choice)
+          return
+        }
+        opener?.focus({ preventScroll: true })
+      }
+      function highlight(n) {
+        const cells = all('#menu button')
+        cursor = (n + cells.length) % cells.length
+        cells.forEach((b, i) => b.classList.toggle('chosen', cursor === i))
+        if (menuKey === 'slash') light(cursor)
+      }
+      function openMenu(key, target) {
+        if (timer) return
+        const again = menuKey === key
+        closeMenu()
+        if (again) return
+        owner = target
+        target.setAttribute('aria-expanded', 'true')
+        menuKey = key
+        const slash = key === 'slash',
+          options = slash ? names : labels[key]
+        menu.innerHTML =
+          (slash ? '<small>快捷指令</small>' : '') +
+          options
+            .map(
+              (opt, i) =>
+                '<button data-pick="' +
+                i +
+                '" class="c' +
+                i +
+                '">' +
+                (slash ? I(glyph[i], 16) : '') +
+                esc(opt) +
+                '<span class="flex"></span>' +
+                (!slash && selected[key] === i ? I('check', 15) : '') +
+                '</button>',
+            )
+            .join('')
+        menu.hidden = false
+        const r = target.getBoundingClientRect()
+        menu.style.left = Math.min(Math.max(12, r.x), innerWidth - menu.offsetWidth - 12) + 'px'
+        const start = r.top + (slash ? 32 : r.height) + 5
+        menu.style.top =
+          (start + menu.offsetHeight > innerHeight - 10 ? Math.max(12, r.top - menu.offsetHeight - 5) : start) +
+          'px'
+        highlight(slash ? 0 : selected[key])
+        if (!slash) all('#menu button')[cursor].focus({ preventScroll: true })
+        all('#menu button').forEach((b, i) => (b.onpointerenter = () => highlight(i)))
+      }
+      quick.forEach((b, i) => {
+        b.onpointerenter = b.onfocus = () => {
+          if (!timer) light(i)
+        }
+        b.onpointerleave = b.onblur = () => light(choice)
+        b.onclick = () => choose(i)
+      })
+      const artwork = $('#art')
+      function moveLight(x, y) {
+        artwork.style.setProperty('--dx', x * 2.5 + 'px')
+        artwork.style.setProperty('--dy', y * 2 + 'px')
+        artwork.style.setProperty('--reflection', x * 35 + 'px')
+      }
+      artwork.onpointermove = e => {
+        if (paused || e.pointerType !== 'mouse') return
+        const r = artwork.getBoundingClientRect()
+        moveLight((e.clientX - r.left) / r.width * 2 - 1, (e.clientY - r.top) / r.height * 2 - 1)
+      }
+      artwork.onpointerleave = () => moveLight(0, 0)
+      all('.endpoint').forEach((el, i) => {
+        el.onpointerenter = () => {
+          if (!timer) light(i)
+        }
+        el.onpointerleave = () => light(choice)
+        el.onclick = () => choose(i)
+        const title = document.createElementNS('http://www.w3.org/2000/svg', 'title')
+        title.textContent = names[i]
+        el.prepend(title)
+      })
+      function attach(text = '', name = '') {
+        attachment = text ? { text, name } : null
+        const a = $('#attachment')
+        a.hidden = !attachment
+        a.innerHTML = attachment
+          ? '<button id="editLog" class="clip">' +
+            I('file', 15) +
+            '<span class="clip">' +
+            esc(name) +
+            '</span> · ' +
+            text.split('\n').length +
+            ' 行</button><button id="removeLog" aria-label="移除附件">' +
+            I('x', 14) +
+            '</button>'
+          : ''
+        sync()
+      }
+      input.addEventListener('paste', (e) => {
+        const text = e.clipboardData.getData('text/plain')
+        if (attachment || !text || text.length > 160000 || text.split('\n').length < 6) return
+        e.preventDefault()
+        attach(text, '粘贴的文本.txt')
+        say('已折叠为文本附件，可点击编辑')
+      })
+      input.oninput = () => {
+        sync()
+        if (input.value === '/') openMenu('slash', input)
+        else if (menuKey) closeMenu()
+      }
+      $('#pickFile').onchange = async (e) => {
+        const file = e.target.files[0]
+        e.target.value = ''
+        if (!file) return
+        if (file.size > 160000) return say('原型支持 160 KB 以内的文本文件')
+        const text = await file.text()
+        if (!text) return say('文件内容为空')
+        if (!timer) attach(text, file.name)
+      }
+
+      const steps = [
+        ['读取主机状态', '检查系统资源', '汇总巡检结果'],
+        ['读取日志', '归类异常', '整理排查建议'],
+        ['统计磁盘用量', '按目录排序', '汇总空间分布'],
+        ['核对项目配置', '检查目标主机', '整理部署计划'],
+        ['读取请求', '梳理任务', '生成示例回复'],
+      ]
+      const dotGrid =
+        '<span class="dots">' +
+        [0, 1, 2, 1, 2, 3, 2, 3, 4].map((n) => '<i style="--n:' + n + '"></i>').join('') +
+        '</span>'
+      function lock(on) {
+        body.toggleAttribute('data-busy', on)
+        for (const b of all('.tools button:not(#send),#target,#quick button,#params button,#attachment button'))
+          b.disabled = on
+        input.readOnly = on
+        send.innerHTML = I(on ? 'stop' : 'paperplane', on ? 17 : 21)
+        send.title = on ? '停止预览' : '发送预览  Enter'
+        send.setAttribute('aria-label', on ? '停止预览' : '发送预览')
+        sync()
+      }
+      function stop() {
+        clearInterval(timer)
+        timer = 0
+        lock(false)
+        area.hidden = true
+        light(-1)
+      }
+      function preview() {
+        if (timer) {
+          stop()
+          say('已停止，草稿已保留')
+          return
+        }
+        if (send.disabled) return
+        closeMenu()
+        const i = choice < 0 ? 4 : choice
+        const phase = steps[i]
+        const taskName =
+          choice < 0
+            ? input.value.trim().slice(0, 32) || '阅读文本附件'
+            : names[i] + ' · ' + value('subject' + i)
+        const description = [
+          '主机状态稳定，CPU 占用 18%，内存占用 42%。',
+          '发现 3 条同类超时记录，建议检查上游应用的响应耗时。',
+          '已用空间占 61%，日志目录占用最高，共 8.6 GB。',
+          '配置检查、构建、发布与回滚步骤已列出，未变更线上服务。',
+          '此处展示对话完成状态。你的输入仅留在本地，未调用模型。',
+        ][i]
+        started = performance.now()
+        area.innerHTML =
+          '<div class="trace-top">' +
+          dotGrid +
+          '<span class="shimmer" id="phase">' +
+          phase[0] +
+          '</span><div class="flex"></div><small id="seconds">0.0 s</small><button id="abort">停止</button></div>'
+        area.hidden = false
+        light(choice)
+        lock(true)
+        timer = setInterval(() => {
+          const elapsed = (performance.now() - started) / 1000
+          const label = phase[Math.min(2, Math.floor(elapsed / 1.2))]
+          if ($('#phase').textContent !== label) $('#phase').textContent = label
+          $('#seconds').textContent = elapsed.toFixed(1) + ' s'
+          if (elapsed < 3.6) return
+          stop()
+          const id =
+            tasks.push({
+              name: taskName,
+              host,
+              ago: '刚刚',
+              icon: i % 4,
+              created: Date.now(),
+              detail: description,
+            }) - 1
+          refresh()
+          input.value = autoText = ''
+          attach()
+          choice = -1
+          params()
+          light(-1)
+          area.innerHTML =
+            '<div class="trace-top">' +
+            I('check', 17) +
+            '<span class="flex clip">预览完成 · ' +
+            esc(taskName) +
+            '</span><small>' +
+            elapsed.toFixed(1) +
+            ' s</small><button id="dismiss" aria-label="隐藏结果">' +
+            I('x', 16) +
+            '</button></div><details><summary>查看示例结果</summary><p>' +
+            description +
+            '</p></details>'
+          area.hidden = false
+          sync()
+        }, 100)
+      }
+      function drawer(title, html) {
+        closeMenu()
+        $('#sheetName').textContent = title
+        $('#content').innerHTML = html
+        if (!sheet.open) sheet.showModal()
+        sheet.scrollTop = 0
+      }
+      const row = (icon, text, label, attrs = '') =>
+        '<button class="dialog-row" ' +
+        attrs +
+        '>' +
+        I(icon, 17) +
+        '<span class="clip">' +
+        esc(text) +
+        '</span><small>' +
+        esc(label) +
+        '</small>' +
+        I('chevron', 13) +
+        '</button>'
+      function showRecord(index) {
+        const record = tasks[index]
+        drawer(
+          record.name,
+          '<small>' +
+            hosts[record.host] +
+            ' · ' +
+            record.ago +
+            '</small><p>' +
+            esc(record.detail) +
+            '</p><div class="align"><small>示例结果</small><div class="flex"></div><button class="primary" data-use="' +
+            index +
+            '">继续对话' +
+            I('arrow', 16) +
+            '</button></div>',
+        )
+      }
+      const files = [
+        [
+          'nginx-error.log',
+          '[15:32] upstream timed out\n[15:35] upstream timed out\n[15:37] upstream timed out',
+        ],
+        ['deploy.log', 'Build completed\nPublish succeeded'],
+        ['disk.txt', 'Available 39 GB\nUsed 61 GB'],
+      ]
+      function action(k) {
+        if (timer && !['settings', 'records', 'term', 'shortcuts'].includes(k)) return say('请先停止当前预览')
+        switch (k) {
+          case 'new':
+            area.hidden = true
+            choose(-1)
+            input.value = autoText = ''
+            attach()
+            input.focus()
+            break
+          case 'search':
+            drawer(
+              '搜索对话',
+              '<input class="search" aria-label="搜索对话" placeholder="搜索对话或任务"><div id="found"></div>',
+            )
+            $('.search').oninput = (e) => {
+              const q = e.target.value.trim().toLowerCase()
+              $('#found').innerHTML =
+                tasks
+                  .map((t, i) =>
+                    ((topics[i] || '') + t.name).toLowerCase().includes(q)
+                      ? row(glyph[t.icon], topics[i] || t.name, t.ago, 'data-record="' + i + '"')
+                      : '',
+                  )
+                  .join('') || '<p>没有匹配的对话</p>'
+            }
+            $('.search').dispatchEvent(new Event('input'))
+            $('.search').focus()
+            break
+          case 'hosts':
+            drawer(
+              '切换主机',
+              hosts
+                .map((s, i) =>
+                  row('server', s, latency[i] + ' ms' + (i === host ? ' · 当前' : ''), 'data-host="' + i + '"'),
+                )
+                .join(''),
+            )
+            break
+          case 'records':
+            drawer('运行记录', '<small>' + hosts[host] + '</small>' + table())
+            break
+          case 'files':
+            drawer(
+              '选择示例文件',
+              files.map(([name], i) => row('file', name, '附加到任务', 'data-file="' + i + '"')).join(''),
+            )
+            break
+          case 'sites':
+            drawer(
+              '我的部署',
+              ['个人博客', '项目文档']
+                .map((s, i) => row('world', s, '运行中', 'data-site="' + i + '"'))
+                .join(''),
+            )
+            break
+          case 'term':
+            drawer(
+              '终端预览',
+              '<small>' +
+                hosts[host] +
+                ' · 示例输出</small><pre>$ uptime\n  up 16 days, 2 users\n  load average: 0.24, 0.30, 0.37\n\n$ df -h /\n  Size   Used   Avail   Use%\n  100G    61G     39G    61%</pre>',
+            )
+            break
+          case 'settings':
+            drawer(
+              '偏好设置',
+              row('moon', '切换外观', doc.hasAttribute('data-dark') ? '深色' : '浅色', 'data-setting="theme"') +
+                row('play', '首页动效', paused ? '已暂停' : '播放中', 'data-setting="motion"'),
+            )
+            break
+          case 'shortcuts':
+            drawer(
+              '键盘快捷键',
+              [
+                ['搜索对话', 'Ctrl K'],
+                ['快捷指令', '/'],
+                ['发送预览', 'Enter'],
+                ['输入换行', 'Shift Enter'],
+                ['关闭菜单', 'Esc'],
+              ]
+                .map(
+                  ([s, key]) =>
+                    '<div class="dialog-row">' + s + '<div class="flex"></div><kbd>' + key + '</kbd></div>',
+                )
+                .join(''),
+            )
+            break
+        }
+      }
+      function sidebar(show) {
+        const narrow = innerWidth <= 980
+        body.classList.toggle('show-side', narrow && show)
+        if (!narrow) body.classList.toggle('folded', !show)
+        $('#scrim').hidden = !(show && narrow)
+      }
+      function toggle(name) {
+        if (name === 'theme') {
+          doc.toggleAttribute('data-dark')
+          theme()
+        }
+        if (name === 'motion') {
+          paused = !paused
+          motion()
+        }
+      }
+      document.addEventListener('click', (e) => {
+        const b = e.target.closest('button')
+        if (!b) return
+        const d = b.dataset
+        if (b.closest('aside') && innerWidth <= 980) sidebar(false)
+        if (d.menu) return openMenu(d.menu, b)
+        if (d.pick != null) return pick(+d.pick)
+        if (menuKey) closeMenu()
+        if (d.action) return action(d.action)
+        if (d.record != null) return showRecord(+d.record)
+        if (d.setting) {
+          toggle(d.setting)
+          action('settings')
+          return
+        }
+        if (d.use != null && timer) {
+          sheet.close()
+          say('请先停止当前预览')
+          return
+        }
+        if (d.use != null) {
+          const t = tasks[+d.use]
+          sheet.close()
+          chooseHost(t.host)
+          choose(-1)
+          input.value = '继续「' + t.name + '」' + (input.value ? '\n' + input.value : '，建议下一步怎么做？')
+          sync()
+          input.focus()
+          return
+        }
+        if (d.host != null) {
+          chooseHost(+d.host)
+          sheet.close()
+          return
+        }
+        if (d.file != null) {
+          const [file, text] = files[+d.file]
+          attach(text, file)
+          sheet.close()
+          input.focus()
+          return
+        }
+        if (d.site != null) {
+          const n = +d.site
+          drawer(
+            labels.subject3[n],
+            '<small>运行中 · ' +
+              (n ? 'docs' : 'blog') +
+              '.example.com</small><p>上次部署成功，当前线上版本为 v1.3.' +
+              (n + 2) +
+              '。</p><button class="primary" data-plan="' +
+              n +
+              '">准备部署请求</button>',
+          )
+          return
+        }
+        if (d.plan != null) {
+          selected.subject3 = +d.plan
+          sheet.close()
+          choose(3)
+          return
+        }
+        switch (b.id) {
+          case 'expand':
+            sidebar(true)
+            break
+          case 'fold':
+            sidebar(false)
+            break
+          case 'fresh':
+            action('new')
+            break
+          case 'search':
+          case 'shortcuts':
+            action(b.id)
+            break
+          case 'theme':
+          case 'motion':
+            toggle(b.id)
+            break
+          case 'folder':
+            action('files')
+            break
+          case 'add':
+            $('#pickFile').click()
+            break
+          case 'removeLog':
+            attach()
+            break
+          case 'editLog':
+            drawer(
+              attachment.name,
+              '<textarea id="logData" aria-label="附件内容"></textarea><button class="primary" id="saveText">保存内容</button>',
+            )
+            $('#logData').value = attachment.text
+            break
+          case 'saveText':
+            attach($('#logData').value, attachment.name)
+            sheet.close()
+            break
+          case 'close':
+            sheet.close()
+            break
+          case 'clearTask':
+            choose(-1)
+            break
+          case 'send':
+            preview()
+            break
+          case 'abort':
+            stop()
+            break
+          case 'dismiss':
+            area.hidden = true
+            break
+        }
+      })
+      $('#scrim').onclick = () => sidebar(false)
+      document.addEventListener('pointerdown', (e) => {
+        if (!menu.hidden && !menu.contains(e.target) && !owner.contains(e.target)) closeMenu()
+      })
+      document.addEventListener('keydown', (e) => {
+        if (e.isComposing || sheet.open) return
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault()
+          action('search')
+          return
+        }
+        if (menuKey) {
+          if (e.key === 'Escape' || e.key === 'Tab') {
+            const b = owner
+            closeMenu()
+            b.focus()
+            return
+          }
+          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault()
+            highlight(cursor + (e.key === 'ArrowDown' ? 1 : -1))
+            return
+          }
+          if (e.key === 'Enter') {
+            e.preventDefault()
+            pick(cursor)
+            return
+          }
+        }
+        if (e.key === 'Escape') {
+          if (body.classList.contains('show-side')) sidebar(false)
+          else if (choice >= 0 && !timer) choose(-1)
+          else input.blur()
+        }
+        if (e.target === input && e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault()
+          if (!timer) preview()
+        }
+      })
+      addEventListener('resize', () => {
+        if (menuKey) closeMenu()
+        if (innerWidth > 980) {
+          $('#scrim').hidden = true
+          body.classList.remove('show-side')
+        }
+      })
+      addEventListener('scroll', () => {
+        if (menuKey) closeMenu()
+      })
+      document.addEventListener('visibilitychange', motion)
+      system.addEventListener('change', (e) => {
+        paused = e.matches
+        motion()
+      })
+      doc.toggleAttribute('data-dark', location.hash.includes('dark'))
+      motion()
+      theme()
+      sync()
+    </script>
+  </body>
+</html>

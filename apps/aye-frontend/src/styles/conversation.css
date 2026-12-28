@@ -952,7 +952,7 @@
 }
 
 .ic-q-textarea:focus {
-  border-color: var(--dsw-alias-state-business-primary);
+  border-color: var(--focus);
 }
 
 .ic-q-textarea::placeholder {

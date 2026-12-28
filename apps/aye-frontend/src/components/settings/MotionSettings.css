@@ -1,0 +1,21 @@
+.glyph-panel { max-height: 73vh; overflow-y: auto; }
+.glyph-panel button, .glyph-open.ag-link {
+  font: inherit; cursor: pointer; display: flex; align-items: center; gap: 7px;
+  border: none; border-radius: 10px; padding: 7px; background: transparent; color: var(--text-secondary);
+}
+.glyph-open.ag-link { padding: 0; width: 100%; color: var(--text-primary); }
+.glyph-open svg:last-child, .glyph-info button { margin-left: auto; }
+.glyph-info { display: flex; align-items: center; gap: 9px; font-size: 14px; padding: 8px 0; flex-wrap: wrap; }
+.glyph-info span { color: var(--text-muted); font-size: 12px; }
+.glyph-replay {
+  display: flex; align-items: center; justify-content: center; gap: clamp(12px,4vw,30px);
+  background: radial-gradient(var(--border) .85px,transparent 1px) 0 0 / 13px 13px var(--surface-secondary);
+  color: var(--accent); min-height: 116px; border-radius: 12px; margin-bottom: 12px;
+}
+.glyph-replay .aye-icon-logs { color: var(--signal-blue); }
+.glyph-replay .aye-icon-disk { color: var(--signal-gold); }
+.glyph-replay .aye-icon-rocket { color: var(--signal-purple); }
+.glyph-choices { display: grid; grid-template-columns: repeat(4,1fr); gap: 4px; }
+.glyph-choices button { flex-direction: column; justify-content: center; height: 72px; font-size: 12px; }
+.glyph-panel button:hover { background: var(--hover); }
+.glyph-panel [aria-pressed=true] { background: var(--brand-wash); color: var(--accent); }

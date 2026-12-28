@@ -12,7 +12,7 @@ import java.util.Map;
 /**
  * 部署账本查询：/api/deploy/runs。
  *
- * <p>前端阶段卡片在 turn 运行时按 2s 轮询 latest（事件日志恢复后同样可用）。
+ * <p>站点列表与历史从本地账本读取，保留按会话查最新记录的入口。
  */
 @RestController
 @RequestMapping("/api/deploy/runs")
@@ -22,6 +22,19 @@ public class DeployController {
 
     public DeployController(DeployRunStore runs) {
         this.runs = runs;
+    }
+
+    @GetMapping
+    public Map<String, Object> history() {
+        return Map.of("runs", runs.history().stream().map(entry -> {
+            Map<String, Object> item = toMap(entry.run());
+            item.put("project", entry.project());
+            item.put("hasSession", entry.hasSession());
+            item.put("active", entry.active());
+            item.put("createdAt", entry.createdAt());
+            item.put("updatedAt", entry.updatedAt());
+            return item;
+        }).toList());
     }
 
     @GetMapping("/latest")

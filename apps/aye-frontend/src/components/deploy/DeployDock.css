@@ -24,7 +24,10 @@
   padding: 6px 12px;
 }
 
+.dp-heading { display: flex; align-items: center; gap: 14px; }
+.dp-heading .ag-link { flex: none; }
 .dp-header {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 10px;

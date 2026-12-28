@@ -78,7 +78,8 @@ summary:focus-visible {
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    /* 浮层测量时会临时改变 inset，非零时长会让定位读到上一帧的位置。 */
+    transition-duration: 0s !important;
     scroll-behavior: auto !important;
   }
 }

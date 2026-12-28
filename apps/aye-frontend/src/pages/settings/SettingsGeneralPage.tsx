@@ -1,3 +1,4 @@
+import { MotionSettings } from '@/components/settings/MotionSettings'
 import { Check } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Monitor, Moon, Sun } from 'lucide-react'
@@ -170,6 +171,8 @@ export default function SettingsGeneralPage() {
           ))}
         </div>
       </div>
+
+      <MotionSettings />
 
       <h3 className="gs-group-title">会话偏好</h3>
       <div className="gs-card">

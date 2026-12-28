@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Outlet } from 'react-router-dom'
+import { WorkspaceBar } from './WorkspaceBar'
+import { Outlet, useLocation } from 'react-router-dom'
 import { Minus, Square, Copy, X, Download } from 'lucide-react'
 import { Modal, Progress } from 'antd'
 import { useHostStore } from '@/store/useHostStore'
@@ -15,6 +16,8 @@ import GlobalInteractionHost from '@/components/chat/GlobalInteractionHost'
  *   Frame Body：左侧导航（对话 / 主机）+ 内容区
  */
 export default function AppLayout() {
+  const { pathname } = useLocation()
+  const home = /^\/chat\/?$/.test(pathname)
   /** 全局主机切换器（⌘K / 侧栏主机卡共用）。 */
   const [connectionRequest, setConnectionRequest] = useState<{ hostId?: number } | null>(null)
 
@@ -131,7 +134,7 @@ export default function AppLayout() {
     <div className="app-frame ag-app">
       {isElectron && (
         <header className="frame-top">
-          <span className="frame-title">aye-aye <span> / ORBIT</span></span>
+          <span className="frame-title">aye-aye</span>
           {backendBadge && (
             backendBadge.clickable ? (
               <button
@@ -176,9 +179,10 @@ export default function AppLayout() {
         </header>
       )}
 
-      <div className="frame-body ag-body">
-        <SideNav />
+      <div className={'frame-body ag-body' + (home ? ' home-layout' : pathname.startsWith('/chat/') ? ' thread-layout' : '')}>
+        <SideNav home={home} />
         <main className="ag-main">
+          {/^\/(hosts|deployments)\/?$/.test(pathname) && <WorkspaceBar />}
           <Outlet />
         </main>
       </div>

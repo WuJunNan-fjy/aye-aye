@@ -56,18 +56,19 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--surface);
-  box-shadow: var(--dsw-shadow-lv2);
+  box-shadow: var(--composer-shadow);
   font-size: var(--text-body);
   line-height: var(--leading-reading);
-  /* 聚焦：品牌色细描边 + 极淡青蓝光晕（过渡沿用 token，克制不跳） */
-  transition:
-    border-color var(--dsw-motion-in) var(--dsw-ease-standard),
-    box-shadow var(--dsw-motion-in) var(--dsw-ease-standard);
+  transition: border-color var(--state-transition), box-shadow var(--state-transition);
 }
 
 .inp-card:focus-within {
-  border-color: var(--focus);
-  box-shadow: 0 0 0 2px var(--selected);
+  border-color: var(--composer-focus-border);
+  box-shadow: var(--composer-focus-shadow);
+}
+
+@media (forced-colors: active) {
+  .inp-card:focus-within { outline: 2px solid Highlight; }
 }
 
 .inp-textarea {
@@ -364,12 +365,12 @@
   cursor: default;
 }
 
-/* 拖拽悬停高亮：整卡描边 + 柔光。 */
+/* 拖入文件时用虚线区分可放置区域。 */
 .inp-dragover .inp-card,
 .inp-root[data-drag-over] .inp-card {
-  border-color: var(--dsw-alias-state-business-primary);
-  box-shadow: 0 0 0 3px var(--dsw-alias-state-business-primary-tint),
-    var(--dsw-shadow-lv2);
+  border: 1px dashed var(--text-muted);
+  background: var(--surface-secondary);
+  box-shadow: var(--composer-focus-shadow);
 }
 
 /* 附件 chip 小标签 */

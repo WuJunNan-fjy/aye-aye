@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter, HashRouter } from 'react-router-dom'
-import { ConfigProvider, theme } from 'antd'
+import { App as AntApp, ConfigProvider, theme } from 'antd'
 import App from './App'
 import './styles/theme.css'
 import './styles/tokens.css'
@@ -23,6 +23,8 @@ import './styles/shell.css'
 import './styles/orbit-workspace.css'
 // 新外壳（对话 / 主机）样式：必须排在最后，让 .ag-app 作用域内的覆盖生效。
 import './styles/ayeg.css'
+import './styles/workspace.css'
+import './styles/personal-home.css'
 import { applyTheme, getStoredTheme } from './lib/theme'
 import { ensureBackend, watchBackendRestart } from './api/request'
 
@@ -63,7 +65,10 @@ function readComponentTheme() {
     },
     components: {
       Button: { primaryColor: token('--on-accent') },
-      Input: { activeBorderColor: token('--focus'), activeShadow: `0 0 0 2px ${token('--brand-wash')}` },
+      Input: { activeBorderColor: token('--focus'), hoverBorderColor: token('--control-hover-border'), activeShadow: 'none' },
+      InputNumber: { activeBorderColor: token('--focus'), hoverBorderColor: token('--control-hover-border'), activeShadow: 'none' },
+      Select: { activeBorderColor: token('--focus'), hoverBorderColor: token('--control-hover-border'), activeOutlineColor: 'transparent' },
+      DatePicker: { activeBorderColor: token('--focus'), hoverBorderColor: token('--control-hover-border'), activeShadow: 'none' },
     },
   }
 }
@@ -89,7 +94,7 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
     <HistoryRouter>
       <AntdThemeBridge>
-        <App />
+        <AntApp component={false}><App /></AntApp>
       </AntdThemeBridge>
     </HistoryRouter>
   </React.StrictMode>,

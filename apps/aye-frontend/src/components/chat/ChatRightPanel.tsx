@@ -1,3 +1,4 @@
+import { X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { targetPathOf } from '@/lib/remoteTools'
 import { metaOf, type LedgerEntry, type ToolRow } from '@/lib/turnModel'
@@ -59,7 +60,7 @@ function Detail({ row }: { row: ToolRow | null }) {
   if (row === null) {
     return (
       <div className="ag-empty">
-        把鼠标移到任意一步工具调用上，点 Inspect，这里显示它的完整输入和输出。
+        在对话里的工具调用旁点击「详情」，查看完整的输入和输出。
       </div>
     )
   }
@@ -91,6 +92,7 @@ function Detail({ row }: { row: ToolRow | null }) {
 }
 
 interface Props {
+  onClose: () => void
   tab: RightTab
   onTab: (tab: RightTab) => void
   ledger: readonly LedgerEntry[]
@@ -99,7 +101,7 @@ interface Props {
   canUndo: boolean
 }
 
-export function ChatRightPanel({ tab, onTab, ledger, row, onUndo, canUndo }: Props) {
+export function ChatRightPanel({ tab, onTab, ledger, row, onUndo, canUndo, onClose }: Props) {
   return (
     <aside className="ag-right">
       <div className="ag-tabs" role="tablist">
@@ -122,12 +124,13 @@ export function ChatRightPanel({ tab, onTab, ledger, row, onUndo, canUndo }: Pro
         >
           详情
         </button>
+        <button type="button" className="ag-icon-btn" onClick={onClose} aria-label="关闭变更面板"><X /></button>
       </div>
       <div className="ag-tab-body">
         {tab === 'ledger'
           ? (
             ledger.length === 0
-              ? <div className="ag-empty">这个会话还没有改动过任何东西。</div>
+              ? <div className="ag-empty">会话中对文件和系统的改动会显示在这里。</div>
               : (
                 <ul className="ag-ledger">
                   {ledger.map((entry) => (

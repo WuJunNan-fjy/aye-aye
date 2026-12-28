@@ -50,7 +50,7 @@
 .obs-session-row strong, .obs-audit-row strong { font-size: 13px; font-weight: 600; }
 .obs-session-time strong, .obs-session-state strong { font-size: 12px; }
 .obs-session-row small, .obs-audit-row small { font-size: 11px; color: var(--text-secondary); }
-.obs-session-row strong, .obs-session-row small, .obs-audit-action code, .obs-audit-host {
+.obs-session-row strong, .obs-session-row small, .obs-audit-action strong, .obs-audit-action code, .obs-audit-host {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .obs-session-time, .obs-audit-duration, .obs-audit-time { font-variant-numeric: tabular-nums; }
@@ -87,4 +87,9 @@
   .obs-page .logs-metrics, .obs-page .logs-toolbar-v2 { flex-wrap: wrap; }
   .obs-page .logs-search { min-width: min(100%, 180px); }
 }
-
+@container (max-width: 390px) {
+  .obs-audit-columns, .obs-audit-row { grid-template-columns: minmax(0,1fr) 54px 56px; gap: 6px; padding-inline: 9px; }
+  .obs-audit-row > svg, .obs-audit-action .logs-row-icon, .obs-audit-columns > :last-child { display: none; }
+  .obs-session-row { grid-template-columns: 8px minmax(0,1fr) 56px; }
+  .obs-session-row > svg, .obs-session-time { display: none; }
+}

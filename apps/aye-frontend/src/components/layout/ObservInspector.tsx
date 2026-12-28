@@ -18,7 +18,10 @@ export function ObservInspector({ title, eyebrow, icon, actions, children, onClo
 
   return (
     <section className="obs-inspector" aria-labelledby={id} onKeyDown={(event) => {
-      if (event.key === 'Escape' && !event.defaultPrevented) onClose()
+      if (event.key === 'Escape' && !event.defaultPrevented) {
+        event.stopPropagation()
+        onClose()
+      }
     }}>
       <header className="obs-inspector-header">
         <div className="obs-inspector-heading">

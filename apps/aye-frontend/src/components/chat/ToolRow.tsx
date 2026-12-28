@@ -104,7 +104,7 @@ export const ToolRow = memo(function ToolRow({ row, inspected, onInspect, canRes
           className="ag-tool-inspect"
           onClick={() => onInspect(row.key)}
         >
-          Inspect
+          详情
         </button>
       </div>
       {open && <div className="ag-tool-out"><RowIo row={row} /></div>}

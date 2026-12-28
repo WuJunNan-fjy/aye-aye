@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   SquareTerminal,
   Folder,
@@ -141,6 +141,9 @@ function shortSession(id: string): string {
 
 export default function LogsPage() {
   const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
+  const { state } = useLocation()
+  const sessionFilter = params.get('session')
   const [rows, setRows] = useState<ActivityRow[]>([])
   const [total, setTotal] = useState(0)
   const [stats, setStats] = useState<ActivityStats | null>(null)
@@ -153,10 +156,20 @@ export default function LogsPage() {
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [searchDraft, setSearchDraft] = useState('')
+  const searchInput = useRef<HTMLInputElement>(null)
   const [status, setStatus] = useState('')
   const [toolName, setToolName] = useState('')
   const [approval, setApproval] = useState('')
-  const [hostId, setHostId] = useState<number | undefined>(undefined)
+  const hostParam = Number(params.get('host'))
+  const hostId = Number.isSafeInteger(hostParam) && hostParam > 0 ? hostParam : undefined
+  const setFilter = (key: 'host' | 'session', value?: string) => {
+    const next = new URLSearchParams(params)
+    if (value) next.set(key, value)
+    else next.delete(key)
+    setParams(next, { replace: true, state })
+    setSelected(null)
+    setPage(1)
+  }
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
   const [advOpen, setAdvOpen] = useState(false)
@@ -184,6 +197,7 @@ export default function LogsPage() {
         offset: (p - 1) * PAGE_SIZE,
       }
       if (search.trim()) params.search = search.trim()
+      if (sessionFilter) params.sessionId = sessionFilter
       if (toolName) params.toolName = toolName
       if (status) params.status = status
       if (approval) params.approvalStatus = approval
@@ -205,7 +219,7 @@ export default function LogsPage() {
     } finally {
       if (sequence === loadSequence.current) setLoading(false)
     }
-  }, [search, toolName, status, approval, hostId, startDate, endDate])
+  }, [search, toolName, status, approval, hostId, startDate, endDate, sessionFilter])
 
   useEffect(() => {
     void load(page)
@@ -234,7 +248,7 @@ export default function LogsPage() {
   const advCount = [toolName, approval, hostId !== undefined ? 'x' : '', startDate, endDate].filter(Boolean).length
 
   const clearAdv = () => {
-    setToolName(''); setApproval(''); setHostId(undefined)
+    setToolName(''); setApproval(''); setFilter('host')
     setStartDate(''); setEndDate(''); setPage(1)
   }
 
@@ -256,7 +270,7 @@ export default function LogsPage() {
       </label>
       <label className="logs-adv-field">
         <span>主机</span>
-        <select className="dsh-input" value={hostId ?? ''} onChange={(e) => { setHostId(e.target.value ? Number(e.target.value) : undefined); setPage(1) }}>
+        <select className="dsh-input" value={hostId ?? ''} onChange={(e) => setFilter('host', e.target.value)}>
           <option value="">全部主机</option>
           {hosts.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
         </select>
@@ -303,6 +317,7 @@ export default function LogsPage() {
         <div className="dsh-input-wrap logs-search">
           <span className="dsh-input-icon"><Search /></span>
           <input
+            ref={searchInput}
             className="dsh-input"
             placeholder="搜索命令 / 参数 / 输出 / 会话标题"
             aria-label="搜索操作日志"
@@ -332,11 +347,13 @@ export default function LogsPage() {
       </div>
 
       {/* 生效中的高级筛选 chip */}
-      {advCount > 0 && (
-        <div className="logs-chips">
+      {(advCount > 0 || sessionFilter) && (
+        <div className="logs-chips" onClick={() => searchInput.current?.focus({ preventScroll: true })}>
+          {sessionFilter && <button type="button" className="logs-chip" onClick={() => setFilter('session')}
+            title="移除会话筛选">会话 · {shortSession(sessionFilter)} <X /></button>}
           {toolName && <button type="button" className="logs-chip" onClick={() => { setToolName(''); setPage(1) }} title="移除此筛选">{getToolLabel(toolName)} <X size={12} /></button>}
           {approval && <button type="button" className="logs-chip" onClick={() => { setApproval(''); setPage(1) }} title="移除此筛选">{APPROVAL_META[approval as ActivityApproval]?.label ?? approval} <X size={12} /></button>}
-          {hostId !== undefined && <button type="button" className="logs-chip" onClick={() => { setHostId(undefined); setPage(1) }} title="移除此筛选">{hosts.find((h) => h.id === hostId)?.name ?? `主机#${hostId}`} <X size={12} /></button>}
+          {hostId !== undefined && <button type="button" className="logs-chip" onClick={() => setFilter('host')} title="移除主机筛选">{hosts.find((h) => h.id === hostId)?.name ?? `主机#${hostId}`} <X size={12} /></button>}
           {startDate && <button type="button" className="logs-chip" onClick={() => { setStartDate(''); setPage(1) }} title="移除此筛选">起 {startDate} <X size={12} /></button>}
           {endDate && <button type="button" className="logs-chip" onClick={() => { setEndDate(''); setPage(1) }} title="移除此筛选">止 {endDate} <X size={12} /></button>}
         </div>

@@ -11,7 +11,7 @@ import java.util.Map;
 /**
  * 部署账本（deploy_runs）：一次部署的阶段、计划、产物、远程目录与 pid 的权威存储。
  *
- * <p>第一刀一个会话维护一条部署记录（createOrGet 幂等）。阶段结构为
+ * <p>同一轮的阶段声明复用一条记录，重新部署保留上一轮。阶段结构为
  * {@code Map<stageId, StageState>}，以 JSON 落 stages_json。
  */
 public final class DeployRunStore {
@@ -80,11 +80,44 @@ public final class DeployRunStore {
     public DeployRun createOrGet(long workspaceId, String sessionId, long hostId) {
         DeployRun existing = latestBySession(sessionId);
         if (existing != null && existing.workspaceId() == workspaceId
-                && (existing.hostId() == hostId || existing.hostId() == 0L)) {
+                && (hostId == 0L || existing.hostId() == hostId || existing.hostId() == 0L)) {
             // hostId=0 是选主机前的占位记录，上传阶段由 setHostId 补填
             return existing;
         }
         return insert(workspaceId, sessionId, hostId);
+    }
+
+    /** 阶段工具不知道目标主机。上传后的声明仍应写回原记录，不能把主机、产物和验证结果拆开。 */
+    public DeployRun recordStage(long workspaceId, String sessionId, DeployStage stage, StageState state) {
+        DeployRun run = createOrGet(workspaceId, sessionId, 0);
+        StageState current = run.stages().get(run.currentStage());
+        if (current != null && ((stage != DeployStage.VERIFY && "verify".equals(run.currentStage())
+                && "done".equals(current.status()))
+                || (stage == DeployStage.SELECT && !"select".equals(run.currentStage())
+                && "failed".equals(current.status())))) {
+            run = insert(workspaceId, sessionId, 0);
+        }
+        return updateStage(run.id(), stage, state);
+    }
+
+    public record HistoryEntry(DeployRun run, long createdAt, long updatedAt, String project,
+                               boolean hasSession, boolean active) {}
+
+    /** 只查本机账本，不连接主机。移除项目或会话后仍可回看当时的部署。 */
+    public List<HistoryEntry> history() {
+        return db.query("""
+                SELECT r.*, w.title AS project, s.id AS conversation,
+                  (r.id = (SELECT MAX(id) FROM deploy_runs WHERE session_id = r.session_id)
+                   AND EXISTS (SELECT 1 FROM session_turns
+                               WHERE session_id = r.session_id AND status = 'running')) AS active
+                FROM deploy_runs r
+                LEFT JOIN workspaces w ON w.id = r.workspace_id
+                LEFT JOIN sessions s ON s.id = r.session_id
+                ORDER BY r.updated_at DESC, r.id DESC
+                """).stream().map(row -> new HistoryEntry(map(row),
+                ((Number) row.get("created_at")).longValue(), ((Number) row.get("updated_at")).longValue(),
+                (String) row.get("project"), row.get("conversation") != null,
+                ((Number) row.get("active")).intValue() == 1)).toList();
     }
 
     private DeployRun insert(long workspaceId, String sessionId, long hostId) {
@@ -94,7 +127,8 @@ public final class DeployRunStore {
                     System.currentTimeMillis()));
         }
         long now = System.currentTimeMillis();
-        db.update("""
+        synchronized (db) {
+            db.update("""
                         INSERT INTO deploy_runs
                             (workspace_id, session_id, host_id, current_stage, stages_json,
                              plan_json, artifact_json, remote_app_dir, remote_pid,
@@ -102,7 +136,8 @@ public final class DeployRunStore {
                         VALUES (?, ?, ?, ?, ?, NULL, NULL, NULL, NULL, ?, ?)""",
                 workspaceId, sessionId, hostId, DeployStage.SELECT.id(),
                 writeJson(stages), now, now);
-        return get(db.lastInsertRowId());
+            return get(db.lastInsertRowId());
+        }
     }
 
     /** 更新某阶段状态，并把它设为当前阶段。 */

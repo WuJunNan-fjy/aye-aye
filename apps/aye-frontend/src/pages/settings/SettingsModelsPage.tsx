@@ -51,6 +51,7 @@ export default function SettingsModelsPage() {
     try {
       const [configured, vend] = await Promise.all([listConfiguredProviders(), listVendors()])
       setProviders(configured)
+      window.dispatchEvent(new CustomEvent('aye:providers', { detail: configured }))
       setVendors(vend.map(v => ({ id: v.id, name: v.name })))
       setLoadError(undefined)
     } catch (err) {

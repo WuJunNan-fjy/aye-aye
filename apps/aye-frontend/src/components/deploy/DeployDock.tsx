@@ -1,6 +1,8 @@
 import { memo, useEffect, useState } from 'react'
 import { Check, ChevronDown, ChevronUp, CircleDashed, Loader2, Minus, X } from 'lucide-react'
 import type { ToolCallRecord } from '@/lib/toolTypes'
+import { deployStages as STAGES, type DeployStageStatus } from '@/api/deployApi'
+import { Link } from 'react-router-dom'
 import { DeployRocketIcon } from './DeployRocketIcon'
 import './DeployDock.css'
 
@@ -11,7 +13,7 @@ import './DeployDock.css'
  * 阶段固定 7 个，与后端 DeployStage 枚举一一对应。
  */
 
-export type DeployStageStatus = 'pending' | 'running' | 'done' | 'failed' | 'skipped'
+export type { DeployStageStatus } from '@/api/deployApi'
 
 export interface DeployStageEntry {
   id: string
@@ -20,23 +22,13 @@ export interface DeployStageEntry {
   summary?: string
 }
 
-const STAGES: ReadonlyArray<{ id: string; title: string }> = [
-  { id: 'select', title: '选择项目' },
-  { id: 'detect', title: '看懂项目' },
-  { id: 'prepare', title: '准备环境' },
-  { id: 'build', title: '构建打包' },
-  { id: 'confirm', title: '确认产物' },
-  { id: 'upload', title: '上传服务器' },
-  { id: 'verify', title: '启动与验证' },
-]
-
 type StageMap = Map<string, { status: Exclude<DeployStageStatus, 'pending'>; summary?: string }>
 
 /** 顺序回放 deploy_stage 调用，每阶段保留最后一次声明。 */
 function reduceDeploy(tools: ToolCallRecord[] | undefined, acc: StageMap): StageMap {
   if (!tools) return acc
   for (const t of tools) {
-    if (t.toolName !== 'deploy_stage') continue
+    if (t.toolName !== 'deploy_stage' || t.isError) continue
     const input = (t.input ?? {}) as Record<string, unknown>
     const id = typeof input.stage === 'string' ? input.stage : ''
     const status = typeof input.status === 'string' ? input.status : ''
@@ -44,6 +36,8 @@ function reduceDeploy(tools: ToolCallRecord[] | undefined, acc: StageMap): Stage
     if (status !== 'running' && status !== 'done' && status !== 'failed' && status !== 'skipped') continue
     const summary = typeof input.summary === 'string' && input.summary.trim()
       ? input.summary.trim() : undefined
+    if ((acc.get('verify')?.status === 'done' && id !== 'verify')
+      || (id === 'select' && [...acc.values()].some(s => s.status === 'failed'))) acc.clear()
     acc.set(id, { status, summary })
   }
   return acc
@@ -105,9 +99,10 @@ function headerLabel(stages: readonly DeployStageEntry[]): string {
 
 interface Props {
   stages: DeployStageEntry[] | null
+  sessionId?: string
 }
 
-export const DeployDock = memo(function DeployDock({ stages }: Props) {
+export const DeployDock = memo(function DeployDock({ stages, sessionId }: Props) {
   const [collapsed, setCollapsed] = useState(true)
 
   const hasFailure = stages?.some(s => s.status === 'failed') ?? false
@@ -130,6 +125,7 @@ export const DeployDock = memo(function DeployDock({ stages }: Props) {
       aria-label="部署进度"
     >
       <div className="dp-body">
+        <div className="dp-heading">
         <button
           type="button"
           className="dp-header"
@@ -143,6 +139,8 @@ export const DeployDock = memo(function DeployDock({ stages }: Props) {
             {collapsed ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
           </span>
         </button>
+        {sessionId && <Link className="ag-link" to={'/deployments/session/' + encodeURIComponent(sessionId)}>站点管理</Link>}
+        </div>
         {!collapsed && (
           <ul className="dp-list">
             {stages.map(s => (
