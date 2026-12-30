@@ -1,11 +1,9 @@
 import type { ReactNode, RefObject } from 'react'
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { Dropdown } from 'antd'
-import { Ellipsis, FileText } from 'lucide-react'
-import { useChatSidebar } from '@/store/useChatSidebar'
-import { RecordsLink } from '@/components/layout/RecordsLink'
-import { WorkspaceBar } from '@/components/layout/WorkspaceBar'
+import { FileText } from 'lucide-react'
+import { ChatHeader } from '@/components/layout/FocusHeader'
+import { AyeMark } from '@/components/HostGlyph'
 import { AyeIcon } from '@/components/AyeIcon'
 import type { CharacterState } from '@/components/ai-character/characterState'
 import { ConversationThread } from './ConversationThread'
@@ -60,7 +58,9 @@ export function ChatView({
 }: Props) {
   const home = empty && !restoring && !sessionId
   const scene = useAppearance(s => s.scene)
-  const sidebar = useChatSidebar()
+  const last = turns[turns.length - 1]
+  const answer = last?.receipt.running ? undefined :
+    last?.items.filter(item => item.type === 'text').map(item => item.text).join('\n\n')
   useEffect(() => {
     if (!panelOpen) return
     const close = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) onPanelOpen(false) }
@@ -68,14 +68,11 @@ export function ChatView({
     return () => window.removeEventListener('keydown', close)
   }, [panelOpen, onPanelOpen])
   return (
-    <div className={`ag-chat${panelOpen ? ' show-panel' : ''}${empty && !restoring ? ' is-empty' : ''}${home ? ' is-home' : ''}${home && scene ? ' with-coast' : ''}`}>
+    <div className={'ag-chat focus-chat' + (empty && !restoring ? ' is-empty' : '') + (home && scene ? ' is-home with-coast' : '')}>
       {home && scene && <Seaside />}
-      {!home && (empty && !restoring ? <WorkspaceBar chat /> : <header className="ag-head">
-        <button type="button" className={'ag-icon-btn chat-navigation-toggle' + (sidebar.collapsed ? ' is-collapsed' : '')}
-          title="打开侧栏" aria-label="打开侧栏" onClick={sidebar.toggle}><AyeIcon name="panel" size={18} /></button>
-        <h1 className="ag-head-title" title={title}>{title}</h1>
-        <span className="ag-grow" />
-        {!empty && !['idle', 'success'].includes(character) && <div className="ag-head-state" role="status" data-state={character}>
+      <ChatHeader sessionId={sessionId} title={title} answer={answer} busy={!!last?.receipt.running || !!interaction}
+        onOpenShortcuts={onOpenShortcuts} closePanel={() => onPanelOpen(false)}>
+        {!empty && !interaction && !['idle', 'success'].includes(character) && <div className="ag-head-state" role="status" data-state={character}>
           <i className="turn-indicator" aria-hidden />
           <span>{stateWord}</span>
         </div>}
@@ -84,23 +81,17 @@ export function ChatView({
           onClick={() => { onRightTab('ledger'); onPanelOpen(!panelOpen || rightTab !== 'ledger') }}>
           <FileText size={15} /><span>查看变更</span><b>{changes}</b>
         </button>}
-        <Dropdown trigger={['click']} autoFocus overlayClassName="chat-action-menu" menu={{ items: [
-          { key: 'records', icon: <AyeIcon name="history" size={16} />,
-            label: <RecordsLink className="chat-menu-link" session={sessionId} label="操作记录">操作记录</RecordsLink> },
-          { key: 'shortcuts', icon: <AyeIcon name="keys" size={16} />, label: '快捷键', onClick: onOpenShortcuts },
-        ] }}>
-          <button type="button" className="ag-icon-btn" aria-label="更多" title="更多" aria-haspopup="menu"><Ellipsis size={18} /></button>
-        </Dropdown>
-      </header>)}
+      </ChatHeader>
 
       <div className="ag-scroll" ref={flowRef} onScroll={onFlowScroll}>
         <div className="ag-col">
           {restoring && empty
             ? <div className="ag-restore">正在恢复会话…</div>
             : empty
-              ? <div className="ag-welcome">{home && scene && <PaperPlane />}{welcome}</div>
+              ? <div className="ag-welcome">{home && scene ? <PaperPlane /> : <AyeMark size={42} />}{welcome}</div>
               : (
                 <ConversationThread
+                  sessionId={sessionId}
                   turns={turns}
                   inspectedKey={inspectedKey}
                   onInspect={onInspect}
@@ -122,8 +113,7 @@ export function ChatView({
         </div>
       </div>
 
-      {home && <WorkspaceBar chat home scene={scene} />}
-      {panelOpen && <ChatRightPanel
+      <ChatRightPanel open={panelOpen} onOpen={() => onPanelOpen(true)}
         onClose={() => onPanelOpen(false)}
         tab={rightTab}
         onTab={onRightTab}
@@ -131,7 +121,7 @@ export function ChatView({
         row={inspectedRow}
         onUndo={onUndo}
         canUndo={canUndo}
-      />}
+      />
     </div>
   )
 }

@@ -1,0 +1,83 @@
+/* 原有 AyeIcon 动效负责终端光标、文件夹、巡检、日志、磁盘和发布等。
+   下面只处理新节点和操作反馈。位置变化都在图标内部完成。 */
+.focus-header .aye-icon, .focus-sidebar .lucide,
+.focus-actions .lucide, .focus-node svg { overflow: visible; }
+
+@keyframes focus-face { 40% { fill-opacity: .6; } }
+@keyframes focus-light { 25% { opacity: .15; } 58% { stroke-width: 2.7; } }
+@keyframes focus-blink { 44% { transform: scaleY(.22); } }
+@keyframes focus-orbit { 45% { transform: translate(2px,-1px); } }
+@keyframes focus-float { 40% { transform: translateY(-2.6px); } }
+@keyframes focus-send { 28% { transform: translateY(1px); } 65% { transform: translateY(-3px); } }
+@keyframes focus-connect { 50% { opacity: .4; } }
+@keyframes focus-confirm {
+  from { stroke-dasharray: 24; stroke-dashoffset: -24; }
+  to { stroke-dasharray: 24; stroke-dashoffset: 0; }
+}
+@keyframes focus-complete {
+  from { transform: scale(.82); }
+  55% { transform: scale(1.08); }
+}
+@keyframes focus-slide { 45% { transform: translateX(3px); } }
+@keyframes focus-turn { to { transform: rotate(60deg); } }
+@keyframes focus-plus { to { transform: rotate(90deg); } }
+@keyframes focus-press { 45% { transform: scale(.78); } }
+@keyframes focus-corner { 40% { transform: translate(1px,-1px); } }
+@keyframes focus-refresh { to { transform: rotate(180deg); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-quiet]) {
+    --focus-ease: cubic-bezier(.18,.77,.32,1);
+
+    & :is(.glyph-replay, .focus-machine:is(:hover,:focus-within), a:is(:hover,:focus-visible), button:is(:hover,:focus-visible):not(:disabled)) .focus-node {
+      & .node-face { animation: focus-face .55s ease; }
+      & .node-light { animation: focus-light .55s ease; }
+    }
+    & :is(.focus-brand a:is(:hover,:focus-visible), .ag-welcome .aye-mark:hover) circle:last-child {
+      transform-origin: 15px 16px;
+      animation: focus-blink .46s ease-in-out;
+    }
+    & :is(.focus-sidebar,.focus-actions,.focus-machine,.focus-chat,.ft-layout,.focus-records-page,.focus-picker,.glyph-choices)
+      :is(a,button:not(:disabled)):is(:hover,:focus-visible),
+    & .glyph-replay {
+      & .lucide-search { animation: aye-glyph-search .54s var(--focus-ease); }
+      & .lucide-square-pen path:last-child { animation: aye-glyph-write .5s var(--focus-ease); }
+      & :is(.lucide-box,.lucide-message-square) { animation: focus-float .46s var(--focus-ease); }
+      & .lucide-layers path:first-child, & .lucide-folder-open path:last-child { animation: aye-glyph-lift .5s var(--focus-ease); }
+      & .lucide-settings { animation: focus-turn .52s var(--focus-ease); }
+      & .lucide-refresh-cw { animation: focus-refresh .58s var(--focus-ease); }
+      & .lucide-history path:last-child {
+        transform-origin: center;
+        animation: aye-glyph-time .56s var(--focus-ease);
+      }
+      & .lucide-panel-right :is(line,path) { animation: focus-slide .52s var(--focus-ease); }
+      & .lucide-maximize-2 path:first-child, & .lucide-minimize-2 path:first-child { animation: focus-corner .5s ease; }
+      & :is(.lucide-ellipsis,.aye-icon-more) circle { animation: focus-float .38s ease-out; }
+      & :is(.lucide-ellipsis,.aye-icon-more) circle:nth-child(2) { animation-delay: 65ms; }
+      & :is(.lucide-ellipsis,.aye-icon-more) circle:nth-child(3) { animation-delay: 130ms; }
+      & .lucide-list-tree { animation: focus-orbit .48s ease; }
+      & .lucide-power { animation: focus-press .46s ease; }
+      & .aye-icon-plus { animation: focus-plus .42s var(--focus-ease); }
+      & .aye-icon-up { animation: focus-send .42s var(--focus-ease); }
+      & .lucide-check:not(.focus-copy-success, .focus-copy-success *) { animation: aye-glyph-draw .52s ease; }
+    }
+    & :is(.focus-host-name, .composer-host, .focus-machine-label) :is([data-status="connecting"] > i,i[data-status="connecting"]),
+    & .host-connection-dot[data-status="connecting"] {
+      transform: scale(.78);
+      animation: focus-connect 1.1s ease-in-out infinite;
+    }
+    /* 只在连接中的小圆点恢复原尺寸时回弹，已连接的主机首次渲染时保持静止。 */
+    & :is(.focus-host-name, .composer-host, .focus-machine-label) :is([data-status="connected"] > i,i[data-status="connected"]),
+    & .host-connection-dot[data-status="connected"] {
+      transition: transform .42s cubic-bezier(.2,2.55,.4,1);
+    }
+    & :is(svg.focus-copy-success, .focus-copy-success > svg) > path {
+      animation: focus-confirm .32s var(--focus-ease);
+    }
+    & :is(svg.focus-task-success, .focus-task-success > svg) {
+      animation: focus-complete .4s var(--focus-ease);
+      & > path { animation: focus-confirm .36s .05s var(--focus-ease) backwards; }
+    }
+    & .focus-chat .orbit-starter:hover:not(:active) { transform: none; }
+  }
+}

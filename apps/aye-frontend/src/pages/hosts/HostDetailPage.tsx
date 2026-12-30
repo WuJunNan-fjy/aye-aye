@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import axios from 'axios'
 import { App, Dropdown } from 'antd'
-import { ArrowLeft, Copy, RefreshCw, Rocket, Server } from 'lucide-react'
+import { ArrowLeft, Copy, FolderOpen, RefreshCw, Rocket, SquareTerminal } from 'lucide-react'
 import type { ActivityRow } from '@/api/observabilityApi'
 import observabilityApi from '@/api/observabilityApi'
 import { grantsApi, type CommandGrant } from '@/api/grantsApi'
@@ -17,10 +17,9 @@ import type { HostStatus } from '@/components/hosts/HostCard'
 import { HistoryTimeline } from '@/components/hosts/HistoryTimeline'
 import { RecordsLink } from '@/components/layout/RecordsLink'
 import { MetricsCharts } from '@/components/hosts/MetricsCharts'
-import { useAiTerminalMirror } from '@/components/hosts/useAiTerminalMirror'
-import ServerFileTree, { type ServerFileTreeRef } from '@/components/files/ServerFileTree'
-import UploadManager from '@/components/files/UploadManager'
-import SshTerminalPanel, { type SshTerminalPanelRef } from '@/components/terminal/SshTerminalPanel'
+import { HostGlyph } from '@/components/HostGlyph'
+import { openFocusTool, revealFocusFile, useFocusTools } from '@/components/layout/FocusTools'
+import { FocusEmpty } from '@/components/layout/FocusEmpty'
 
 /**
  * 主机详情 —— 主机管理（护栏 / 观测数据 / 敏感操作）、操作历史、终端、文件。
@@ -92,16 +91,8 @@ export default function HostDetailPage() {
     setSearchParams(params, { replace: true, state })
   }
 
-  /** 终端 / 文件页签打开过就保持挂载，切走时不丢 xterm 滚屏与文件树状态。 */
-  const [mounted, setMounted] = useState<{ terminal: boolean; files: boolean }>({
-    terminal: tab === 'terminal',
-    files: tab === 'files',
-  })
-  useEffect(() => {
-    if (tab === 'terminal' || tab === 'files') {
-      setMounted((prev) => (prev[tab] ? prev : { ...prev, [tab]: true }))
-    }
-  }, [tab])
+  const terminalOpen = useFocusTools(s => s.terminal)
+  const filesOpen = useFocusTools(s => s.right === 'files')
 
   const [series, setSeries] = useState<HostMetricsSample[]>([])
   const [hours, setHours] = useState(24)
@@ -116,13 +107,10 @@ export default function HostDetailPage() {
   const [grants, setGrants] = useState<{ total: number; items: CommandGrant[] } | null>(null)
 
   const host = hosts.find((h) => h.id === id)
+  const activeHost = hosts.find(h => h.id === currentHostId)
   const status: HostStatus = serverStates[id]?.status ?? 'disconnected'
   const isCurrent = currentHostId === id
   const latest = metrics[id] ?? null
-
-  const panelRef = useRef<SshTerminalPanelRef | null>(null)
-  const treeRef = useRef<ServerFileTreeRef | null>(null)
-  useAiTerminalMirror(id, host?.hostKey, panelRef, treeRef, isCurrent && (tab === 'terminal' || tab === 'files'))
 
   useEffect(() => {
     if (hosts.length > 0) return
@@ -215,15 +203,16 @@ export default function HostDetailPage() {
       .catch(() => { /* 采样失败不影响页面 */ })
   }, [id, status, metricsUnsupported, loadSeries, loadMetrics])
 
-  // 文件页签的「定位」：从对话详情跳过来时展开到目标路径。
+  // 兼容来自站点和历史消息的深链。仅消费当前主机的请求，避免误开其他主机。
   useEffect(() => {
-    if (tab !== 'files' || !isCurrent || reveal === null) return
-    const timer = window.setTimeout(() => {
-      const ok = treeRef.current?.revealFile(reveal)
-      if (ok === false) message.warning('请先连接这台主机，再定位远程文件')
-    }, 300)
-    return () => window.clearTimeout(timer)
-  }, [tab, isCurrent, reveal])
+    if (!host || !isCurrent || (tab !== 'terminal' && tab !== 'files')) return
+    if (tab === 'files' && reveal) revealFocusFile(id, reveal)
+    else openFocusTool(tab)
+    const params = new URLSearchParams(searchParams)
+    params.delete('tab')
+    params.delete('reveal')
+    setSearchParams(params, { replace: true, state })
+  }, [host, id, isCurrent, tab, reveal, searchParams, setSearchParams, state])
 
   const refresh = useCallback(async (): Promise<void> => {
     setRefreshing(true)
@@ -329,13 +318,14 @@ export default function HostDetailPage() {
   }
 
   const address = `${host.username}@${host.address}:${host.port}`
+  const toolLabel = tab === 'terminal' ? '终端' : '文件'
   const gate = (
-    <div className="ag-pane-gate">
-      <p>终端和文件跟随当前任务主机。</p>
-      <button type="button" className="ag-btn ag-btn-primary" onClick={() => selectHost(id)}>
-        把「{host.name}」设为任务主机
-      </button>
-    </div>
+    <FocusEmpty icon={tab === 'terminal' ? <SquareTerminal /> : <FolderOpen />}
+      title={`在「${host.name}」上打开${toolLabel}？`}
+      detail={`${activeHost ? '当前任务主机为「' + activeHost.name + '」。' : ''}切换目标后将使用 ${address}。`}>
+      <button type="button" className="is-secondary" onClick={() => setTab('manage')}>取消</button>
+      <button type="button" onClick={() => selectHost(id)}>切换主机并打开{toolLabel}</button>
+    </FocusEmpty>
   )
 
   return (
@@ -349,7 +339,7 @@ export default function HostDetailPage() {
         </div>
 
         <header className="ag-dhead">
-          <div className="ag-dthumb" aria-hidden="true"><Server size={20} strokeWidth={1.6} /></div>
+          <HostGlyph hostId={host.id} size={47} />
           <div className="ag-dtitle">
             <h1>
               <span title={host.name}>{host.name}</span>
@@ -388,20 +378,20 @@ export default function HostDetailPage() {
           </div>
         </header>
 
-        <div className="ag-tabs" role="tablist">
-          {TABS.map((item) => (
-            <button
-              type="button"
-              key={item.id}
-              role="tab"
-              aria-selected={tab === item.id}
-              className={`ag-tab${tab === item.id ? ' is-on' : ''}`}
-              onClick={() => setTab(item.id)}
-            >
+        <div className="ag-tabs ft-host-tools" role="group" aria-label="主机视图和工具">
+          {TABS.map(item => {
+            const tool = item.id === 'terminal' || item.id === 'files' ? item.id : null
+            const selected = tool && isCurrent ? tool === 'terminal' ? terminalOpen : filesOpen : tab === item.id
+            return <button type="button" key={item.id} aria-pressed={selected}
+              className={`ag-tab${selected ? ' is-on' : ''}`}
+              onClick={() => tool && isCurrent ? openFocusTool(tool, 'toggle') : setTab(item.id)}>
+              {tool === 'terminal' ? <SquareTerminal /> : tool === 'files' ? <FolderOpen /> : null}
               {item.label}
             </button>
-          ))}
+          })}
         </div>
+
+        {(tab === 'terminal' || tab === 'files') && !isCurrent && gate}
 
         {tab === 'manage' && (
           <>
@@ -514,33 +504,12 @@ export default function HostDetailPage() {
             {historyLoading
               ? <div className="ag-empty">正在读取操作记录…</div>
               : history.length === 0
-                ? <div className="ag-empty">这台主机还没有操作记录。</div>
+                ? <FocusEmpty compact icon={<SquareTerminal />} title="这台主机还没有操作记录"
+                    detail="发起任务后，可在这里查看执行过程和结果。" />
                 : <HistoryTimeline rows={history} onOpenSession={(sessionId) => navigate(`/chat/${sessionId}`)} />}
           </section>
         )}
 
-        {mounted.terminal && (
-          <div className="ag-term" hidden={tab !== 'terminal'}>
-            <div className="ag-term-bar">
-              <Server size={13} strokeWidth={1.7} aria-hidden="true" />
-              <span>{address} — ssh</span>
-            </div>
-            <div className="ag-term-body">
-              {isCurrent ? <SshTerminalPanel ref={panelRef} hideHeader /> : gate}
-            </div>
-          </div>
-        )}
-
-        {mounted.files && (
-          <div className="ag-files" hidden={tab !== 'files'}>
-            {isCurrent ? (
-              <>
-                <ServerFileTree ref={treeRef} />
-                <UploadManager />
-              </>
-            ) : gate}
-          </div>
-        )}
       </div>
     </div>
   )

@@ -1,0 +1,6 @@
+/* The shared shell supplies the toolbar outside this document. */
+.site-page .ag-page:has(.ag-phead) { padding-top: 20px; }
+.site-form .wp-view { max-height: clamp(80px, 75vh - 310px, 240px); overflow-y: auto; }
+.site-form .wp-embedded:has(.wp-git) .wp-view { max-height: clamp(40px, 75vh - 465px, 160px); }
+.site-form .wp-git::before { content: '原型仅模拟选择，不访问远程仓库。'; font-size: 12px; color: var(--text-muted); }
+html, body { scrollbar-width: thin; }

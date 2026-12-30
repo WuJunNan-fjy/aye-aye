@@ -39,30 +39,22 @@ const glyphs = {
     </>
   ),
   inspect: (
-    <>
-      <rect className="wash" x="2.1" y="3.5" width="19.8" height="15.7" rx="4" />
-      <rect x="2.1" y="3.5" width="19.8" height="15.7" rx="4" />
-      <path d="M9.3 21.5h5.4" />
-      <path className="pulse" d="M5.2 11.8h3.1l2.2-4.6 3.1 8 2.1-4.7h3.1" />
-    </>
+    <path className="pulse" pathLength={29} d="M2 12h4.8L10 2.7l4.2 18.6 3.3-9.3H22" />
   ),
   logs: (
     <>
-      <path d="M11 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8l5 5v2M14 3v5h5M8 8h2.1M8 12h3M8 16h1" />
+      <path d="M3 5h18M3 12h7M3 19h8" />
       <g className="lens">
-        <circle className="wash" cx="16.2" cy="15.9" r="4.1" />
-        <circle cx="16.2" cy="15.9" r="4.1" />
-        <path d="m19.3 19 2.6 2.6" />
+        <circle cx="17" cy="14.5" r="3.6" />
+        <path d="m19.6 17.1 2.1 2.1" />
       </g>
     </>
   ),
   disk: (
     <>
-      <path d="M10 2.6a9.6 9.6 0 1 0 11.4 11.3H10z" />
-      <g className="slice">
-        <path className="wash" d="M13.6 2.4v7.9h7.9a9.4 9.4 0 0 0-7.9-7.9Z" />
-        <path d="M13.6 2.4v7.9h7.9a9.4 9.4 0 0 0-7.9-7.9Z" />
-      </g>
+      <path d="m2 13 3.7-7.2A1.6 1.6 0 0 1 7.2 5h9.6a1.6 1.6 0 0 1 1.5.8L22 13" />
+      <rect x="2" y="12" width="20" height="7" rx="2" />
+      <path className="lights" d="M6 15.5h.1m3.4 0h.1" />
     </>
   ),
   rocket: (
@@ -120,10 +112,10 @@ const glyphs = {
     </>
   ),
   search: (
-    <>
+    <g className="lens">
       <circle cx="10.3" cy="10.3" r="7.4" />
       <path d="m16 16 5 5" />
-    </>
+    </g>
   ),
   panel: (
     <>

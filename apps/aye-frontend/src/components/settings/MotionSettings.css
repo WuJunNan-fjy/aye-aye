@@ -7,6 +7,7 @@
 .glyph-open svg:last-child, .glyph-info button { margin-left: auto; }
 .glyph-info { display: flex; align-items: center; gap: 9px; font-size: 14px; padding: 8px 0; flex-wrap: wrap; }
 .glyph-info span { color: var(--text-muted); font-size: 12px; }
+.glyph-panel .lucide { overflow: visible; flex: none; }
 .glyph-replay {
   display: flex; align-items: center; justify-content: center; gap: clamp(12px,4vw,30px);
   background: radial-gradient(var(--border) .85px,transparent 1px) 0 0 / 13px 13px var(--surface-secondary);
@@ -18,4 +19,5 @@
 .glyph-choices { display: grid; grid-template-columns: repeat(4,1fr); gap: 4px; }
 .glyph-choices button { flex-direction: column; justify-content: center; height: 72px; font-size: 12px; }
 .glyph-panel button:hover { background: var(--hover); }
+.glyph-panel button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .glyph-panel [aria-pressed=true] { background: var(--brand-wash); color: var(--accent); }

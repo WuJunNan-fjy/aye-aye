@@ -47,7 +47,13 @@
 .host-connections-row > svg { flex: none; color: var(--text-muted); }
 .host-connections-row-label { display: grid; flex: 1; min-width: 0; }
 .host-connections-row-label strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 580; }
-.host-connections-row-label small { color: var(--text-muted); font-size: var(--text-xs); }
+.host-connections-row-label small {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
 .host-connection-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--text-muted); }
 .host-connection-dot[data-status='connected'] { background: var(--state-success-dot); }
 .host-connection-dot[data-status='connecting'] { background: var(--state-warning-dot); }

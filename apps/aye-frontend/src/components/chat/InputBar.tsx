@@ -17,6 +17,7 @@ import { getFileIcon } from '@/utils/fileIcons'
 import FolderDropChoice, { getFolderChoice, resetFolderChoice, type FolderChoice } from './FolderDropChoice'
 import { useHostStore, selectSessionId } from '@/store/useHostStore'
 import { useUploadStore } from '@/store/useUploadStore'
+import { useDraftField } from '@/store/composerDrafts'
 import {
   readDroppedEntries,
   collectDirectoryFiles,
@@ -49,14 +50,12 @@ export interface ComposerSubmitPayload {
 export interface InputBarHandle {
   /** 命令面板选中/Escape 回焦路径：把焦点还给 composer。 */
   focusComposer(): void
-  /** 发送后清空草稿与 chips（由父组件在 submit 成功后调用）。 */
-  reset(): void
 }
 
 /** 拖拽数据源标识：文件树行 onDragStart 写入，InputBar 读取。 */
 export const DRAG_FILE_MIME = 'application/aye-file'
 
-interface LocalAttachment {
+export interface LocalAttachment {
   id: string
   name: string
   size: number
@@ -71,6 +70,7 @@ interface LocalAttachment {
 }
 
 interface InputBarProps {
+  draftId: string
   value: string
   onChange: (next: string) => void
   onDeployCommand?: () => void
@@ -92,7 +92,7 @@ interface InputBarProps {
   tools?: ReactNode
   /** 附件菜单中的项目与工作区操作。 */
   menuItems?: MenuProps['items']
-  menuAnchorRef?: React.RefObject<HTMLButtonElement | null>
+  menuAnchorRef?: React.RefObject<HTMLButtonElement>
   notice?: { text: string; error?: boolean } | null
 }
 
@@ -119,14 +119,14 @@ const desktopApi = getDesktopPathApi()
 
 // memo：流式期间父页面每帧重渲染，输入条 props（value/回调/插槽）稳定时无需跟随。
 const InputBar = memo(forwardRef<InputBarHandle, InputBarProps>(function InputBar({
-  value, onChange, onDeployCommand, onSubmit, onStop, running = false,
+  draftId, value, onChange, onDeployCommand, onSubmit, onStop, running = false,
   placeholder = '输入消息，Enter 发送，Shift+Enter 换行…（可直接拖入本地文件或服务器文件）',
   disabled = false, variant = 'composer', trailing, tools, notice, menuItems, menuAnchorRef,
 }, ref) {
   const inputRef = useRef<HTMLTextAreaElement | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
-  const [atts, setAtts] = useState<LocalAttachment[]>([])
-  const [tags, setTags] = useState<FileTag[]>([])
+  const [atts, setAtts] = useDraftField(draftId, 'attachments')
+  const [tags, setTags] = useDraftField(draftId, 'tags')
   const [dragging, setDragging] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   /**
@@ -141,7 +141,6 @@ const InputBar = memo(forwardRef<InputBarHandle, InputBarProps>(function InputBa
 
   useImperativeHandle(ref, () => ({
     focusComposer: () => { inputRef.current?.focus({ preventScroll: true }) },
-    reset: () => { setAtts([]); setTags([]) },
   }))
 
   const empty = value.trim() === ''
@@ -504,7 +503,7 @@ const InputBar = memo(forwardRef<InputBarHandle, InputBarProps>(function InputBa
           aria-label="对话输入"
           value={value}
           placeholder={placeholder}
-          rows={2}
+          rows={1}
           disabled={disabled}
           onChange={e => { setDismissed(false); setSelection(0); onChange(e.target.value) }}
           onFocus={() => setEditing(true)}
@@ -538,7 +537,7 @@ const InputBar = memo(forwardRef<InputBarHandle, InputBarProps>(function InputBa
               disabled={disabled}
               onMouseDown={(e) => { e.preventDefault() }}
             >
-              <AyeIcon name="plus" size={20} />
+              <AyeIcon name="plus" size={18} />
             </button>
             </Dropdown>
             {tools}
@@ -561,7 +560,7 @@ const InputBar = memo(forwardRef<InputBarHandle, InputBarProps>(function InputBa
                 )
                 : (
                   /* 发送：向上箭头 */
-                  <AyeIcon name="up" size={21} />
+                  <AyeIcon name="up" size={19} />
                 )}
             </button>
           </div>

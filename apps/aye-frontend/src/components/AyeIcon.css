@@ -6,18 +6,26 @@ svg.aye-icon {
 .aye-icon .wash { fill: currentColor; fill-opacity: .14; stroke: none; }
 .aye-icon .lit { fill: currentColor; stroke: none; }
 .aye-icon :is(.lid,.twinkle,.pulse,.pen,.ship,.fire,.slice,.lens,.hands,.railbar) { transform-box:fill-box;transform-origin:center }
-html:not([data-quiet]) :where(button:hover, button:focus-visible, a:hover, a:focus-visible, .glyph-replay) .aye-icon .lid { animation: aye-glyph-lift .52s var(--glyph-ease) }
-html:not([data-quiet]) :where(button:hover, button:focus-visible, a:hover, a:focus-visible, .glyph-replay) .aye-icon .twinkle { animation: aye-glyph-twinkle .64s var(--glyph-ease) }
-html:not([data-quiet]) :where(button:hover, button:focus-visible, a:hover, a:focus-visible, .glyph-replay) .aye-icon .pulse { animation: aye-glyph-draw .64s var(--glyph-ease) }
-html:not([data-quiet]) :where(button:hover, button:focus-visible, a:hover, a:focus-visible, .glyph-replay) .aye-icon .lights { animation: aye-glyph-blink .68s ease-in-out }
-html:not([data-quiet]) :where(button:hover, button:focus-visible, a:hover, a:focus-visible, .glyph-replay) .aye-icon .pen { animation: aye-glyph-write .54s var(--glyph-ease) }
-html:not([data-quiet]) :where(button:hover, button:focus-visible, a:hover, a:focus-visible, .glyph-replay) .aye-icon .lens { animation: aye-glyph-search .62s var(--glyph-ease) }
-html:not([data-quiet]) :where(button:hover, button:focus-visible, a:hover, a:focus-visible, .glyph-replay) .aye-icon .slice { animation: aye-glyph-separate .58s var(--glyph-ease) }
-html:not([data-quiet]) :where(button:hover, button:focus-visible, a:hover, a:focus-visible, .glyph-replay) .aye-icon .ship { animation: aye-glyph-liftOff .58s var(--glyph-ease) }
-html:not([data-quiet]) :where(button:hover, button:focus-visible, a:hover, a:focus-visible, .glyph-replay) .aye-icon .fire { animation: aye-glyph-fire .6s ease-out }
-html:not([data-quiet]) :where(button:hover, button:focus-visible, a:hover, a:focus-visible, .glyph-replay) .aye-icon .railbar { animation: aye-glyph-slide .5s var(--glyph-ease) }
-html:not([data-quiet]) :where(button:hover, button:focus-visible, a:hover, a:focus-visible, .glyph-replay) .aye-icon .hands { animation: aye-glyph-time .58s var(--glyph-ease) }
-html:not([data-quiet]) :where(button:hover, button:focus-visible, a:hover, a:focus-visible, .glyph-replay) :is(.aye-icon-gear,.aye-icon-sun,.aye-icon-model) { animation: aye-glyph-turn .5s var(--glyph-ease) }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-quiet]) :where(
+    button:not(:disabled):is(:hover,:focus-visible), a:is(:hover,:focus-visible),
+    .focus-options [role="menuitem"]:is(:hover,:focus-visible,.ant-dropdown-menu-item-active),
+    .glyph-replay
+  ) {
+    & .aye-icon .lid { animation: aye-glyph-lift .52s var(--glyph-ease) }
+    & .aye-icon .twinkle { animation: aye-glyph-twinkle .64s var(--glyph-ease) }
+    & .aye-icon .pulse { animation: aye-glyph-draw .64s var(--glyph-ease) }
+    & .aye-icon .lights { animation: aye-glyph-blink .68s ease-in-out }
+    & .aye-icon .pen { animation: aye-glyph-write .54s var(--glyph-ease) }
+    & .aye-icon .lens { animation: aye-glyph-search .62s var(--glyph-ease) }
+    & .aye-icon .slice { animation: aye-glyph-separate .58s var(--glyph-ease) }
+    & .aye-icon .ship { animation: aye-glyph-liftOff .58s var(--glyph-ease) }
+    & .aye-icon .fire { animation: aye-glyph-fire .6s ease-out }
+    & .aye-icon .railbar { animation: aye-glyph-slide .5s var(--glyph-ease) }
+    & .aye-icon .hands { animation: aye-glyph-time .58s var(--glyph-ease) }
+    & :is(.aye-icon-gear,.aye-icon-sun,.aye-icon-model) { animation: aye-glyph-turn .5s var(--glyph-ease) }
+  }
+}
 @keyframes aye-glyph-draw { 0% { stroke-dasharray:29;stroke-dashoffset:29 }100% { stroke-dasharray:29;stroke-dashoffset:0 } }
 @keyframes aye-glyph-lift { 45% { transform:translateY(-2.45px) } }
 @keyframes aye-glyph-liftOff { 20% { transform:translate(-1px,1px) }56% { transform:translate(2px,-2px) } }

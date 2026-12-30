@@ -1,0 +1,245 @@
+.focus-sidebar {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  min-height: 0;
+  width: var(--focus-side-width, clamp(224px, 18.3vw, 274px));
+  padding: 7px 11px 10px;
+  background: var(--studio-side);
+  color: var(--studio-text);
+  border-right: 1px solid var(--studio-line);
+  user-select: none;
+}
+.focus-sidebar :is(a, button), .focus-results button {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0;
+  flex: none;
+  gap: 7px;
+  text-align: left;
+  font: inherit;
+  line-height: 1.45;
+  color: inherit;
+  text-decoration: none;
+  background: none;
+  border: 0;
+  border-radius: 7px;
+  transition: background-color .13s, color .13s;
+}
+.focus-sidebar :is(a, button:not(:disabled)):hover { background: var(--studio-hover); }
+.focus-sidebar button:disabled { cursor: default; }
+.focus-sidebar .lucide, .focus-task-search .lucide {
+  width: attr(width px, 1em);
+  height: attr(height px, 1em);
+  stroke-width: 1.75;
+}
+.focus-side-nav { display: flex; flex-direction: column; gap: 2px; }
+.focus-side-nav :is(a, button) { height: 36px; gap: 11px; padding: 0 11px; font-size: 13.5px; }
+.focus-side-nav a[aria-current="page"] { background: var(--studio-selected); }
+.focus-side-nav kbd {
+  margin-left: auto;
+  padding: 0 5px;
+  color: var(--studio-muted);
+  border: 1px solid var(--studio-edge);
+  border-radius: 5px;
+  white-space: nowrap;
+  font: 11px/18px 'Segoe UI', sans-serif;
+}
+.focus-sidebar:not(.is-collapsed) .focus-new {
+  height: 37px;
+  margin-bottom: 5px;
+  border: 1px solid var(--studio-edge);
+  border-radius: 9px;
+  box-shadow: 0 1px 2px #0a121309;
+  background: var(--studio-bg);
+  font-weight: 550;
+}
+.focus-sidebar:not(.is-collapsed) .focus-new:hover { background: var(--studio-hover); }
+.focus-tree-heading {
+  display: flex;
+  align-items: center;
+  flex: none;
+  min-height: 30px;
+  margin: 21px 9px 5px 11px;
+  color: var(--studio-muted);
+  font-size: 12px;
+}
+.focus-tree-heading button, .focus-side-footer .focus-settings {
+  width: 30px;
+  height: 30px;
+  justify-content: center;
+  color: var(--studio-muted);
+}
+.focus-tree-heading button { margin-left: auto; margin-right: -6px; }
+.focus-tree { min-height: 0; flex: 1; overflow: hidden auto; overscroll-behavior: contain; }
+.focus-sidebar, .focus-tree, .focus-results {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.focus-sidebar:is(:hover, :has(:focus-visible)),
+.focus-sidebar:is(:hover, :has(:focus-visible)) .focus-tree,
+.focus-results:is(:hover, :focus-within) {
+  scrollbar-color: color-mix(in srgb, var(--studio-muted) 35%, transparent) transparent;
+}
+@media (forced-colors: active) {
+  .focus-sidebar, .focus-tree, .focus-results { scrollbar-color: auto; }
+}
+.focus-tree section + section { margin-top: 14px; }
+.focus-tree :is(.focus-group, .focus-task) {
+  width: 100%;
+  min-height: 33px;
+  gap: 8px;
+  padding: 0 10px;
+  white-space: nowrap;
+  color: var(--studio-second);
+  font-size: 13px;
+}
+.focus-tree :is(.focus-group, .focus-task) > span:last-of-type, .focus-host-name b,
+.focus-results button span, .focus-results small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.focus-tree .focus-group { font-weight: 550; }
+.focus-group > svg:last-child { margin-left: auto; color: var(--studio-muted); }
+.focus-task-row { position: relative; }
+.focus-tree .focus-task { padding-left: 35px; }
+.focus-tree .focus-task[aria-current="page"] {
+  background: var(--studio-selected);
+  font-weight: 500;
+  color: var(--studio-text);
+}
+.focus-task :is(time, i, svg) { margin-left: auto; flex: none; color: var(--studio-faint); }
+.focus-task time { font-size: 11px; color: var(--studio-muted); }
+.focus-task .focus-draft { margin-left: auto; flex: none; color: var(--studio-amber); font-size: 11px; }
+.focus-task i { background: #e5a343; width: 7px; height: 7px; border-radius: 50%; }
+.focus-task-row .focus-delete {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 25px;
+  height: 25px;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  color: var(--studio-muted);
+}
+.focus-task-row:is(:hover, :focus-within) .focus-delete { opacity: 1; pointer-events: auto; }
+.focus-task-row:is(:hover, :focus-within) .focus-task { padding-right: 32px; }
+.focus-task-row:is(:hover, :focus-within) :is(time, .focus-draft) { display: none; }
+.focus-tree .focus-task-row .focus-delete:hover { background: var(--ag-danger-soft); color: var(--error); }
+.focus-tree-empty { padding: 8px 12px; color: var(--studio-muted); font-size: 12px; line-height: 1.7; }
+.focus-tree-empty button { color: var(--studio-accent); padding: 5px 7px; margin: -5px -7px; }
+.focus-side-footer {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 3px;
+  padding-top: 10px;
+  margin-top: 12px;
+  border-top: 1px solid var(--studio-line);
+}
+.focus-side-footer .focus-host-pin {
+  flex: 1;
+  padding: 7px 4px 7px 6px;
+  gap: 6px;
+  font-size: 13px;
+  border-radius: 9px;
+}
+.focus-host-pin > svg { color: var(--studio-muted); }
+.focus-host-name { flex: 1; min-width: 0; }
+.focus-host-name b { display: block; font-weight: 600; }
+.focus-host-name small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 1px;
+  color: var(--studio-muted);
+  font-size: 11px;
+}
+.focus-host-name i { width: 6px; height: 6px; background: var(--studio-faint); border-radius: 50%; }
+.focus-host-name [data-status="connected"] i { background: var(--studio-jade); }
+.focus-host-name [data-status="connecting"] i { background: var(--warning); }
+.focus-host-name [data-status="error"] i { background: var(--error); }
+.focus-side-resize {
+  position: absolute;
+  inset: 0 -4px 0 auto;
+  width: 7px;
+  z-index: 2;
+  cursor: col-resize;
+  touch-action: none;
+}
+.focus-side-resize:is(:active, :hover, :focus-visible)::after {
+  content: '';
+  position: absolute;
+  inset: 0 3px;
+  background: var(--studio-jade);
+}
+.focus-sidebar.is-collapsed {
+  align-items: center;
+  padding: 12px 0;
+  gap: 10px;
+  width: 56px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.focus-sidebar.is-collapsed :is(.focus-side-nav, .focus-side-footer) { flex-direction: column; gap: 6px; }
+.focus-sidebar.is-collapsed .focus-side-footer { margin-top: auto; border: 0; }
+.focus-sidebar.is-collapsed :is(a, button) {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  justify-content: center;
+  color: var(--studio-muted);
+  border-radius: 9px;
+}
+.focus-sidebar.is-collapsed a[aria-current="page"] { background: var(--studio-soft); color: var(--studio-accent); }
+.focus-sidebar.is-collapsed .focus-side-nav :is(span, kbd) { display: none; }
+.focus-side-nav hr { width: 28px; margin: 5px auto; height: 1px; border: 0; background: var(--studio-line); }
+.focus-side-mask { display: none; }
+
+.focus-task-search .ant-modal-content { padding: 20px 22px; border-radius: 17px; }
+.focus-task-search .ant-modal-title { font-size: 17px; }
+.focus-task-search .ant-modal-header { margin-bottom: 16px; }
+.focus-search-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 12px;
+  color: var(--studio-muted);
+  border: 1px solid var(--studio-edge);
+  border-radius: 9px;
+  font-size: 14px;
+  background: var(--studio-panel);
+}
+.focus-search-field:focus-within { border-color: var(--studio-muted); background: var(--studio-bg); }
+.focus-search-field input:focus-visible { outline: none; }
+.focus-search-field input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  color: var(--studio-text);
+  background: none;
+  border: 0;
+  outline: none;
+}
+.focus-results { max-height: min(50vh, 380px); overflow: auto; margin-top: 12px; }
+.focus-results button { width: 100%; padding: 8px 11px; gap: 12px; color: var(--studio-text); font-size: 13px; }
+.focus-results button > svg, .focus-results small { color: var(--studio-muted); }
+.focus-results small { display: block; font-size: 11px; margin-top: 2px; }
+.focus-results button:hover { background: var(--studio-hover); }
+.focus-results button[aria-selected=true] { background: var(--studio-selected); }
+
+@media (max-width: 700px) {
+  .focus-side-mask { display: block; position: absolute; inset: 0; border: 0; background: #10131740; z-index: 29; }
+  .focus-sidebar:not(.is-collapsed) { position: absolute; inset: 0 auto 0 0; width: min(278px, 80vw); z-index: 30; }
+  .focus-side-resize { display: none; }
+}
+@media (max-height: 500px) {
+  .focus-sidebar { overflow-y: auto; }
+  .focus-tree { min-height: 90px; }
+}

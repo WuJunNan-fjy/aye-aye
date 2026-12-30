@@ -1,6 +1,8 @@
-import { createContext, cloneElement, isValidElement, type HTMLAttributes, type ReactNode, memo, useContext, useMemo, useRef, useState } from 'react'
+import { cloneElement, Fragment, isValidElement, type HTMLAttributes, type ReactNode, memo, useEffect, useMemo, useRef, useState } from 'react'
+import { App } from 'antd'
+import type { ExtraProps } from 'react-markdown'
 import {
-  Copy, Check, ChevronDown,
+  Copy, Check, ChevronDown, CodeXml, SquareTerminal,
   Inbox, Layers,
 } from 'lucide-react'
 import type { ChatAttachment } from '@/api/agentApi'
@@ -9,13 +11,6 @@ import { getFileIcon } from '@/utils/fileIcons'
 import { StreamingMarkdown } from './StreamingMarkdown'
 import type { ToolCallRecord } from '@/lib/toolTypes'
 import type { ConfirmationCardData, AskCardData } from './InteractionCards'
-
-/**
- * 聊天气泡 —— 1:1 复刻 dsh ui-conversation MessageItem/ReasoningRow/StatsLine。
- * Translate：dsh 的 MessageText/JsonBlock/primitives → 简化实现；
- * markdown 渲染用 react-markdown + dsh 排版 token（message.css .md-body）；
- * 思考折叠用 <details>（对应 ReasoningRow）；复制/时间用 antd 图标。
- */
 
 /**
  * 正文里"裸路径"识别（#7）：模型常把当前目录等路径写进普通句子（非 code、非产物），
@@ -47,22 +42,15 @@ function splitPaths(text: string): ReactNode[] {
 /** 递归遍历 markdown 节点，把字符串叶子里的裸路径替换成 chip；code/a/button 内部不动。 */
 function chipify(node: ReactNode): ReactNode {
   if (typeof node === 'string') return splitPaths(node)
-  if (Array.isArray(node)) return node.map((child, i) => <span key={i}>{chipify(child)}</span>)
+  if (Array.isArray(node)) return node.map((child, i) => <Fragment key={i}>{chipify(child)}</Fragment>)
   if (isValidElement(node)) {
     const type = node.type as unknown
-    if (type === 'code' || type === 'a' || type === 'button' || type === 'pre') return node
+    if (type === 'code' || type === 'a' || type === 'button' || type === 'pre' || type === CodeBlock) return node
     const children = (node.props as { children?: ReactNode }).children
     return cloneElement(node, undefined, chipify(children))
   }
   return node
 }
-
-/**
- * 块级代码上下文：react-markdown 的 code 组件同时服务行内 code 与 <pre> 内
- * 的代码块（v10 不再传 inline 标记）——用 pre 组件注入上下文来区分。
- * 只有行内 code 参与 file-mention；代码块原样渲染。
- */
-const BlockCodeContext = createContext(false)
 
 export interface ChatStats {
   tokens: number
@@ -140,6 +128,40 @@ function formatTime(ts: number): string {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
+/** 回答保留原始 Markdown，代码块只复制其中的纯文本。 */
+export function CopyButton({ label, value, code = false }: {
+  label: string
+  value: string | (() => string)
+  code?: boolean
+}) {
+  const { message } = App.useApp()
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    if (!copied) return
+    const timer = window.setTimeout(() => setCopied(false), 1600)
+    return () => window.clearTimeout(timer)
+  }, [copied])
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(typeof value === 'function' ? value() : value)
+      setCopied(true)
+    } catch {
+      setCopied(false)
+      void message.error('无法写入剪贴板，请选中文本后手动复制。')
+    }
+  }
+  const name = code ? 'md-codeCopy' : 'msg-copyBtn'
+  const title = copied ? '已复制' : label
+  return (
+    <button type="button" className={copied ? name + ' ' + name + '--copied' : name}
+      aria-label={title} title={title} onClick={copy}>
+      {copied ? <Check className="focus-copy-success" /> : <Copy />}
+      {code && <span>{copied ? '已复制' : '复制'}</span>}
+    </button>
+  )
+}
+
 /** 用户消息（右对齐气泡 + 时间/复制操作行）。 */
 export const UserMessage = memo(function UserMessage({ text, time, pending, attachments, fileTags }: {
   text: string
@@ -148,16 +170,6 @@ export const UserMessage = memo(function UserMessage({ text, time, pending, atta
   attachments?: ChatAttachment[]
   fileTags?: FileTag[]
 }) {
-  const [copied, setCopied] = useState(false)
-  const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  const copy = (): void => {
-    void navigator.clipboard.writeText(text)
-    setCopied(true)
-    if (copiedTimer.current !== null) clearTimeout(copiedTimer.current)
-    copiedTimer.current = setTimeout(() => setCopied(false), 1600)
-  }
-
   const hasChips = (attachments !== undefined && attachments.length > 0) || (fileTags !== undefined && fileTags.length > 0)
 
   return (
@@ -185,21 +197,11 @@ export const UserMessage = memo(function UserMessage({ text, time, pending, atta
             })}
           </div>
         )}
-        <div className="msg-bubble">{projectUserText(text)}</div>
+        {text.length > 0 && <div className="msg-bubble">{projectUserText(text)}</div>}
       </div>
       <div className="msg-actions">
         {time !== undefined && <span className="msg-time">{formatTime(time)}</span>}
-        {text.length > 0 && (
-          <button
-            type="button"
-            className={copied ? 'msg-copyBtn msg-copyBtn--copied' : 'msg-copyBtn'}
-            aria-label={copied ? '已复制' : '复制'}
-            title={copied ? '已复制' : '复制'}
-            onClick={copy}
-          >
-            {copied ? <Check style={{ fontSize: 13 }} /> : <Copy style={{ fontSize: 13 }} />}
-          </button>
-        )}
+        {text.length > 0 && <CopyButton label="复制消息" value={text} />}
       </div>
     </div>
   )
@@ -288,35 +290,26 @@ function TurnErrorRow({ error }: { error: NonNullable<ChatMessage['error']> }) {
   )
 }
 
-/** 代码块：hover 右上角浮现复制按钮，复制后短暂对勾（dsh markdown code-block chrome）。 */
-function CodeBlock({ children, ...props }: { children?: ReactNode } & React.HTMLAttributes<HTMLPreElement>) {
+/** 语言和可选的 title / filename 来自围栏标记，工具栏不参与代码复制。 */
+function CodeBlock({ node, children, ...props }: HTMLAttributes<HTMLPreElement> & ExtraProps) {
   const preRef = useRef<HTMLPreElement>(null)
-  const [copied, setCopied] = useState(false)
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  const copy = (): void => {
-    const text = preRef.current?.textContent ?? ''
-    void navigator.clipboard.writeText(text)
-    setCopied(true)
-    if (timer.current !== null) clearTimeout(timer.current)
-    timer.current = setTimeout(() => setCopied(false), 1600)
-  }
-
+  const child = node?.children[0]
+  const code = child?.type === 'element' && child.tagName === 'code' ? child : null
+  const language = String(code?.properties.className ?? '').match(/language-([^,\s]+)/)?.[1]
+  const meta = String(code?.data?.meta ?? '')
+  const match = meta.match(/(?:^|\s)(?:title|filename)=(?:"([^"]+)"|'([^']+)'|(\S+))/)
+  const title = match?.[1] ?? match?.[2] ?? match?.[3]
+  const Icon = /^(?:bash|zsh|sh|shell|powershell|pwsh|cmd|console)$/i.test(language ?? '') ? SquareTerminal : CodeXml
   return (
-    <BlockCodeContext.Provider value={true}>
-      <div className="md-codeBlock">
-        <pre ref={preRef} {...props}>{children}</pre>
-        <button
-          type="button"
-          className={copied ? 'md-codeCopy md-codeCopy--copied' : 'md-codeCopy'}
-          aria-label={copied ? '已复制' : '复制代码'}
-          title={copied ? '已复制' : '复制代码'}
-          onClick={copy}
-        >
-          {copied ? <Check style={{ fontSize: 12 }} /> : <Copy style={{ fontSize: 12 }} />}
-        </button>
+    <div className="md-codeBlock">
+      <div className="md-codeHead">
+        <Icon aria-hidden />
+        <span title={language}>{language || '代码'}</span>
+        {title && <strong title={title}>{title}</strong>}
+        <CopyButton label="复制代码" value={() => preRef.current?.textContent?.replace(/\n$/, '') ?? ''} code />
       </div>
-    </BlockCodeContext.Provider>
+      <pre ref={preRef} {...props}>{children}</pre>
+    </div>
   )
 }
 
@@ -330,18 +323,10 @@ export const AssistantMessage = memo(function AssistantMessage({ text, stats, er
 }) {
   // 稳定组件表：引用钉死，避免 markdown 每次流式增量全量重渲染。
   const markdownComponents = useMemo(() => ({
-    pre: ({ node: _node, children, ...props }: { node?: unknown; children?: ReactNode }) => (
-      <CodeBlock {...(props as HTMLAttributes<HTMLPreElement>)}>{children}</CodeBlock>
-    ),
+    pre: CodeBlock,
     // 段落 / 列表项里的裸路径包成 chip（#7）。
     p: ({ children }: { children?: ReactNode }) => <p>{chipify(children)}</p>,
     li: ({ children }: { children?: ReactNode }) => <li>{chipify(children)}</li>,
-    code: ({ node: _node, className, children, ...props }: { node?: unknown; className?: string; children?: ReactNode }) => {
-      if (useContext(BlockCodeContext)) {
-        return <code className={className} {...props}>{children}</code>
-      }
-      return <code className={className} {...props}>{children}</code>
-    },
   }), [])
 
   const renderMarkdown = (body: string, key: string | number, live: boolean): ReactNode => (

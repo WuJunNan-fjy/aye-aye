@@ -1,7 +1,7 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { notification } from 'antd'
-import { ArrowUpRight, CircleHelp, ShieldQuestion } from 'lucide-react'
+import { ArrowUpRight, ChevronDown, ChevronUp, CircleHelp, ShieldQuestion } from 'lucide-react'
 import {
   ComposerApprovalCard,
   ComposerQuestionCard,
@@ -35,6 +35,7 @@ export default function GlobalInteractionHost() {
   const navigate = useNavigate()
   const location = useLocation()
   const pending = usePendingInteractions()
+  const [expanded, setExpanded] = useState<string | null>(null)
   const views = useRuntimeViews()
   const sessions = useSessionsStore((s) => s.sessions)
   const loadSessions = useSessionsStore((s) => s.load)
@@ -80,7 +81,7 @@ export default function GlobalInteractionHost() {
   const keptRef = useRef<Set<string>>(new Set())
   useEffect(() => {
     void loadSessions(true)
-    const timer = setInterval(() => void loadSessions(), BACKGROUND_POLL_MS)
+    const timer = setInterval(() => void loadSessions(true), BACKGROUND_POLL_MS)
     return () => clearInterval(timer)
   }, [loadSessions, currentSid])
 
@@ -118,6 +119,7 @@ export default function GlobalInteractionHost() {
     <div className="gih-layer" role="region" aria-label="后台会话待处理操作">
       {backgroundPending.map(({ sessionId, interaction }) => {
         const isConfirm = interaction.kind === 'confirm'
+        const open = expanded === interaction.interactionId
         const Icon = isConfirm ? ShieldQuestion : CircleHelp
         return (
           <div className="gih-card" key={`${sessionId}-${interaction.interactionId}`}>
@@ -133,6 +135,12 @@ export default function GlobalInteractionHost() {
                   {isConfirm ? '后台会话请求操作确认' : '后台会话向你提问'}
                 </span>
               </div>
+              <button type="button" className="gih-jump" aria-expanded={open}
+                aria-label={open ? '收起待处理操作' : '展开待处理操作'}
+                title={open ? '收起待处理操作' : '展开待处理操作'}
+                onClick={() => setExpanded(open ? null : interaction.interactionId)}>
+                {open ? <ChevronDown /> : <ChevronUp />}
+              </button>
               <button
                 type="button"
                 className="gih-jump"
@@ -142,7 +150,7 @@ export default function GlobalInteractionHost() {
                 <ArrowUpRight size={15} aria-hidden />
               </button>
             </div>
-            <div className="gih-body">
+            <div className="gih-body" hidden={!open}>
               {isConfirm
                 ? (
                   <ComposerApprovalCard

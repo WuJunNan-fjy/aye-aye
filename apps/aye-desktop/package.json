@@ -15,7 +15,9 @@
   },
   "main": "./out/main/index.js",
   "scripts": {
+    "predev": "node scripts/ensure-electron.cjs",
     "dev": "electron-vite dev -- --remote-debugging-port=9223",
+    "prebuild": "node scripts/ensure-electron.cjs",
     "build": "electron-vite build",
     "preview": "electron-vite preview",
     "prepare:backend": "node scripts/prepare-backend.cjs",

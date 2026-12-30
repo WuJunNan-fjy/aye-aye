@@ -1,0 +1,46 @@
+.focus-records-page {
+  flex: 1; overflow: auto; container: records / inline-size;
+  background: var(--studio-bg); color: var(--studio-text);
+  font: 14px/1.55 var(--studio-ui);
+}
+.focus-records-page > div { max-width: 1240px; padding: 4vh 5vw 45px; margin: auto; }
+.focus-records-page header { display: flex; align-items: center; justify-content: space-between; }
+.focus-records-page h1 { margin: 0; font-size: 25px; font-weight: 600; }
+.focus-record-filters { display: flex; gap: 7px; margin: 20px 0; }
+.focus-records-page .focus-log-link, .focus-records-page button {
+  display: inline-flex; gap: 7px; align-items: center; justify-content: center;
+  height: 31px; padding: 0 10px;
+  font-size: 13px; color: var(--studio-second);
+  background: none; text-decoration: none; border: 0; border-radius: 7px;
+}
+.focus-records-page .focus-log-link { border: 1px solid var(--studio-edge); color: var(--studio-text); }
+.focus-records-page :is(.focus-log-link,button):hover { text-decoration: none; background: var(--studio-hover); }
+.focus-records-page .lucide { width: 16px; height: 16px; stroke-width: 1.75; }
+.focus-records-page button[aria-pressed=true] { color: var(--studio-accent); background: var(--studio-soft); }
+.focus-record-table { border-radius: 15px; border: 1px solid var(--studio-line); overflow: hidden; }
+.focus-record-row {
+  display: grid; grid-template-columns: 1.8fr 1.1fr .7fr .55fr;
+  padding: 16px 22px; gap: 10px; align-items: center;
+  width: 100%; font-size: 13px; color: inherit; text-decoration: none;
+}
+.focus-record-row:first-child { background: var(--studio-panel); padding-block: 12px; color: var(--studio-muted); font-size: 12px; }
+.focus-record-row + .focus-record-row { border-top: 1px solid var(--studio-line); }
+.focus-record-row:hover:not(:first-child) { background: var(--studio-panel); text-decoration: none; color: inherit; }
+.focus-record-row :is(b, code) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.focus-record-row code { color: var(--studio-muted); font: 13px var(--studio-mono); }
+.focus-record-row :last-child { text-align: right; }
+.focus-record-row time { font-size: 12px; color: var(--studio-muted); }
+.focus-record-row small { padding: 4px 7px; border-radius: 6px; white-space: nowrap; color: var(--studio-second); background: var(--studio-hover); }
+.focus-record-row small[data-state="completed"] { color: var(--studio-green); background: var(--studio-greenbg); }
+.focus-record-row small[data-state="pending"] { color: var(--studio-amber); background: var(--studio-goldbg); }
+.focus-record-row small[data-state="error"] { color: var(--studio-red); background: var(--studio-redbg); }
+.focus-record-table > p, .focus-record-table > button { width: 100%; padding: 24px; color: var(--studio-muted); text-align: center; font-size: 13px; }
+.focus-record-table .focus-empty { min-height: min(45vh, 380px); }
+@container records (max-width: 640px) {
+  .focus-records-page > div { padding: 24px 14px; }
+  .focus-record-row { grid-template-columns: 1fr auto auto; padding: 12px; gap: 4px 8px; }
+  .focus-record-row code { grid-column: 1; grid-row: 2; font-size: 11px; }
+  .focus-record-row:first-child span:nth-child(2) { display: none; }
+  .focus-record-filters { gap: 1px; }
+  .focus-record-filters button { padding-inline: 6px; white-space: nowrap; }
+}

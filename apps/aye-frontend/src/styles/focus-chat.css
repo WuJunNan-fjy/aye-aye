@@ -1,0 +1,172 @@
+/* 列宽由可用对话区决定，打开工具面板不改变工作区的字号。 */
+.focus-app .focus-chat {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  background: var(--studio-bg);
+}
+.focus-chat .ag-scroll { flex: 1; min-width: 0; overflow: auto; scrollbar-width: thin; }
+.focus-chat .ag-scroll .ag-col {
+  width: 100%;
+  flex: 1 0 auto;
+  max-width: 814px;
+  padding: clamp(24px,4.6vh,52px) clamp(20px,5cqi,42px) 0;
+}
+.focus-chat .ag-seat {
+  flex: none;
+  z-index: 3;
+  padding: 14px 0 clamp(16px,3.4vh,40px);
+  margin-top: auto;
+  background: linear-gradient(to bottom,transparent,var(--studio-bg) 14px);
+}
+.focus-chat .ag-seat:empty { display: none; }
+.focus-chat .chat-interaction + .ag-seat { position: relative; }
+.focus-chat .ag-msgs:last-child { padding-bottom: 24px; }
+.focus-chat.is-empty .ag-col {
+  flex: none;
+  margin-block: auto;
+  padding-bottom: calc(24px + min(12vh,95px));
+  justify-content: flex-start;
+}
+.focus-chat.is-empty .ag-welcome {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 0; gap: 0; text-align: center;
+}
+.focus-chat .ag-welcome .chat-intro {
+  margin: 21px 0 26px;
+  font: 600 29px/1.55 var(--studio-ui);
+  letter-spacing: -.8px;
+  color: var(--studio-text);
+  word-break: break-word;
+}
+.focus-chat .chat-actions { padding-top: 18px; }
+.focus-chat .chat-starters { display: flex; gap: 9px; }
+.focus-chat .chat-starters .orbit-starter {
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 30px;
+  font: 13px/1.45 var(--studio-ui);
+  border: 1px solid var(--studio-line);
+  background: var(--studio-bg);
+  color: var(--studio-second);
+  --tint: var(--studio-accent);
+}
+.focus-chat .chat-starters .orbit-starter:nth-child(2) { --tint: #5987d8; }
+.focus-chat .chat-starters .orbit-starter:nth-child(3) { --tint: #d7923d; }
+.focus-chat .chat-starters .orbit-starter:nth-child(4) { --tint: #9171d4; }
+.focus-chat .chat-starters .orbit-starter svg { color: var(--tint); }
+.focus-chat .chat-starters .orbit-starter:is(:hover,:focus-visible) { background: var(--studio-hover); color: var(--studio-text); }
+.focus-chat.is-home {
+  --scene-height: clamp(140px,30vh,280px);
+  --home-text: var(--studio-second);
+  --home-title: var(--studio-text);
+  --home-panel: var(--studio-bg);
+  --home-line: var(--studio-line);
+  --home-muted: var(--studio-muted);
+  --home-focus: var(--studio-edge);
+  --home-hover: var(--studio-hover);
+  --home-ease: ease-out;
+}
+.focus-chat.is-home .ag-col::before { content: none; }
+.focus-chat.is-home .ag-welcome .chat-intro { margin-top: 9px; }
+.focus-chat.is-home .ag-col { padding-bottom: min(23vh,186px); }
+
+/* 输入和聚焦都用中性灰，焦点不产生彩色外圈。 */
+.focus-app .focus-chat .inp-card {
+  gap: 10px;
+  padding: 14px 12px 10px;
+  border-radius: 18px;
+  border: 1px solid light-dark(#dedede,#414141);
+  background: var(--studio-bg);
+  box-shadow: 0 4px 20px #00000008,0 1px 4px #00000007;
+  transition: border-color .18s;
+}
+.focus-app .focus-chat .inp-card:focus-within { border-color: light-dark(#b8b8b8,#737373); }
+.focus-app .focus-chat .inp-dragover .inp-card { border-style: dashed; background: var(--studio-panel); }
+.focus-app .focus-chat .inp-card .inp-textarea {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  field-sizing: content;
+  max-height: min(25vh,210px);
+  overflow-y: auto;
+  padding: 0 5px;
+  margin: 0;
+  color: var(--studio-text);
+  font: 14px/23px var(--studio-ui);
+  caret-color: var(--studio-text);
+  border-radius: 0;
+}
+.focus-app .focus-chat .inp-card textarea.inp-textarea::placeholder { color: var(--studio-faint); font-size: 14px; }
+.focus-chat .inp-card .inp-row,
+.focus-chat .inp-card .inp-tools,
+.focus-chat .inp-card .inp-trailing {
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+  width: auto;
+  min-width: 0;
+  padding: 0;
+}
+.focus-chat .inp-card .inp-tools { flex: 1 1 auto; }
+.focus-chat .inp-card .inp-trailing { flex: 0 1 auto; justify-content: flex-end; }
+.focus-chat .inp-card .inp-row :is(.composer-host,.ms-trigger,.pm-trigger,.inp-add) {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 0 7px; gap: 6px;
+  margin: 0;
+  height: 29px; min-height: 0;
+  border: 0;
+  border-radius: 7px;
+  color: var(--studio-second);
+  font: 12px/1.45 var(--studio-ui);
+  background: transparent;
+}
+.focus-chat .inp-card .inp-row .inp-add {
+  flex: none; width: 29px; padding: 0;
+  border: 1px solid var(--studio-line); border-radius: 50%;
+}
+.focus-chat .inp-card .inp-row .composer-host { max-width: min(190px,30cqi); flex: 0 1 auto; min-width: 0; }
+.focus-chat .inp-card .composer-host > span:not(.focus-node) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.focus-chat .inp-card .composer-host[data-status="connected"] i { background: var(--studio-jade); }
+.focus-chat .inp-card .pm-trigger .aye-icon { color: var(--studio-second); }
+.focus-app .focus-chat .composer-host i { box-shadow: none; }
+.focus-chat .inp-card .inp-row :is(.inp-add,.composer-host,.pm-trigger,.ms-trigger):hover:not(:disabled) {
+  color: var(--studio-text); background: var(--studio-hover);
+}
+.focus-chat .inp-card .ms-trigger .aye-icon { display: none; }
+.focus-chat .inp-card .inp-row .ms-trigger .ms-triggerLabel { display: block; font-size: inherit; font-weight: 400; }
+.focus-chat .inp-card .pm-trigger .pm-trigger-label { color: inherit; font-weight: 400; font-size: inherit; }
+.focus-chat .inp-card .inp-row .lucide-chevron-down { width: 13px; height: 13px; color: var(--studio-muted); }
+.focus-chat .inp-card .inp-row .inp-primary {
+  flex: none; width: 32px; height: 32px; margin-left: 4px; padding: 0;
+  border-radius: 50%; background: var(--studio-text); color: var(--studio-bg);
+}
+.focus-chat .inp-card .inp-row .inp-primary:disabled { background: var(--studio-hover); color: var(--studio-faint); }
+.focus-chat .inp-card .inp-row .inp-primary:hover:not(:disabled) { background: var(--studio-accent); color: var(--studio-on-accent); }
+.focus-chat .inp-card .inp-row .inp-primary-stop:not(:disabled) { background: var(--studio-red); color: var(--studio-bg); }
+@container chat (max-width: 620px) {
+  .focus-chat .ag-scroll .ag-col { padding-inline: 20px; padding-top: 23px; }
+  .focus-chat .ag-seat { padding-bottom: 15px; }
+  .focus-chat .inp-card .inp-row :is(.composer-host,.ms-trigger,.pm-trigger) { padding-inline: 4px; }
+}
+@container chat (max-width: 505px) {
+  .focus-chat .inp-card .inp-row .pm-trigger :is(.pm-trigger-label,.lucide-chevron-down) { display: none; }
+  .focus-chat .inp-card .inp-row :is(.composer-host,.ms-trigger,.pm-trigger) { font-size: 11px; gap: 4px; }
+  .focus-chat .ag-welcome .chat-intro { font-size: 24px; }
+  .focus-chat .inp-card .inp-row .ms-menu { left: auto; right: 0; }
+  .focus-chat .inp-card .inp-row .pm-menu { left: 50%; right: auto; transform: translateX(-50%); }
+  .focus-chat .chat-starters { display: grid; grid-template-columns: repeat(2,minmax(0,108px)); }
+}
+@container chat (max-width: 410px) {
+  .focus-chat .ag-scroll .ag-col { padding-inline: 11px; }
+  .focus-chat .inp-card .inp-row .ms-trigger .aye-icon { display: block; }
+  .focus-chat .inp-card .inp-row .ms-trigger :is(.ms-triggerLabel,.ms-triggerEffort) { display: none; }
+  .focus-chat .inp-card .inp-row .composer-host { max-width: 25cqi; }
+  .focus-chat .inp-card .inp-row .inp-primary { margin-left: 0; }
+  .focus-chat .inp-card .inp-row .pm-menu { left: auto; right: -65px; transform: none; }
+}
+@media (max-height: 550px) {
+  .focus-chat.is-empty .ag-col { padding-block: 16px 28px; }
+  .focus-chat .ag-welcome .chat-intro { margin: 8px 0 16px; font-size: 23px; }
+}

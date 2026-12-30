@@ -1,5 +1,7 @@
-import { X } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { FileDiff, ListTree } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { revealFocusFile, useFocusChatPanel } from '@/components/layout/FocusTools'
 import { targetPathOf } from '@/lib/remoteTools'
 import { metaOf, type LedgerEntry, type ToolRow } from '@/lib/turnModel'
 import { DiffView, RowIo } from './ToolRow'
@@ -82,7 +84,11 @@ function Detail({ row }: { row: ToolRow | null }) {
         <button
           type="button"
           className="ag-link"
-          onClick={() => navigate(`/hosts/${row.hostId}?tab=files&reveal=${encodeURIComponent(path)}`)}
+          onClick={() => {
+            if (row.hostId !== null && !revealFocusFile(row.hostId, path)) {
+              navigate(`/hosts/${row.hostId}?tab=files&reveal=${encodeURIComponent(path)}`)
+            }
+          }}
         >
           在文件面板中打开
         </button>
@@ -92,6 +98,8 @@ function Detail({ row }: { row: ToolRow | null }) {
 }
 
 interface Props {
+  open: boolean
+  onOpen: () => void
   onClose: () => void
   tab: RightTab
   onTab: (tab: RightTab) => void
@@ -101,46 +109,30 @@ interface Props {
   canUndo: boolean
 }
 
-export function ChatRightPanel({ tab, onTab, ledger, row, onUndo, canUndo, onClose }: Props) {
-  return (
-    <aside className="ag-right">
-      <div className="ag-tabs" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'ledger'}
-          className={`ag-tab${tab === 'ledger' ? ' is-on' : ''}`}
-          onClick={() => onTab('ledger')}
-        >
-          变更
-          {ledger.length > 0 && <span className="ag-tab-n">{ledger.length}</span>}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'detail'}
-          className={`ag-tab${tab === 'detail' ? ' is-on' : ''}`}
-          onClick={() => onTab('detail')}
-        >
-          详情
-        </button>
-        <button type="button" className="ag-icon-btn" onClick={onClose} aria-label="关闭变更面板"><X /></button>
-      </div>
-      <div className="ag-tab-body">
-        {tab === 'ledger'
-          ? (
-            ledger.length === 0
-              ? <div className="ag-empty">会话中对文件和系统的改动会显示在这里。</div>
-              : (
-                <ul className="ag-ledger">
-                  {ledger.map((entry) => (
-                    <LedgerItem key={entry.key} entry={entry} canUndo={canUndo} onUndo={onUndo} />
-                  ))}
-                </ul>
-              )
-          )
-          : <Detail row={row} />}
-      </div>
-    </aside>
-  )
+export function ChatRightPanel({ open, onOpen, tab, onTab, ledger, row, onUndo, canUndo, onClose }: Props) {
+  const { tabs, body } = useFocusChatPanel(open, tab, onClose)
+  const select = (next: RightTab) => {
+    onTab(next)
+    onOpen()
+  }
+  return <>
+    {tabs && createPortal(<>
+      <button type="button" aria-pressed={open && tab === 'ledger'} onClick={() => select('ledger')}>
+        <FileDiff />变更
+        {ledger.length > 0 && <span className="ft-count">{ledger.length}</span>}
+      </button>
+      {(row || (open && tab === 'detail')) && <button type="button"
+        aria-pressed={open && tab === 'detail'} onClick={() => select('detail')}>
+        <ListTree />详情
+      </button>}
+    </>, tabs)}
+    {open && body && createPortal(
+      <div className="ag-tab-body" key={tab}>
+        {tab === 'detail' ? <Detail row={row} /> : ledger.length === 0
+          ? <div className="ag-empty">会话中对文件和系统的改动会显示在这里。</div>
+          : <ul className="ag-ledger">
+            {ledger.map(entry => <LedgerItem key={entry.key} entry={entry} canUndo={canUndo} onUndo={onUndo} />)}
+          </ul>}
+      </div>, body)}
+  </>
 }

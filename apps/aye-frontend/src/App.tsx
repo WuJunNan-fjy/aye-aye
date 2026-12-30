@@ -2,6 +2,7 @@ import { Routes, Route, Navigate, useLocation, useParams } from 'react-router-do
 import AppLayout from '@/components/layout/AppLayout'
 import ObservLayout from '@/components/layout/ObservLayout'
 import ConversationPage from '@/pages/ConversationPage'
+import FocusRecords from '@/pages/FocusRecords'
 import HostsPage from '@/pages/hosts/HostsPage'
 import HostDetailPage from '@/pages/hosts/HostDetailPage'
 import SettingsPage from '@/pages/SettingsPage'
@@ -40,6 +41,7 @@ export default function App() {
       <Route path="/" element={<AppLayout />}>
         <Route index element={<Navigate to="/chat" replace />} />
         <Route path="chat/:sessionId?" element={<ConversationPage />} />
+        <Route path="records" element={<FocusRecords />} />
         <Route path="hosts/:hostId?" element={<HostsRoute />} />
         <Route path="deployments/:siteId?" element={<DeploymentsPage />} />
         <Route path="deployments/session/:sessionId" element={<DeploymentsPage />} />

@@ -3,7 +3,7 @@ import { create } from 'zustand'
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
 const motionEnabled = localStorage.getItem('aye.motion') !== 'off'
-const scene = (localStorage.getItem('aye.scene') ?? localStorage.getItem('aye.wave')) !== 'off'
+const scene = (localStorage.getItem('aye.scene') ?? localStorage.getItem('aye.wave')) === 'on'
 const scenePaused = localStorage.getItem('aye.scenePaused') === 'on'
 const storageKeys = { scene: 'aye.scene', scenePaused: 'aye.scenePaused', motionEnabled: 'aye.motion' }
 

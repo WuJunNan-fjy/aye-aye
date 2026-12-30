@@ -1,0 +1,328 @@
+/* 对话正文。使用实际列宽响应左右面板的展开和拖动。 */
+.focus-app .ag-msgs {
+  flex: none;
+  min-width: 0;
+  padding-bottom: 0;
+  container: focus-feed / inline-size;
+}
+.focus-app .focus-round + .focus-round { margin-top: 30px; }
+.focus-app .ag-msgs .msg-userRow { position: relative; margin: 0; }
+.focus-app .ag-msgs .msg-userStack { max-width: 88%; }
+.focus-app .ag-msgs .msg-bubble {
+  background: var(--studio-panel);
+  color: var(--studio-text);
+  border-radius: 17px 17px 5px 17px;
+  line-height: 1.75;
+  padding: 11px 17px;
+  font-size: 14.5px;
+}
+.focus-app .msg-userRow .msg-actions { position: absolute; right: 0; top: 100%; }
+.focus-app .ag-msgs .msg-time { color: var(--studio-muted); }
+.focus-app .msg-bubble .msg-refChip { max-width: 100%; white-space: normal; }
+.focus-app .msg-userRow + .ag-turn { margin-top: 27px; }
+.focus-app .ag-turn { color: var(--studio-text); gap: 10px; }
+.focus-app .focus-agent { display: flex; align-items: center; gap: 7px; font-size: 16px; line-height: 1.45; }
+.focus-app .focus-agent strong { font-weight: 650; letter-spacing: -.5px; }
+.focus-app .focus-agent span {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  gap: 5px;
+  padding: 3px 8px;
+  margin-left: 4px;
+  border-radius: 20px;
+  color: var(--studio-muted);
+}
+.focus-app .focus-agent .focus-await { color: var(--studio-amber); background: var(--studio-goldbg); }
+.focus-app .focus-agent .focus-task-success { color: var(--studio-accent); background: var(--studio-soft); }
+.focus-app .focus-task-success svg { font-size: 13px; stroke-width: 2; }
+.focus-app .focus-await i { border-radius: 50%; width: 6px; height: 6px; background: currentColor; }
+.focus-app .focus-running i { border-top-color: var(--studio-accent); }
+.focus-app .ag-turn .md-body { color: var(--studio-text); font-size: 15px; line-height: 1.83; }
+.focus-app .ag-turn .md-body p { margin: 0 0 10px; }
+.focus-app .ag-turn .md-body p:last-child { margin: 0; }
+.focus-app .ag-turn .md-body :is(h1,h2,h3,h4,h5,h6) {
+  color: inherit; font-size: 1em; line-height: 1.5; font-weight: 620;
+}
+.focus-app .ag-turn .md-body h1 { font-size: 1.38em; }
+.focus-app .ag-turn .md-body h2 { font-size: 1.21em; }
+.focus-app .ag-turn .md-body h3 { font-size: 1.1em; }
+.focus-app .ag-turn .md-body blockquote { border-color: var(--studio-edge); color: var(--studio-second); }
+.focus-app .ag-turn .md-body li::marker { color: var(--studio-muted); }
+.focus-app .ag-turn .md-body a { color: var(--studio-accent); }
+.focus-app .ag-turn .md-body code {
+  font-family: var(--studio-mono);
+  font-size: .91em;
+  padding: 1px 5px;
+  border-radius: 4px;
+  color: inherit;
+  background: var(--studio-hover);
+  white-space: pre-wrap;
+}
+.focus-app .md-codeBlock {
+  border: 1px solid var(--studio-line);
+  border-radius: 11px;
+  background: var(--studio-panel);
+  overflow: hidden;
+}
+.focus-app .md-codeHead {
+  display: flex; align-items: center; gap: 7px;
+  padding: 5px 7px 5px 14px; border-bottom: 1px solid var(--studio-line);
+  color: var(--studio-second); font: 12px/1.55 var(--studio-mono);
+}
+.focus-app .md-codeHead > svg { flex: none; font-size: 15px; }
+.focus-app .md-codeHead > :is(span,strong) {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.focus-app .md-codeHead > strong { font-weight: 550; color: var(--studio-text); }
+.focus-app .md-codeHead .md-codeCopy {
+  position: static; opacity: 1; margin-left: auto; padding: 0 7px; gap: 5px;
+  flex: none; width: auto; height: 26px; font: 12px var(--studio-ui);
+  color: var(--studio-second); background: none;
+}
+.focus-app .md-codeHead .md-codeCopy svg { font-size: 14px; }
+.focus-app .md-codeHead .md-codeCopy:hover { background: var(--studio-hover); }
+.focus-app .md-codeHead .md-codeCopy--copied { color: var(--studio-green); }
+.focus-app .ag-turn .md-body pre {
+  padding: 12px 15px; background: none; scrollbar-width: thin; tab-size: 4;
+}
+.focus-app .ag-turn .md-body pre code { background: none; padding: 0; white-space: pre; font-size: 13px; line-height: 1.7; }
+.focus-app .ag-turn .md-body table { display: block; max-width: 100%; overflow-x: auto; }
+.focus-app .ag-turn .md-body :is(td,th) { border-color: var(--studio-edge); }
+.focus-app .ag-turn .md-body th { background: var(--studio-panel); }
+
+/* 相邻步骤的摘要与展开内容 */
+.focus-app .focus-step-summary {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 0;
+  min-height: 28px;
+  border: none;
+  background: none;
+  gap: 6px;
+  color: var(--studio-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.focus-app .focus-step-summary:hover { color: var(--studio-text); }
+.focus-app .focus-step-summary > svg:first-child { color: var(--studio-accent); font-size: 16px; }
+.focus-app :is(.focus-step-summary,.focus-diffbar) > svg:last-child {
+  font-size: 14px;
+  transition: transform var(--duration-normal);
+}
+.focus-app :is(.focus-step-summary,.focus-diffbar)[aria-expanded="true"] > svg:last-child { transform: rotate(90deg); }
+.focus-app .focus-step-list { padding: 4px 0 4px 12px; border-left: 1px solid var(--studio-line); margin-left: 7px; }
+.focus-app .ag-turn .ag-tool {
+  min-height: 30px;
+  color: var(--studio-second);
+  font-size: 12px;
+  gap: 5px;
+}
+.focus-app .ag-turn .ag-tool:is(:hover,.is-inspected) { background: var(--studio-panel); }
+.focus-app .ag-turn .ag-tool-main { min-height: inherit; gap: 7px; }
+.focus-app .ag-turn .ag-tool-name { max-width: 40%; overflow: hidden; text-overflow: ellipsis; }
+.focus-app .ag-turn .ag-tool:not(.is-running) .ag-tool-name { color: var(--studio-second); }
+.focus-app .ag-turn .ag-tool-ico svg { stroke-width: 1.8; }
+.focus-app .ag-turn .focus-step-done { color: var(--studio-accent); }
+.focus-app .ag-turn .ag-tool-sum { font: 12px/1.6 var(--studio-mono); color: var(--studio-muted); }
+.focus-app .ag-turn .ag-tool-meta {
+  color: var(--studio-muted);
+  font-size: 11px;
+  max-width: 42%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.focus-app .ag-turn .ag-tool-inspect { color: var(--studio-accent); }
+.focus-app .ag-turn .is-awaiting .ag-tool-meta { color: var(--studio-amber); }
+.focus-app .ag-turn :is(.is-denied,.is-error) .ag-tool-sum, .focus-app .ag-tool .lucide-circle-alert { color: var(--studio-red); }
+.focus-app .ag-tool-out { gap: 9px; margin-top: 5px; }
+.focus-app .focus-raw-input { font-size: 12px; line-height: 1.6; color: var(--studio-muted); }
+.focus-app .focus-raw-input summary { cursor: pointer; width: fit-content; }
+.focus-app .focus-raw-input summary:hover { color: var(--studio-text); }
+.focus-app .ag-detail .focus-raw-input { margin-bottom: 10px; }
+.focus-app .ag-io .ag-io-h { display: flex; align-items: center; gap: 7px; color: var(--studio-second); font-weight: 500; }
+.focus-app .ag-io .msg-copyBtn { margin-left: auto; }
+.focus-app .focus-exit {
+  font-size: 11px; line-height: 18px; font-variant-numeric: tabular-nums;
+  color: var(--studio-muted); background: var(--studio-panel); border-radius: 5px; padding: 0 6px;
+}
+.focus-app .focus-exit[data-failed=true] { color: var(--studio-red); background: var(--studio-redbg); }
+.focus-app .ag-io pre {
+  color: var(--studio-text); background: var(--studio-panel); padding: 10px 12px;
+  font: 12.5px/1.7 var(--studio-mono); overflow-wrap: anywhere; word-break: normal; scrollbar-width: thin;
+}
+.focus-app .ag-turn-meta {
+  flex-wrap: wrap;
+  margin-top: 12px;
+  gap: 3px;
+  color: var(--studio-muted);
+  line-height: 1.45;
+}
+.focus-app .ag-turn-meta > span { padding-inline: 4px; }
+.focus-app .ag-turn-meta :is(a,button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: inherit;
+  height: 29px;
+  padding: 0 7px;
+  border-radius: 7px;
+  text-decoration: none;
+}
+.focus-app .ag-turn-meta svg, .focus-app .msg-copyBtn, .focus-app .md-codeCopy { font-size: 14px; }
+.focus-app .ag-turn-meta .msg-copyBtn { width: 29px; margin-left: 0; padding: 0; }
+.focus-app .ag-turn-meta :is(a,button):hover { background: var(--studio-hover); color: var(--studio-accent); }
+.focus-app :is(.msg-copyBtn--copied,.md-codeCopy--copied), .focus-app .ag-turn-meta .msg-copyBtn--copied { color: var(--studio-green); }
+
+/* 审批卡、内联工具及右侧变更面板共用替换预览。 */
+.focus-app .ag-diff, .focus-app .ag-card .ag-diff, .focus-app .ag-lg-change .ag-diff {
+  font: 13px/27px var(--studio-mono);
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--studio-bg);
+  white-space: normal;
+  word-break: normal;
+}
+.focus-app .ag-lg-change .ag-diff { font-size: 12px; line-height: 22px; }
+.focus-app .focus-replace-all { padding: 3px 12px; color: var(--studio-amber); font-size: 12px; }
+.focus-app .focus-patch { max-height: min(300px,38vh); overflow: auto; }
+.focus-app .focus-patch > div { display: flex; min-width: max-content; padding-right: 16px; }
+.focus-app .focus-patch > div > span { width: 38px; flex: none; text-align: center; user-select: none; }
+.focus-app .focus-patch code { font: inherit; white-space: pre; min-height: 1lh; }
+.focus-app .focus-patch .ag-del { color: var(--studio-red); background: var(--studio-redbg); }
+.focus-app .focus-patch .ag-ins { color: var(--studio-green); background: var(--studio-greenbg); }
+.focus-app .focus-patch mark {
+  color: inherit;
+  font-weight: 600;
+  background: color-mix(in srgb,currentColor 13%,transparent);
+  border-radius: 3px;
+}
+.focus-app .focus-file-review .ag-diff { border-radius: 0; border-top: 1px solid var(--studio-line); }
+.focus-app .focus-diffbar {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 40px;
+  background: var(--studio-panel);
+  color: var(--studio-muted);
+  padding: 7px 16px;
+  border: 0;
+  font-size: 12px;
+}
+.focus-app .focus-diffbar:hover { background: var(--studio-hover); }
+.focus-app .focus-diffbar > svg:first-child { font-size: 16px; }
+.focus-app .focus-filename {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 0 9px;
+  align-items: baseline;
+  text-align: left;
+  flex-wrap: wrap;
+  font: 12px/1.6 var(--studio-mono);
+  overflow-wrap: anywhere;
+}
+.focus-app .focus-filename strong { color: var(--studio-text); font-size: 13px; }
+.focus-app .focus-line-count { display: inline-flex; gap: 9px; font: 12px var(--studio-mono); }
+.focus-app .focus-line-count > span:first-child { color: var(--studio-green); }
+.focus-app .focus-line-count > span:last-child { color: var(--studio-red); }
+
+/* 审批保留服务器提供的范围、影响、风险与记忆选项。 */
+.focus-app .chat-interaction { margin-top: 19px; }
+.focus-app .ag-card {
+  container: focus-card / inline-size;
+  min-width: 0;
+  border-radius: 13px;
+  border-color: var(--studio-edge);
+  background: var(--studio-bg);
+  color: var(--studio-text);
+  overflow-wrap: anywhere;
+}
+.focus-app .ag-card-body { padding: 17px 18px 0; display: grid; grid-template-columns: minmax(0,1fr); gap: 7px; }
+.focus-app .focus-file-review + .ag-card-body { border-top: 1px solid var(--studio-line); }
+.focus-app .ag-card-title { margin: 0; flex-wrap: wrap; color: inherit; font-size: 14px; }
+.focus-app .ag-card-title > svg { color: var(--studio-amber); font-size: 17px; }
+.focus-app .ag-card[data-risk] .ag-card-title > svg { color: var(--studio-red); }
+.focus-app .ag-card-host { color: var(--studio-second); font: 13px var(--studio-mono); }
+.focus-app .ag-card-bar-meta { font-size: 12px; font-weight: 400; color: var(--studio-muted); }
+.focus-app .ag-card-why, .focus-app .ag-q-hint {
+  margin: 0 0 0 25px;
+  color: var(--studio-muted);
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+.focus-app .ag-card-cmd { margin: 0; font: 13px/1.6 var(--studio-mono); background: var(--studio-panel); }
+.focus-app .focus-file-content summary { font-size: 13px; cursor: pointer; color: var(--studio-second); }
+.focus-app .ag-card-facts { margin: 3px 0 0; grid-template-columns: auto minmax(0,1fr); gap: 4px 12px; font-size: 13px; }
+.focus-app .ag-card-facts dt { color: var(--studio-muted); }
+.focus-app .ag-card-facts dd { color: var(--studio-second); }
+.focus-app .ag-card-facts dd.is-none, .focus-app .ag-card-err { color: var(--studio-red); }
+.focus-app .ag-card-tags span { color: var(--studio-red); background: var(--studio-redbg); }
+.focus-app .ag-card-foot { border: 0; padding: 14px 18px; flex-wrap: wrap; justify-content: flex-end; }
+.focus-app .ag-card-err { flex-basis: 100%; }
+.focus-app .ag-card-foot .ag-check { color: var(--studio-second); font-size: 12px; }
+.focus-app .ag-check input { margin: 0; accent-color: var(--studio-accent); }
+.focus-app .ag-card .ag-btn {
+  border-radius: 7px;
+  font-size: 13px;
+  gap: 7px;
+  min-width: 64px;
+  height: 31px;
+  justify-content: center;
+}
+.focus-app .ag-card .ag-btn svg { font-size: 15px; }
+.focus-app .ag-card .ag-btn-ghost { color: var(--studio-text); border-color: var(--studio-edge); background: var(--studio-bg); }
+.focus-app .ag-card .ag-btn-ghost:hover:not(:disabled) { background: var(--studio-hover); }
+.focus-app .ag-card .ag-btn-primary:not(:disabled) { background: var(--studio-accent); color: var(--studio-on-accent); }
+.focus-app .ag-card .ag-btn-primary:hover:not(:disabled) { background: color-mix(in srgb,var(--studio-accent),var(--studio-text) 12%); }
+.focus-app .ag-q-head { margin: 0; }
+.focus-app .ag-q-opts { margin: 3px 0; }
+.focus-app .ag-q-opt, .focus-app .ag-q-free { font-size: 13px; color: inherit; border-color: var(--studio-edge); border-radius: 8px; }
+.focus-app .ag-q-opt:hover:not(:disabled) { background: var(--studio-panel); }
+.focus-app .ag-q-opt.is-on, .focus-app .ag-q-opt.is-on:hover:not(:disabled) { border-color: var(--studio-accent); background: var(--studio-soft); }
+.focus-app .ag-q-opt.is-on .ag-q-num { background: var(--studio-accent); color: var(--studio-on-accent); border-color: var(--studio-accent); }
+
+@container focus-feed (max-width: 550px) {
+  .focus-app .ag-msgs .msg-bubble, .focus-app .ag-turn .md-body { font-size: 14px; }
+  .focus-app .ag-turn .md-body pre { padding: 9px 11px; }
+  .focus-app .ag-turn .md-body pre code { font-size: 12px; }
+  .focus-app .md-codeHead { padding-left: 10px; }
+  .focus-app .ag-tool-out { margin-left: 8px; }
+  .focus-app .msg-userRow + .ag-turn { margin-top: 19px; }
+  .focus-app .ag-turn .ag-tool-main { flex-wrap: wrap; gap: 1px 6px; }
+  .focus-app .ag-turn .ag-tool-meta { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  .focus-app .ag-turn .ag-tool-sum { flex: 1 0 64px; }
+}
+@container focus-card (max-width: 500px) {
+  .focus-app .ag-card-body { padding: 14px 13px 0; }
+  .focus-app .ag-card-why, .focus-app .ag-q-hint { margin-left: 0; }
+  .focus-app .ag-card-foot { padding: 12px 13px; }
+  .focus-app .ag-card-foot .ag-check { flex-basis: 100%; }
+  .focus-app .focus-diffbar { padding-inline: 12px; gap: 6px; }
+}
+@media (max-height: 725px) {
+  .focus-app .msg-userRow + .ag-turn { margin-top: 16px; }
+  .focus-app .ag-turn { gap: 6px; }
+  .focus-app .chat-interaction { margin-top: 12px; }
+  .focus-app .ag-card-body { padding-top: 12px; }
+  .focus-app .ag-card-foot { padding-block: 10px; }
+}
+
+
+.focus-app .ag-tool.is-awaiting .ag-tool-name::before { display: none; }
+.focus-app .gih-head:has([aria-expanded="false"]) { border: 0; }
+.focus-app .gih-body[hidden] { display: none; }
+.focus-app .gih-card { background: var(--studio-bg); color: var(--studio-text); border-color: var(--studio-line); flex: none; }
+.focus-app .gih-head .gih-jump { color: var(--studio-muted); }
+.focus-app .gih-head .gih-jump:hover { background: var(--studio-hover); }
+.focus-app .gih-card:has(.gih-head [aria-expanded="false"]) { width: min(300px,100%); margin-left: auto; }
+.focus-app .gih-layer { max-height: calc(100vh - 82px); overflow: auto; padding: 6px; right: 10px; bottom: 10px; }
+@media (max-width: 720px) {
+  .focus-app .gih-layer { bottom: 6px; right: 6px; left: 6px; }
+}

@@ -1,16 +1,16 @@
 import { useState } from 'react'
+import { Check, ChevronRight, CircleHelp, FileCode, ShieldAlert, TriangleAlert } from 'lucide-react'
 import { resolveAsk, resolveConfirmation } from '@/api/agentApi'
 import { getToolLabel } from '@/api/auditApi'
 import { hostKeyOf, targetPathOf } from '@/lib/remoteTools'
 import { tagLabel } from '@/lib/riskTags'
 import { useHostStore } from '@/store/useHostStore'
+import { replacementPreview } from '@/lib/replacementPreview'
 import { DiffView } from './ToolRow'
+import type { RowDiff } from '@/lib/turnModel'
 
 /**
- * 交互卡 —— 审批与提问。它们只在等待期间出现，并接管输入框的位置：
- * 等待审批 → 原因 → 命令 → 影响 / 范围 / 撤销 → 「本会话记住」+ 拒绝 + 允许一次；
- * 提问是带序号的选项 + 自由输入 + 跳过 / 提交。
- * 决议之后卡离开，对应工具行落下事实（已放行 / 已拒绝 / 已回答）。
+ * 只有待处理的审批与提问显示在卡片上，决议后由对应的工具行记录结果。
  */
 
 /** 审批简报：后端从工具与参数推出的事实；旧后端没有时整块不显示。 */
@@ -80,6 +80,30 @@ interface ApprovalProps {
   targetHostKey?: string
 }
 
+/** 预览服务端请求中的替换，不把待确认操作写进变更账本。 */
+function FilePreview({ path, diff }: { path: string; diff: RowDiff }) {
+  const [open, setOpen] = useState(true)
+  const { added, removed } = replacementPreview(diff.before, diff.after)
+  const split = path.lastIndexOf('/')
+  const name = path.slice(split + 1)
+  const directory = split === 0 ? '/' : path.slice(0, Math.max(0, split))
+  return (
+    <div className="focus-file-review">
+      <button type="button" className="focus-diffbar" aria-expanded={open} title={path}
+        aria-label={(open ? '收起' : '展开') + '替换预览 ' + path} onClick={() => setOpen(!open)}>
+        <FileCode />
+        <span className="focus-filename"><strong>{name}</strong>{directory && <span>{directory}</span>}</span>
+        {diff.all ? <span>全部匹配项</span> :
+          <span className="focus-line-count" title="有变化的行数">
+            <span>+{added.length}</span><span>−{removed.length}</span>
+          </span>}
+        <ChevronRight />
+      </button>
+      {open && <DiffView diff={diff} />}
+    </div>
+  )
+}
+
 export function ComposerApprovalCard({ data, onSettled, allowRemember = false, modeLabel, targetHostKey }: ApprovalProps) {
   const { confirmId, toolName, message, input, brief } = data
   const tags = data.tags ?? []
@@ -94,9 +118,12 @@ export function ComposerApprovalCard({ data, onSettled, allowRemember = false, m
   const hostName = host?.name ?? hostKey
   const command = str(args, 'command')
   const path = targetPathOf(toolName, args)
-  const before = str(args, 'old_string')
-  const after = str(args, 'new_string')
-  const params = inputPreview(input)
+  // 空字符串是有效替换值，不能用过滤空白的 str() 读取。
+  const before = args?.old_string
+  const after = args?.new_string
+  const diff = toolName === 'sftp_edit' && typeof before === 'string' && typeof after === 'string'
+    ? { before, after, all: args?.replace_all === true } : null
+  const params = command ?? path ?? inputPreview(input)
   const danger = tags.length > 0
 
   const act = async (ok: boolean): Promise<void> => {
@@ -114,26 +141,23 @@ export function ComposerApprovalCard({ data, onSettled, allowRemember = false, m
   }
 
   return (
-    <section className="ag-card" aria-label="等待审批" data-approval-key={confirmId}>
-      <div className="ag-card-bar">
-        <span className="ag-wait" />
-        <span>等待审批</span>
-        {modeLabel && <span className="ag-card-bar-meta">{modeLabel}</span>}
-      </div>
+    <section className="ag-card" aria-label="等待审批" data-approval-key={confirmId} data-risk={danger || undefined}>
+      {diff && path && <FilePreview path={path} diff={diff} />}
       <div className="ag-card-body">
         <div className="ag-card-title">
-          {getToolLabel(toolName)}
+          {danger ? <TriangleAlert /> : <ShieldAlert />}
+          <strong>允许{getToolLabel(toolName)}吗？</strong>
           {hostName ? <span className="ag-card-host">{hostName}</span> : null}
+          {modeLabel && <span className="ag-card-bar-meta">{modeLabel}</span>}
         </div>
-        {message !== '' && <div className="ag-card-why">{message}</div>}
-        {command !== null
-          ? <pre className="ag-card-cmd">{command}</pre>
-          : path !== null
-            ? <pre className="ag-card-cmd">{path}</pre>
-            : params !== '' && params !== '{}' && <pre className="ag-card-cmd">{params}</pre>}
-        {toolName === 'sftp_edit' && before !== null && after !== null && (
-          <DiffView diff={{ before, after, all: args?.replace_all === true || undefined }} />
-        )}
+        {message && <div className="ag-card-why">{message}</div>}
+        {(!diff || !path || command) && params && params !== '{}' && <pre className="ag-card-cmd">{params}</pre>}
+        {diff && !path && <DiffView diff={diff} />}
+        {(toolName === 'edit_local_file' || toolName === 'sftp_write') && path && typeof args?.content === 'string' &&
+          <details className="focus-file-content">
+            <summary>查看待写入内容</summary>
+            <pre className="ag-card-cmd">{args.content || '空字符串'}</pre>
+          </details>}
         {brief && (
           <dl className="ag-card-facts">
             <div><dt>影响</dt><dd>{brief.impact}</dd></div>
@@ -160,7 +184,7 @@ export function ComposerApprovalCard({ data, onSettled, allowRemember = false, m
           </label>
         )}
         <span className="ag-grow" />
-        {error !== '' && <span className="ag-card-err">{error}</span>}
+        {error !== '' && <span className="ag-card-err" role="alert">{error}</span>}
         <button type="button" className="ag-btn ag-btn-ghost" disabled={busy} onClick={() => { void act(false) }}>
           拒绝
         </button>
@@ -170,7 +194,7 @@ export function ComposerApprovalCard({ data, onSettled, allowRemember = false, m
           disabled={busy}
           onClick={() => { void act(true) }}
         >
-          {danger ? '仍然执行' : '允许一次'}
+          {danger ? <><TriangleAlert />仍然执行</> : <><Check />{canRemember && remember ? '允许并记住' : '允许一次'}</>}
         </button>
       </div>
     </section>
@@ -209,14 +233,9 @@ export function ComposerQuestionCard({ data, onSettled }: QuestionProps) {
 
   return (
     <section className="ag-card" aria-label="向你提问">
-      <div className="ag-card-bar">
-        <span className="ag-wait" />
-        <span>向你提问</span>
-      </div>
       <div className="ag-card-body">
         <div className="ag-q-head">
-          <div className="ag-q-eyebrow">它需要你定一下</div>
-          <div className="ag-q-title">{question}</div>
+          <div className="ag-card-title"><CircleHelp /><strong>{question}</strong></div>
           {hint && <div className="ag-q-hint">{hint}</div>}
         </div>
         {options.length > 0 && (
@@ -224,8 +243,9 @@ export function ComposerQuestionCard({ data, onSettled }: QuestionProps) {
             {options.map((option, index) => (
               <button
                 type="button"
-                key={option}
+                key={index}
                 className={`ag-q-opt${picked === index ? ' is-on' : ''}`}
+                aria-pressed={picked === index}
                 disabled={busy}
                 onClick={() => { setPicked(index); setFree('') }}
               >
@@ -237,12 +257,13 @@ export function ComposerQuestionCard({ data, onSettled }: QuestionProps) {
         )}
         <input
           className="ag-q-free"
+          aria-label="输入回答"
           value={free}
-          placeholder="或者直接说…"
+          placeholder={options.length ? '或者直接说…' : '输入回答…'}
           disabled={busy}
           onChange={(e) => { setFree(e.target.value); setPicked(null) }}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && chosen !== null) {
+            if (e.key === 'Enter' && !e.nativeEvent.isComposing && chosen !== null) {
               e.preventDefault()
               void submit(chosen)
             }
@@ -252,7 +273,7 @@ export function ComposerQuestionCard({ data, onSettled }: QuestionProps) {
       <div className="ag-card-foot">
         <span className="ag-q-page">{options.length > 0 ? `共 ${options.length} 个选项` : '可直接输入'}</span>
         <span className="ag-grow" />
-        {error !== '' && <span className="ag-card-err">{error}</span>}
+        {error !== '' && <span className="ag-card-err" role="alert">{error}</span>}
         <button type="button" className="ag-btn ag-btn-ghost" disabled={busy} onClick={() => { void submit(null) }}>
           跳过
         </button>

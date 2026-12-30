@@ -133,8 +133,13 @@ java -jar apps/aye-server/target/aye-server-0.0.1-SNAPSHOT.jar --server.port=808
 cd apps/aye-frontend && pnpm install && pnpm dev
 
 # 桌面端（自动探测 5173-5178 的前端 dev server；若 8080 已有后端则复用，否则 spawn java sidecar）
-cd apps/aye-desktop && npm install && npm run dev
+cd apps/aye-desktop && pnpm install && pnpm dev
 ```
+
+> `pnpm dev` / `pnpm build` 会先跑 `scripts/ensure-electron.cjs`：如果 electron 的
+> postinstall 被跳过（如 `--ignore-scripts`）或二进制下载失败（表现为
+> `Error: Electron uninstall`），它会自动从 npmmirror 镜像补齐 `dist/electron.exe`。
+> 需要换源时设置 `ELECTRON_MIRROR` 环境变量即可。
 
 ## API 接口
 

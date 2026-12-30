@@ -25,6 +25,9 @@ import sessionsApi, { type SessionMessage } from '@/api/sessionsApi'
 import { useHostStore, selectCurrentHost } from '@/store/useHostStore'
 import { useSessionsStore } from '@/store/useSessionsStore'
 import {
+  draftKey, finishNewDraft, readDraft, restoreFailedDraft, startSuggestedDraft, useDraftField, writeDraft,
+} from '@/store/composerDrafts'
+import {
   useLiveTurn,
   useRuntimeConnState,
   attachSessionRuntime,
@@ -33,7 +36,9 @@ import {
 import type { LiveTurnView } from '@/lib/liveTurnProjector'
 import { getStoredModelSelection, setStoredModelSelection } from '@/lib/modelSelection'
 import { getLastSessionId, setLastSessionId } from '@/lib/prefs'
-import { hostStatusLabels, openHostConnections } from '@/lib/hostConnections'
+import { HostPicker } from '@/components/servers/HostPicker'
+import { HostGlyph } from '@/components/HostGlyph'
+import { hostStatusLabels } from '@/lib/hostConnections'
 import { buildTurns, findRow, ledgerOf, type HostResolver } from '@/lib/turnModel'
 import WorkspacePicker from '@/components/deploy/WorkspacePicker'
 import { NewDeployment } from './deployments/SiteDialogs'
@@ -84,7 +89,7 @@ const nextId = (prefix: string): string => `${prefix}-${Date.now()}-${Math.rando
 const deploymentPrompt = '请部署当前项目，先检查环境和构建方式，上传前让我确认部署计划。'
 
 /** 乐观用户行：__optSid 为发送时所属会话（新会话首条消息在 startTurn 返回前为 null）。 */
-type OptimisticMessage = ChatMessage & { __optSid: string | null }
+type OptimisticMessage = ChatMessage & { __optSid: string | null; draftId: string }
 
 /**
  * 把后端历史消息（{role, parts:[...]}）转换为前端 ChatMessage 格式。
@@ -108,7 +113,7 @@ function convertSessionMessages(msgs: SessionMessage[]): ChatMessage[] {
         .filter((p): p is Extract<SessionMessage['parts'][number], { type: 'text' }> => p.type === 'text')
         .map((p) => p.text)
         .join('')
-      out.push({ id: nextId('u'), role: 'user', text, time: Date.now() })
+      out.push({ id: nextId('u'), role: 'user', text })
       continue
     }
 
@@ -266,22 +271,17 @@ export default function ConversationPage() {
   const location = useLocation()
   const { open: openWorkspaceTool, dialog: workspaceToolDialog } = useWorkspaceTools(true)
 
-  const [draft, setDraft] = useState('')
-  const [diagnosisOrigin, setDiagnosisOrigin] = useState('')
+  const currentHost = useHostStore(selectCurrentHost)
+  const draftId = draftKey(sessionId, currentHost?.id)
+  const [draft, editDraft] = useDraftField(draftId, 'text')
+  const [diagnosisOrigin, setDiagnosisOrigin] = useDraftField(draftId, 'diagnosisOrigin')
   const [preview, setPreview] = useState('')
   const composerRef = useRef<InputBarHandle>(null)
-  const suggestedDraft = useRef('')
-  const editDraft = useCallback((value: string) => {
-    suggestedDraft.current = ''
-    setDraft(value)
-  }, [])
-  const draftTask = useCallback((prompt: string) => {
-    // 尚未编辑的快捷任务可以直接切换，用户写过的内容则保留。
-    const previous = suggestedDraft.current
-    suggestedDraft.current = prompt
-    setDraft(value => value.trim() && value !== previous ? `${value.trimEnd()}\n${prompt}` : prompt)
-    composerRef.current?.focusComposer()
-  }, [])
+  const activeDraft = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    activeDraft.current = draftId
+    return () => { activeDraft.current = null }
+  }, [draftId])
   /** 历史基线消息（GET messages，仅挂载/sessionId 变化时拉取；turn 结束后不重拉）。 */
   const [messages, setMessages] = useState<ChatMessage[]>([])
   /** 历史会话消息加载中：输入座先隐藏，避免空态闪一下再跳底部。 */
@@ -311,7 +311,7 @@ export default function ConversationPage() {
     : STATE_WORDS[characterState]
 
   /** 当前选中的项目（工作区）：一键部署流程的前提。 */
-  const [workspace, setWorkspace] = useState<Workspace | null>(null)
+  const [workspace, setWorkspace] = useDraftField(draftId, 'workspace')
   const [pickerOpen, setPickerOpen] = useState(false)
   const [newDeployment, setNewDeployment] = useState(false)
 
@@ -320,7 +320,7 @@ export default function ConversationPage() {
    * 开启后每轮请求带 deploy=true，后端才注入 7 阶段流水线提示词；
    * verify 完成后自动退出，也可用模式条上的 × 手动退出。切会话复位。
    */
-  const [deployMode, setDeployMode] = useState(false)
+  const [deployMode, setDeployMode] = useDraftField(draftId, 'deployMode')
   /** B 方案：显式选中项目后出现一次的「一键部署」建议条；用掉/关掉后不再出现。 */
   const [deployHint, setDeployHint] = useState(false)
   /** startTurn 回填新会话 ID 时保留当前项目、部署模式与消息。 */
@@ -329,24 +329,19 @@ export default function ConversationPage() {
   // 切会话复位部署态（绑定项目由下方 effect 从后端回填，回填不弹建议条）。
   useEffect(() => {
     if (selfNavigatedRef.current) return
-    setDeployMode(false)
+    if (sessionId) {
+      setDeployMode(false)
+      setDiagnosisOrigin('')
+    }
     setDeployHint(false)
-    suggestedDraft.current = ''
-    setDiagnosisOrigin('')
     setPreview('')
-    setDraft('')
-    composerRef.current?.reset()
     setPickerOpen(false)
-  }, [sessionId])
+  }, [draftId, sessionId, setDeployMode, setDiagnosisOrigin])
 
   // 工作区绑定：切换会话先清空旧选择（避免新会话瞬间显示上个会话的项目），
   // 再从后端回填该会话持久化的绑定（刷新/重启后仍在）。
   useEffect(() => {
-    if (selfNavigatedRef.current) return
-    if (!sessionId) {
-      setWorkspace(null)
-      return
-    }
+    if (selfNavigatedRef.current || !sessionId) return
     let cancelled = false
     setWorkspace(null)
     void (async () => {
@@ -358,7 +353,7 @@ export default function ConversationPage() {
       }
     })()
     return () => { cancelled = true }
-  }, [sessionId])
+  }, [sessionId, setWorkspace])
 
   /** 先读取用户保存的默认模式；加载失败时采用只读模式。 */
   const [mode, setMode] = useState<ExecutionMode>('readonly')
@@ -394,17 +389,16 @@ export default function ConversationPage() {
   const loadSessions = useSessionsStore((s) => s.load)
 
   /** 当前选中的服务器：每轮请求带它的 id，AI 据此通过 SFTP/SSH 工具操作远程。 */
-  const currentHost = useHostStore(selectCurrentHost)
   const hostStatus = useHostStore(s => currentHost?.id ? s.serverStates[currentHost.id]?.status ?? 'disconnected' : null)
   const hosts = useHostStore((s) => s.hosts)
   const hostsLoaded = useHostStore(s => s.loaded)
-  const targetHostId = location.state?.targetHostId
-  // 站点和主机详情携带实际目标。只在导航时选择，允许用户随后手动切换。
+  // 从历史列表、通知、深链接和启动恢复进入时，都使用这条会话的主机。
+  const sessionHostId = sessions.find(s => s.id === sessionId)?.hostId
+  const targetHostId = location.state?.targetHostId || sessionHostId
   useLayoutEffect(() => {
-    if (!sessionId || typeof targetHostId !== 'number' || !hostsLoaded) return
+    if (!sessionId || targetHostId === undefined || !hostsLoaded) return
     const store = useHostStore.getState()
-    const target = targetHostId || useSessionsStore.getState().sessions.find(s => s.id === sessionId)?.hostId
-    store.selectHost(target && store.hosts.some(h => h.id === target) ? target : null)
+    store.selectHost(targetHostId && store.hosts.some(h => h.id === targetHostId) ? targetHostId : null)
   }, [sessionId, targetHostId, hostsLoaded, location.key])
 
   // 厂商目录数据 + 加载态
@@ -433,6 +427,16 @@ export default function ConversationPage() {
     const dist = el.scrollHeight - el.scrollTop - el.clientHeight
     stickToBottomRef.current = dist < 48
   }, [])
+  // 调整窗口、终端高度或工具面板宽度时，仍在底部的用户应能看到审批按钮。
+  useEffect(() => {
+    const el = flowRef.current
+    if (!el) return
+    const observer = new ResizeObserver(() => {
+      if (stickToBottomRef.current) el.scrollTop = el.scrollHeight
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
   /** 项目入口按钮，WorkspacePicker 弹层锚定它向上展开。 */
   const wsTriggerRef = useRef<HTMLButtonElement | null>(null)
   /**
@@ -448,6 +452,8 @@ export default function ConversationPage() {
       defaultAdjustedRef.current = false
       setProviders((event as CustomEvent<ProviderProfile[]>).detail)
     }
+    const syncModel = (event: Event) => setCurrent((event as CustomEvent<ModelSelection>).detail)
+    window.addEventListener('aye:model-selection', syncModel)
     window.addEventListener('aye:providers', syncProviders)
     ;(async (): Promise<void> => {
       setProvidersLoading(true)
@@ -470,6 +476,7 @@ export default function ConversationPage() {
     return () => {
       cancelled = true
       window.removeEventListener('aye:providers', syncProviders)
+      window.removeEventListener('aye:model-selection', syncModel)
     }
   }, [])
 
@@ -512,13 +519,13 @@ export default function ConversationPage() {
   // 新消息 / 生成中自动滚到底部（依赖拼接后的展示列表）。
   const displayMessages = useMemo<ChatMessage[]>(() => {
     const opts = optimistic
-      .filter((o) => (o.__optSid ?? null) === (sessionId ?? null))
+      .filter(o => sessionId ? o.__optSid === sessionId : o.__optSid === null && o.draftId === draftId)
     const liveMsgs: ChatMessage[] = liveTurn?.stepMessages ?? []
     const note = liveTurn ? endNoteMessage(liveTurn) : null
     return note !== null
       ? [...messages, ...opts, ...liveMsgs, note]
       : [...messages, ...opts, ...liveMsgs]
-  }, [messages, optimistic, sessionId, liveTurn])
+  }, [messages, optimistic, sessionId, draftId, liveTurn])
 
   /** 工具行里的 host_key → 主机名（查不到就退回 key 本身）。 */
   const hostNameOf = useMemo<HostResolver>(() => (hostKey) => {
@@ -738,13 +745,12 @@ export default function ConversationPage() {
       return
     }
     if (searchParams.get('new') === '1') {
+      // 从主机、记录页点「返回对话」时也应回到这份尚未产生会话 ID 的草稿。
+      setLastSessionId(null)
       setNewDeployment(false)
       setMessages([])
-      composerRef.current?.reset()
       const project = location.state?.deployWorkspace as Workspace | undefined
-      setWorkspace(project ?? null)
       setDeployHint(false)
-      setDeployMode(!!project)
       const directory = location.state?.deployDirectory
       const destination = typeof directory === 'string' && directory
         ? ' 上次部署目录是 ' + JSON.stringify(directory) + '，请先核对目标目录和受影响的服务。' : ''
@@ -755,8 +761,14 @@ export default function ConversationPage() {
         const store = useHostStore.getState()
         store.selectHost(store.hosts.some(h => h.id === diagnosis.hostId) ? diagnosis.hostId : null)
       }
-      setDiagnosisOrigin(troubleshooting ? diagnosis.origin : '')
-      setDraft(project ? deploymentPrompt + destination : troubleshooting ? diagnosis.draft : '')
+      const hostDraft = typeof location.state?.hostDraft === 'string' ? location.state.hostDraft : ''
+      const key = draftKey(undefined, useHostStore.getState().currentHostId)
+      if (project || troubleshooting || hostDraft) {
+        startSuggestedDraft(key, {
+          text: project ? deploymentPrompt + destination : troubleshooting ? diagnosis.draft : hostDraft,
+          workspace: project ?? null, deployMode: !!project, diagnosisOrigin: troubleshooting ? diagnosis.origin : '',
+        })
+      } else finishNewDraft(key, false)
       freshSessionRef.current = true
       const next = new URLSearchParams(searchParams)
       next.delete('new')
@@ -766,7 +778,7 @@ export default function ConversationPage() {
     // 本次空白态是用户显式新开的（参数刚被抹除，effect 重跑会走到这里）：保持空白。
     if (sessionsLoading || freshSessionRef.current) return
     const lastId = getLastSessionId()
-    if (lastId && sessions.some((s) => s.id === lastId)) {
+    if (lastId && !useSessionsStore.getState().archived.includes(lastId) && sessions.some((s) => s.id === lastId)) {
       navigate(`/chat/${lastId}`, { replace: true })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -790,7 +802,7 @@ export default function ConversationPage() {
    */
   const send = (
     payload: ComposerSubmitPayload,
-    opts?: { deploy?: boolean },
+    opts?: { deploy?: boolean; fromComposer?: boolean },
   ): void | false => {
     const rawText = payload.text.trim()
 
@@ -824,10 +836,10 @@ export default function ConversationPage() {
     const userMsg: OptimisticMessage = {
       id: nextId('u'), role: 'user', text: finalText, time: Date.now(),
       attachments: payload.attachments, fileTags: payload.fileTags,
-      __optSid: preSid,
+      __optSid: preSid, draftId,
     }
     setOptimistic(prev => [...prev, userMsg])
-    setDraft('')
+    const submitted = opts?.fromComposer ? readDraft(draftId) : null
     // 主动发送强制贴底：即使用户之前上翻看过历史，新轮也要跟到最新内容。
     stickToBottomRef.current = true
     setFailedStart(null)
@@ -847,16 +859,28 @@ export default function ConversationPage() {
         })
         // 新会话拿到后端 ID 后同步地址栏（replace 不污染后退栈）；attach 由 sessionId effect 承担。
         if (!sessionId) {
+          void loadSessions(true)
+          // 用户已切页或切换目标时，不抢回焦点，也不把旧请求的内容带到新主机。
+          const pending = readDraft(draftId)
+          if (activeDraft.current !== draftId) {
+            setOptimistic(prev => prev.filter(o => o.id !== userMsg.id))
+            if (submitted && !pending.text && !pending.tags.length && !pending.attachments.length &&
+                pending.workspace === workspace && pending.diagnosisOrigin === diagnosisOrigin) {
+              finishNewDraft(draftId, true)
+            }
+            return
+          }
+          writeDraft(draftKey(res.sessionId), { ...pending, workspace, deployMode, diagnosisOrigin })
+          finishNewDraft(draftId, true)
           setOptimistic(prev => prev.map(o => o.id === userMsg.id ? { ...o, __optSid: res.sessionId } : o))
           selfNavigatedRef.current = true
           navigate(`/chat/${res.sessionId}`, { replace: true })
-          void loadSessions(true)
         }
       } catch (e: any) {
         // 启动失败：回滚乐观行，展示后端错误（409 会话忙/422 模型未配置/503 执行池满等）。
         antdMessage.error(e?.message ? String(e.message) : '启动失败，请重试')
         setFailedStart({ sessionId, at: Date.now() })
-        if (activeSessionRef.current === preSid) setDraft(previous => previous || rawText)
+        if (submitted) restoreFailedDraft(draftId, submitted)
         setOptimistic(prev => prev.filter(o => o.id !== userMsg.id))
       } finally {
         setStartingTurn(false)
@@ -870,11 +894,9 @@ export default function ConversationPage() {
    * 保持永久稳定——否则这些内联闭包会击穿所有历史消息的 memo，流式期间每个
    * token 都把整页 Markdown 重新解析一遍（页面卡死的主因之一）。
    */
-  const activeSessionRef = useRef<string | null>(null)
-  activeSessionRef.current = sessionId ?? null
   const sendRef = useRef(send)
   sendRef.current = send
-  const handleSubmit = useCallback((payload: ComposerSubmitPayload) => sendRef.current(payload), [])
+  const handleSubmit = useCallback((payload: ComposerSubmitPayload) => sendRef.current(payload, { fromComposer: true }), [])
   const handleResumeTurn = useCallback((): void => {
     sendRef.current({ text: '已连接，请继续刚才的任务', attachments: [], fileTags: [] })
   }, [])
@@ -973,12 +995,13 @@ export default function ConversationPage() {
   const hostButton = useMemo(() => {
     const description = currentHost && hostStatus
       ? currentHost.name + ' · ' + hostStatusLabels[hostStatus] : '选择任务主机'
-    return <button type="button" className="ag-chip composer-host" data-status={hostStatus}
-      title={description + ' (Ctrl+K)'} aria-label={'切换任务主机，' + description}
-      onMouseDown={e => e.preventDefault()} onClick={() => openHostConnections(currentHost?.id)}>
-      {hostStatus ? <i /> : <AyeIcon name="server" size={15} />}
-      <span>{currentHost?.name ?? '选择主机'}</span><ChevronDown size={13} />
-    </button>
+    return <HostPicker placement="topLeft">
+      <button type="button" className="ag-chip composer-host" data-status={hostStatus}
+        title={description + ' (Ctrl+K)'} aria-label={'切换任务主机，' + description}>
+        {hostStatus ? <i /> : <HostGlyph size={15} tile={false} />}
+        <span>{currentHost?.name ?? '选择主机'}</span><ChevronDown size={13} />
+      </button>
+    </HostPicker>
   }, [currentHost, hostStatus])
   const permissionButton = useMemo(() =>
     <PermissionModeSelect value={activeMode} onChange={setMode}
@@ -1066,8 +1089,10 @@ export default function ConversationPage() {
   /** 输入座：等待审批/提问期间由卡片整体接管，否则是常驻的胶囊输入框。 */
   const seat = restoring && empty ? null : (
     <InputBar
+      key={draftId}
+      draftId={draftId}
       ref={composerRef}
-      placeholder={running ? '任务执行中，可以补充要求…' : empty ? preview || '说说你的想法，或者把报错贴在这里…' : '接着说，或者开始一件新事情…'}
+      placeholder={running ? '任务执行中，可以补充要求…' : empty ? preview || '描述你的任务，或粘贴一段日志…' : '补充要求，或输入 / 查看快捷指令…'}
       value={draft}
       onChange={editDraft}
       onDeployCommand={chooseDeployment}
@@ -1137,10 +1162,15 @@ export default function ConversationPage() {
 
       {workspaceToolDialog}
       {newDeployment && <NewDeployment onClose={() => setNewDeployment(false)} onChoose={(project) => {
-        setWorkspace(project)
+        // 部署弹窗可能刚刚选中了另一台主机，当前渲染帧里的 draftId 仍是旧值。
+        const key = draftKey(sessionId, useHostStore.getState().currentHostId)
+        const text = readDraft(key).text.trimEnd()
+        writeDraft(key, {
+          workspace: project, deployMode: true,
+          text: text.endsWith(deploymentPrompt) ? text : [text, deploymentPrompt].filter(Boolean).join('\n'),
+        })
         setDeployHint(false)
-        setDeployMode(true)
-        draftTask(deploymentPrompt)
+        composerRef.current?.focusComposer()
       }} />}
       <WorkspacePicker
         open={pickerOpen}

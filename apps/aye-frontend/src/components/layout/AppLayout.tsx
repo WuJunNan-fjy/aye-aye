@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react'
-import { WorkspaceBar } from './WorkspaceBar'
+import { useEffect, useState, type CSSProperties } from 'react'
+import { FocusBrand, PageHeader } from './FocusHeader'
+import { FocusTools } from './FocusTools'
+import { useChatSidebar } from '@/store/useChatSidebar'
 import { Outlet, useLocation } from 'react-router-dom'
 import { Minus, Square, Copy, X, Download } from 'lucide-react'
 import { Modal, Progress } from 'antd'
@@ -10,14 +12,13 @@ import HostSwitcher from '@/components/servers/HostSwitcher'
 import { HOST_CONNECTIONS_EVENT } from '@/lib/hostConnections'
 import GlobalInteractionHost from '@/components/chat/GlobalInteractionHost'
 
-/**
- * 应用外壳：
- *   可选 Frame Top（仅 Electron：窗口拖拽带 + 最小化/最大化/关闭）
- *   Frame Body：左侧导航（对话 / 主机）+ 内容区
- */
+/** 对话与其他页面共用同一个可拖动的标题栏和工具工作区。 */
 export default function AppLayout() {
   const { pathname } = useLocation()
-  const home = /^\/chat\/?$/.test(pathname)
+  const chat = pathname.startsWith('/chat')
+  const [chatSlot, setChatSlot] = useState<HTMLDivElement | null>(null)
+  const { collapsed, width } = useChatSidebar()
+  const sideWidth = collapsed ? '56px' : width ? width + 'px' : 'clamp(224px, 18.3vw, 274px)'
   /** 全局主机切换器（⌘K / 侧栏主机卡共用）。 */
   const [connectionRequest, setConnectionRequest] = useState<{ hostId?: number } | null>(null)
 
@@ -34,7 +35,7 @@ export default function AppLayout() {
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [])
 
-  // Electron 窗口控制（纯 Web 运行时无 electronAPI → 不渲染顶栏）
+  // Electron 窗口控制（浏览器环境无需额外的窗口按钮）
   const [isElectron, setIsElectron] = useState(false)
   const [isMaximized, setIsMaximized] = useState(false)
 
@@ -131,59 +132,60 @@ export default function AppLayout() {
   }, [])
 
   return (
-    <div className="app-frame ag-app">
-      {isElectron && (
-        <header className="frame-top">
-          <span className="frame-title">aye-aye</span>
-          {backendBadge && (
-            backendBadge.clickable ? (
+    <div className="app-frame ag-app focus-app" style={{ '--focus-side-width': sideWidth } as CSSProperties}>
+      <header className="focus-header">
+        <FocusBrand />
+        <div className="focus-line">
+          <div className="focus-actions" ref={setChatSlot}>{!chat && <PageHeader />}</div>
+          {isElectron && <>
+            {backendBadge && (
+              backendBadge.clickable ? (
+                <button
+                  type="button"
+                  className={`backend-badge ${backendBadge.cls}`}
+                  title="重新拉起本地后端"
+                  onClick={() => { void (window as any).electronAPI?.restartBackend?.() }}
+                >
+                  <span className="backend-dot" />
+                  <span className="backend-label">{backendBadge.label}</span>
+                </button>
+              ) : (
+                <div className={`backend-badge ${backendBadge.cls}`}>
+                  <span className="backend-dot" />
+                  <span className="backend-label">{backendBadge.label}</span>
+                </div>
+              )
+            )}
+            {updateBadge && (
               <button
                 type="button"
-                className={`backend-badge ${backendBadge.cls}`}
-                title="重新拉起本地后端"
-                onClick={() => { void (window as any).electronAPI?.restartBackend?.() }}
+                className={`update-badge ${updateBadge.cls}`}
+                title="查看版本更新"
+                onClick={openUpdateModal}
               >
-                <span className="backend-dot" />
-                <span className="backend-label">{backendBadge.label}</span>
+                <Download size={12} />
+                <span className="update-label">{updateBadge.label}</span>
               </button>
-            ) : (
-              <div className={`backend-badge ${backendBadge.cls}`}>
-                <span className="backend-dot" />
-                <span className="backend-label">{backendBadge.label}</span>
-              </div>
-            )
-          )}
-          {updateBadge && (
-            <button
-              type="button"
-              className={`update-badge ${updateBadge.cls}`}
-              title="查看版本更新"
-              onClick={openUpdateModal}
-            >
-              <Download size={12} />
-              <span className="update-label">{updateBadge.label}</span>
-            </button>
-          )}
-          <div className="frame-top-drag" />
-          <div className="window-controls">
-            <button type="button" className="wc-btn" title="最小化" aria-label="最小化" onClick={() => window.electronAPI?.minimizeWindow()}>
-              <Minus />
-            </button>
-            <button type="button" className="wc-btn" title={isMaximized ? '还原' : '最大化'} aria-label={isMaximized ? '还原' : '最大化'} onClick={() => window.electronAPI?.maximizeWindow()}>
-              {isMaximized ? <Copy /> : <Square />}
-            </button>
-            <button type="button" className="wc-btn close" title="关闭" aria-label="关闭窗口" onClick={() => window.electronAPI?.closeWindow()}>
-              <X />
-            </button>
-          </div>
-        </header>
-      )}
+            )}
+            <div className="window-controls">
+              <button type="button" className="wc-btn" title="最小化" aria-label="最小化" onClick={() => window.electronAPI?.minimizeWindow()}>
+                <Minus />
+              </button>
+              <button type="button" className="wc-btn" title={isMaximized ? '还原' : '最大化'} aria-label={isMaximized ? '还原' : '最大化'} onClick={() => window.electronAPI?.maximizeWindow()}>
+                {isMaximized ? <Copy /> : <Square />}
+              </button>
+              <button type="button" className="wc-btn close" title="关闭" aria-label="关闭窗口" onClick={() => window.electronAPI?.closeWindow()}>
+                <X />
+              </button>
+            </div>
+          </>}
+        </div>
+      </header>
 
-      <div className={'frame-body ag-body' + (home ? ' home-layout' : pathname.startsWith('/chat/') ? ' thread-layout' : '')}>
-        <SideNav home={home} />
+      <div className="frame-body ag-body">
+        <SideNav />
         <main className="ag-main">
-          {/^\/(hosts|deployments)\/?$/.test(pathname) && <WorkspaceBar />}
-          <Outlet />
+          <FocusTools><Outlet context={chatSlot} /></FocusTools>
         </main>
       </div>
 

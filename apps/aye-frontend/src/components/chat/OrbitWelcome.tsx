@@ -47,7 +47,7 @@ export function OrbitTaskStarters({
         <div className="home-params" role="group" aria-label="任务选项">
           <span>
             <AyeIcon name={task.icon} size={18} />
-            {task.label}
+            {task.title}
           </span>
           {(['subject', 'range'] as const).map((key) => (
             <label key={key}>
@@ -103,8 +103,8 @@ export function OrbitTaskStarters({
                 choose(selectTask(task, draft))
               }}
             >
-              <AyeIcon name={task.icon} size={18} />
-              {task.label}
+              <AyeIcon name={task.icon} size={15} />
+              {task.title}
             </button>
           )
         })}

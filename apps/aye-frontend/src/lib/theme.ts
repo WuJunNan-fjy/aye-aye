@@ -21,10 +21,10 @@ function sync(pref: ThemePreference): void {
   document.body.toggleAttribute('data-ds-dark-theme', dark)
 }
 
-/** 未保存过偏好时默认深色（设计规格以深色为默认外观）。 */
+/** 仅首次使用时默认浅色，已有偏好保持不变。 */
 export function getStoredTheme(): ThemePreference {
   const value = localStorage.getItem(STORAGE_KEY)
-  return value === 'light' || value === 'dark' || value === 'system' ? value : 'dark'
+  return value === 'light' || value === 'dark' || value === 'system' ? value : 'light'
 }
 
 let watching = false

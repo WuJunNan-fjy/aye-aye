@@ -2,10 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Modal } from 'antd'
 import { Check, Plus, Search, Server, Settings } from 'lucide-react'
+import { HostGlyph } from '@/components/HostGlyph'
 import { PaneState } from '@/components/layout/PaneState'
 import { hostStatusLabels } from '@/lib/hostConnections'
 import { connectHost } from '@/lib/sshConnect'
 import { useHostStore } from '@/store/useHostStore'
+import { retargetText } from '@/store/composerDrafts'
 import HostFormModal from './HostFormModal'
 import './host-connections.css'
 
@@ -81,7 +83,14 @@ export default function HostSwitcher({ request, onClose }: {
     try {
       const result = await connectHost(hostId, passwordRequired ? password : undefined)
       setPassword('')
-      if (result === 'connected') onClose()
+      if (result === 'connected') {
+        // Ctrl+K 主动切换任务目标时另开对话。在工具行补连指定主机时仍留在原会话。
+        if (!isCurrent && location.pathname === '/chat') retargetText(currentHostId, hostId)
+        if (!isCurrent && request?.hostId !== hostId && /^\/chat\/[^/]+/.test(location.pathname)) {
+          navigate('/chat?new=1')
+        }
+        onClose()
+      }
       else if (result === 'need_password' || (result === 'failed' && host?.authType === 'PASSWORD')) {
         setPasswordRequired(true)
       }
@@ -169,10 +178,10 @@ export default function HostSwitcher({ request, onClose }: {
                         setPassword('')
                         setPasswordRequired(false)
                       }}>
-                      <span className="host-connection-dot" data-status={itemStatus} aria-hidden="true" />
+                      <HostGlyph hostId={item.id} size={26} />
                       <span className="host-connections-row-label">
                         <strong title={item.name}>{item.name}</strong>
-                        <small>{hostStatusLabels[itemStatus]}</small>
+                        <small><span className="host-connection-dot" data-status={itemStatus} aria-hidden="true" /> {hostStatusLabels[itemStatus]}</small>
                       </span>
                       {item.id === currentHostId && <Check size={14} aria-label="当前任务主机" />}
                     </button>
@@ -204,7 +213,10 @@ export default function HostSwitcher({ request, onClose }: {
                   {!isCurrent && (
                     <button type="button" className="dsh-btn dsh-btn-outline" disabled={unavailable}
                       onClick={() => {
-                        if (hostId !== undefined) selectHost(hostId)
+                        if (hostId === undefined) return
+                        if (location.pathname === '/chat') retargetText(currentHostId, hostId)
+                        selectHost(hostId)
+                        if (/^\/chat\/[^/]+/.test(location.pathname)) navigate('/chat?new=1')
                         onClose()
                       }}>设为任务主机</button>
                   )}

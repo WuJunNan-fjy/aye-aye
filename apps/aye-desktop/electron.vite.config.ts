@@ -35,7 +35,7 @@ export default defineConfig(async ({ command, mode }) => {
     },
     renderer: {
       root: frontendRoot,
-      publicDir: false,
+      publicDir: resolve(frontendRoot, 'public'),
       plugins: frontendConfig.plugins ?? [],
       resolve: {
         alias: {

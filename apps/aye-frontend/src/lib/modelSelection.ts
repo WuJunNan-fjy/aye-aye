@@ -38,6 +38,7 @@ export function getStoredModelSelection(): ModelSelection | null {
 
 /** 写入选中模型到 localStorage。reasoningEffort 为 undefined 时省略该键。 */
 export function setStoredModelSelection(selection: ModelSelection): void {
+  window.dispatchEvent(new CustomEvent('aye:model-selection', { detail: selection }))
   try {
     const payload: StoredSelection = { provider: selection.provider, model: selection.model }
     if (selection.reasoningEffort !== undefined) payload.reasoningEffort = selection.reasoningEffort

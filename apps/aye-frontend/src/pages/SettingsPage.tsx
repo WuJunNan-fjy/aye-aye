@@ -1,4 +1,5 @@
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import QuickPreferences from '@/components/settings/QuickPreferences'
 import SettingsModal, { isSettingsSection, type SettingsSection } from '@/components/settings/SettingsModal'
 
 /**
@@ -17,11 +18,15 @@ export default function SettingsPage() {
   const from = (location.state as { from?: string } | null)?.from
   const closeTo = from && !from.startsWith('/settings') ? from : '/chat'
 
+  const close = () => location.state?.background ? navigate(-1) : navigate(closeTo, { replace: true })
+  if (section === 'preferences') return <QuickPreferences onClose={close}
+    onFull={id => navigate('/settings/' + id, { replace: true, state: location.state })} />
+
   return (
     <SettingsModal
       section={active}
       onSelect={(id) => navigate(`/settings/${id}`, { replace: true, state: location.state })}
-      onClose={() => location.state?.background ? navigate(-1) : navigate(closeTo, { replace: true })}
+      onClose={close}
     />
   )
 }
